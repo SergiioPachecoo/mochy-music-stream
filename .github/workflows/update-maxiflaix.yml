@@ -1,0 +1,43 @@
+name: Recopilar Maxi Flaix semanal (Domingos 20h España)
+
+on:
+  schedule:
+    # 18:00 UTC = 20:00 CEST (verano España) | 19:00 UTC = 20:00 CET (invierno España)
+    # El script verifica Europe/Madrid == 20h para ejecutarse exactamente a las 20:00h todo el año.
+    - cron: '0 18,19 * * 0'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  update-maxiflaix:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+
+      - name: Recopilar sesiones de Maxi Flaix
+        run: |
+          if [ "${{ github.event_name }}" = "schedule" ]; then
+            python3 scripts/update_maxiflaix.py --only-if-spain-20h
+          else
+            python3 scripts/update_maxiflaix.py
+          fi
+
+      - name: Commit y publicar si hay nuevas sesiones
+        run: |
+          if git diff --quiet maxiflaix.json; then
+            echo "Sin sesiones nuevas que publicar."
+            exit 0
+          fi
+          git config user.name "Mochy Stream Bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add maxiflaix.json
+          git commit -m "Recopilación semanal Maxi Flaix ($(TZ=Europe/Madrid date '+%d/%m/%Y %H:%M'))"
+          git push origin main

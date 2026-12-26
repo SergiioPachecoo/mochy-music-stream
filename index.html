@@ -182,7 +182,7 @@
         </button>
         <button id="qlMaxiFlaix" class="p-3 rounded-2xl bg-gradient-to-r from-fuchsia-600/35 to-[#14141c] border border-fuchsia-400/30 flex items-center gap-3 text-left active:scale-95 transition hover:border-fuchsia-300/60">
           <span class="w-10 h-10 rounded-xl bg-fuchsia-500 text-white font-black text-xs flex items-center justify-center shrink-0">MX</span>
-          <div class="min-w-0"><div class="text-[13px] font-extrabold text-white truncate">Maxi Flaix</div><div class="text-[11px] text-fuchsia-200 truncate">48 sesiones (1h)</div></div>
+          <div class="min-w-0"><div class="text-[13px] font-extrabold text-white truncate">Maxi Flaix</div><div id="qlMaxiCount" class="text-[11px] text-fuchsia-200 truncate">Auto Dom 20h</div></div>
         </button>
         <button id="qlAiDj" class="p-3 rounded-2xl bg-gradient-to-r from-violet-600/35 to-[#14141c] border border-violet-400/30 flex items-center gap-3 text-left active:scale-95 transition hover:border-violet-300/60">
           <span class="w-10 h-10 rounded-xl bg-violet-500 text-white font-black text-lg flex items-center justify-center shrink-0">🎛️</span>
@@ -210,13 +210,13 @@
       <section>
         <div class="flex items-center justify-between mb-3 gap-2">
           <div>
-            <div class="text-[11px] uppercase tracking-wider text-fuchsia-300 font-bold">🔥 Flaix FM Oficial · Héctor Ortega</div>
-            <h2 class="text-[20px] font-extrabold text-white">Recopilatorio Maxi Flaix (1h sin parar)</h2>
+            <div class="text-[11px] uppercase tracking-wider text-fuchsia-300 font-bold">🔥 Flaix FM · Auto-actualizado Domingos 20h</div>
+            <h2 class="text-[20px] font-extrabold text-white">Recopilatorio Maxi Flaix (por fines de semana)</h2>
           </div>
           <div class="flex items-center gap-1.5">
             <button class="shelf-prev hidden sm:flex w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 items-center justify-center text-white" data-target="homeMaxiRow">‹</button>
             <button class="shelf-next hidden sm:flex w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 items-center justify-center text-white" data-target="homeMaxiRow">›</button>
-            <button id="seeAllMaxiBtn" class="px-3 py-1.5 rounded-full bg-fuchsia-500/25 border border-fuchsia-400/35 text-[11.5px] font-bold text-fuchsia-200">Las 48 sesiones</button>
+            <button id="seeAllMaxiBtn" class="px-3 py-1.5 rounded-full bg-fuchsia-500/25 border border-fuchsia-400/35 text-[11.5px] font-bold text-fuchsia-200">Ver archivo</button>
           </div>
         </div>
         <div id="homeMaxiRow" class="shelf-row no-scrollbar"></div>
@@ -359,26 +359,36 @@
     </div>
 
     <!-- ==================== VIEW 4: RECOPILATORIO MAXI FLAIX (FLAIX FM) ==================== -->
-    <div id="view-maxiflaix" class="hidden space-y-5">
+    <div id="view-maxiflaix" class="hidden space-y-4">
       <!-- Live Flaix FM Banner -->
       <div class="rounded-3xl p-5 bg-gradient-to-br from-rose-600/45 via-fuchsia-900/40 to-[#111118] border border-fuchsia-400/35 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div class="flex items-center gap-4">
           <div id="mfHeroCover" class="w-20 h-20 rounded-2xl overflow-hidden shrink-0 border border-white/20 shadow-xl bg-[#181822]"></div>
           <div>
-            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-500/30 text-rose-200 text-[10.5px] font-extrabold mb-1"><span class="w-1.5 h-1.5 rounded-full bg-rose-400 live-dot"></span>FLAIX FM OFICIAL</div>
-            <h2 class="text-[22px] font-extrabold text-white leading-tight">Recopilatorio Maxi Flaix</h2>
-            <p class="text-xs text-white/75 mt-0.5">48 sesiones oficiales de 1 hora sin interrupción con Héctor Ortega · 0 anuncios · EQ, Slowed+Reverb y AI DJ activos.</p>
+            <div class="flex flex-wrap items-center gap-1.5 mb-1">
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-rose-500/30 text-rose-200 text-[10.5px] font-extrabold"><span class="w-1.5 h-1.5 rounded-full bg-rose-400 live-dot"></span>FLAIX FM OFICIAL</span>
+              <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/35 text-emerald-300 text-[10.5px] font-bold">🤖 Auto Domingos 20:00h</span>
+            </div>
+            <h2 class="text-[22px] font-extrabold text-white leading-tight">Archivo Semanal Maxi Flaix</h2>
+            <p id="mfHeroSummary" class="text-xs text-white/75 mt-0.5">Recopilación automática cada domingo a las 20:00h (hora España) con las sesiones del fin de semana (Vie 23h → Dom madrugada).</p>
           </div>
         </div>
         <div class="flex flex-wrap gap-2 shrink-0">
           <button id="mfPlayLiveFlaix" class="px-4 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white text-[12.5px] font-extrabold">● Flaix FM Directo</button>
-          <button id="mfPlayRandom" class="px-4 py-2.5 rounded-2xl bg-white text-black text-[12.5px] font-extrabold">🔀 Sesión Aleatoria</button>
+          <button id="mfPlayWeekend" class="px-4 py-2.5 rounded-2xl bg-fuchsia-500 hover:bg-fuchsia-400 text-white text-[12.5px] font-extrabold">▶ Maratón finde (23h→06h)</button>
+          <button id="mfPlayRandom" class="px-3.5 py-2.5 rounded-2xl bg-white text-black text-[12.5px] font-extrabold">🔀 Aleatoria</button>
         </div>
+      </div>
+
+      <!-- Weekend / Week filter pills (generated dynamically from maxiflaix.json) -->
+      <div class="space-y-1.5">
+        <div class="text-[11px] font-bold uppercase tracking-wider text-fuchsia-300/90">📅 Filtrar por fin de semana</div>
+        <div id="mfWeeksRow" class="shelf-row no-scrollbar"></div>
       </div>
 
       <!-- Hour filter pills -->
       <div class="shelf-row no-scrollbar">
-        <button class="mf-hour px-3.5 py-1.5 rounded-full text-[12px] font-bold bg-white text-black shrink-0" data-h="all">Todas (48)</button>
+        <button class="mf-hour px-3.5 py-1.5 rounded-full text-[12px] font-bold bg-white text-black shrink-0" data-h="all">Todas las horas</button>
         <button class="mf-hour px-3.5 py-1.5 rounded-full text-[12px] font-semibold bg-white/10 text-white/80 shrink-0" data-h="23:00">23:00 - 00:00</button>
         <button class="mf-hour px-3.5 py-1.5 rounded-full text-[12px] font-semibold bg-white/10 text-white/80 shrink-0" data-h="00:00">00:00 - 01:00</button>
         <button class="mf-hour px-3.5 py-1.5 rounded-full text-[12px] font-semibold bg-white/10 text-white/80 shrink-0" data-h="01:00">01:00 - 02:00</button>
@@ -388,7 +398,7 @@
         <button class="mf-hour px-3.5 py-1.5 rounded-full text-[12px] font-semibold bg-white/10 text-white/80 shrink-0" data-h="05:00">05:00 - 06:00</button>
       </div>
 
-      <div id="maxiFlaixList" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5"></div>
+      <div id="maxiFlaixList" class="space-y-6"></div>
     </div>
 
     <!-- ==================== VIEW 5: STUDIO IA & AJUSTES ==================== -->
@@ -862,6 +872,8 @@
 
     let audiusTracks = [];
     let maxiFlaixEps = [];
+    let maxiFlaixWeeks = [];
+    let maxiFlaixQueue = [];
     let worldRadios = [];
     let favItems = loadLS('favs', []);
     let MEMORIES = loadLS('memories', { xp6706wVdCI: [{ by: 'l', time: '0:42', text: 'Temazo volviendo de la playa 😂' }] });
@@ -873,7 +885,7 @@
 
     const state = {
       account: ACCOUNTS[0], jamSenderId: 's', jamMode: 'live',
-      activeTab: 'home', studioSub: 'dj', carMode: false, searchFilter: 'all', mfHourFilter: 'all',
+      activeTab: 'home', studioSub: 'dj', carMode: false, searchFilter: 'all', mfHourFilter: 'all', mfWeekFilter: 'all',
       activeDeck: 'A', usingFallback: false, deckItem: { A: null, B: null },
       current: null, isPlaying: false, djMixing: false, autoMixedCurrent: false,
       playerOpen: false, skin: 'flagship', floatingLyrics: false, partyFlash: false,
@@ -1045,7 +1057,7 @@
 
     function getPoolFor(item) {
       if (!item) return audiusTracks.length ? audiusTracks : URBAN_RADIOS_ES;
-      if (item.type === 'maxiflaix') return maxiFlaixEps;
+      if (item.type === 'maxiflaix') return maxiFlaixQueue.length ? maxiFlaixQueue : maxiFlaixEps;
       if (item.type === 'audius') return audiusTracks;
       if (item.type === 'hifi') return HIFI_STATIONS;
       if (item.type === 'catalog') return searchCache.catalog.length ? searchCache.catalog : audiusTracks;
@@ -1484,47 +1496,112 @@
     // ==================== LOADERS: MAXIFLAIX, AUDIUS, RADIOS ====================
     async function loadMaxiFlaix() {
       try {
-        const d = await (await fetch('maxiflaix.json')).json();
+        const d = await (await fetch('maxiflaix.json?t=' + Math.floor(Date.now() / 60000))).json();
+        maxiFlaixWeeks = d.weeks || [];
         maxiFlaixEps = (d.episodes || []).map(ep => ({
           type: 'maxiflaix', id: ep.id, title: ep.title,
-          artist: `Flaix FM · Héctor Ortega · ${ep.date}`,
-          date: ep.date, duration: ep.duration || 3600,
+          artist: `Flaix FM · ${ep.dayLabel || ep.date} · ${ep.weekLabel || ''}`,
+          date: ep.date, dayLabel: ep.dayLabel || ep.date, hour: ep.hour || '',
+          timestamp: ep.timestamp || 0,
+          weekKey: ep.weekKey || 'all', weekLabel: ep.weekLabel || 'Maxi Flaix',
+          duration: ep.duration || 3600,
           streamUrl: ep.streamUrl, cover: ep.cover || d.cover, tint: '#701a75'
         }));
+        maxiFlaixQueue = [...maxiFlaixEps];
         document.getElementById('mfHeroCover').innerHTML = coverHTML(d.cover);
-        document.getElementById('homeMaxiRow').innerHTML = maxiFlaixEps.slice(0, 12).map((ep, i) => `
-          <button class="mf-home-card w-[156px] shrink-0 text-left active:scale-95 transition" data-i="${i}">
-            <div class="w-[156px] h-[156px] rounded-[22px] overflow-hidden relative bg-[#161622] border border-fuchsia-400/30 shadow-md">
+        document.getElementById('qlMaxiCount').textContent = `${maxiFlaixEps.length}h · ${maxiFlaixWeeks.length} findes`;
+        document.getElementById('seeAllMaxiBtn').textContent = `${maxiFlaixEps.length} sesiones`;
+        document.getElementById('mfHeroSummary').textContent = `${maxiFlaixEps.length} sesiones archivadas (${maxiFlaixWeeks.length} fines de semana) · Recopilación automática cada domingo a las 20:00h (España) · Última actualización: ${d.updatedAt || 'hoy'}.`;
+
+        // Render weekend filter pills
+        const wkRow = document.getElementById('mfWeeksRow');
+        wkRow.innerHTML = `<button class="mf-wk px-3.5 py-1.5 rounded-full text-[12px] font-bold bg-white text-black shrink-0" data-w="all">Todos los findes (${maxiFlaixEps.length})</button>` +
+          maxiFlaixWeeks.map(w => `<button class="mf-wk px-3.5 py-1.5 rounded-full text-[12px] font-semibold bg-white/10 text-white/85 shrink-0" data-w="${esc(w.key)}">${esc(w.label)} (${w.count})</button>`).join('');
+        wkRow.querySelectorAll('.mf-wk').forEach(b => b.onclick = () => {
+          state.mfWeekFilter = b.dataset.w;
+          wkRow.querySelectorAll('.mf-wk').forEach(x => { x.className = x===b ? 'mf-wk px-3.5 py-1.5 rounded-full text-[12px] font-bold bg-white text-black shrink-0' : 'mf-wk px-3.5 py-1.5 rounded-full text-[12px] font-semibold bg-white/10 text-white/85 shrink-0'; });
+          renderMaxiFlaixList();
+        });
+
+        // Home shelf: latest 14 sessions
+        document.getElementById('homeMaxiRow').innerHTML = maxiFlaixEps.slice(0, 14).map((ep, i) => `
+          <button class="mf-home-card w-[158px] shrink-0 text-left active:scale-95 transition" data-i="${i}">
+            <div class="w-[158px] h-[158px] rounded-[22px] overflow-hidden relative bg-[#161622] border border-fuchsia-400/30 shadow-md">
               ${coverHTML(ep.cover)}
-              <div class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/20"></div>
+              <div class="absolute inset-0 bg-gradient-to-t from-black/85 via-transparent to-black/20"></div>
               <div class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-fuchsia-600 text-[9px] font-extrabold text-white">MAXIFLAIX</div>
-              <div class="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/75 text-[10px] font-mono text-white">${esc(ep.date)}</div>
-              <div class="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/75 text-[9.5px] font-mono text-fuchsia-200">1:00h</div>
+              <div class="absolute bottom-2 left-2 px-2 py-0.5 rounded bg-black/75 text-[10px] font-bold text-white">${esc(ep.dayLabel)}</div>
+              <div class="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/75 text-[9.5px] font-mono text-fuchsia-200">1h</div>
             </div>
             <div class="mt-2 text-[13px] font-bold text-white truncate">${esc(ep.title)}</div>
-            <div class="text-[11px] text-white/55 truncate">Héctor Ortega · 0 Ads</div>
+            <div class="text-[11px] text-fuchsia-200/75 truncate">${esc(ep.weekLabel)}</div>
           </button>`).join('');
-        document.querySelectorAll('.mf-home-card').forEach(b => b.onclick = () => playDirectItem(maxiFlaixEps[Number(b.dataset.i)]));
+        document.querySelectorAll('.mf-home-card').forEach(b => b.onclick = () => { maxiFlaixQueue = [...maxiFlaixEps]; playDirectItem(maxiFlaixEps[Number(b.dataset.i)]); });
         renderMaxiFlaixList();
       } catch {
         document.getElementById('homeMaxiRow').innerHTML = `<div class="text-xs text-white/50 py-6">Error cargando sesiones MaxiFlaix</div>`;
       }
     }
 
+    function playMaxiWeekendMarathon(weekKey) {
+      const targetKey = (weekKey && weekKey !== 'all') ? weekKey : (maxiFlaixWeeks[0]?.key || 'all');
+      const wkEps = maxiFlaixEps
+        .filter(e => targetKey === 'all' || e.weekKey === targetKey)
+        .sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0)); // Chronological: Vie 23:00 -> Dom 05:00!
+      if (!wkEps.length) return toast('No hay sesiones en este fin de semana');
+      maxiFlaixQueue = wkEps;
+      playDirectItem(wkEps[0]);
+      toast(`🔥 Maratón ${wkEps[0].weekLabel} (${wkEps.length}h en orden)`);
+    }
+
     function renderMaxiFlaixList() {
-      const f = state.mfHourFilter;
-      const list = f === 'all' ? maxiFlaixEps : maxiFlaixEps.filter(e => e.title.includes(f));
+      const hf = state.mfHourFilter, wf = state.mfWeekFilter;
+      const filtered = maxiFlaixEps.filter(e => (wf === 'all' || e.weekKey === wf) && (hf === 'all' || e.title.includes(hf)));
       const box = document.getElementById('maxiFlaixList');
-      box.innerHTML = list.map((ep, i) => `
-        <button class="mf-ep-btn flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.06] text-left active:scale-[0.99] transition" data-id="${ep.id}">
-          <div class="w-13 h-13 w-[52px] h-[52px] rounded-xl overflow-hidden shrink-0 relative">${coverHTML(ep.cover)}<span class="absolute bottom-0.5 right-0.5 px-1 rounded bg-black/80 text-[9px] font-mono text-fuchsia-200">1h</span></div>
-          <div class="min-w-0 flex-1">
-            <div class="text-[13.5px] font-bold text-white truncate">${esc(ep.title)}</div>
-            <div class="text-[11.5px] text-white/60 truncate">📅 ${esc(ep.date)} · Flaix FM sin anuncios</div>
+      if (!filtered.length) {
+        box.innerHTML = `<div class="py-10 text-center text-sm text-white/45">No hay sesiones para este filtro.</div>`;
+        return;
+      }
+      // Group filtered sessions by weekKey preserving newest-week-first order
+      const groups = [];
+      const byWk = new Map();
+      for (const ep of filtered) {
+        if (!byWk.has(ep.weekKey)) {
+          const g = { key: ep.weekKey, label: ep.weekLabel, items: [] };
+          byWk.set(ep.weekKey, g);
+          groups.push(g);
+        }
+        byWk.get(ep.weekKey).items.push(ep);
+      }
+
+      box.innerHTML = groups.map(g => {
+        // Inside each weekend, show chronological order (Vie 23:00 -> Sáb 05:00 -> Sáb 23:00 -> Dom 05:00) so it's super intuitive!
+        const sorted = [...g.items].sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
+        return `<section class="space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-white/10">
+            <div class="flex items-center gap-2">
+              <h3 class="text-[15.5px] font-extrabold text-white">📅 ${esc(g.label)}</h3>
+              <span class="px-2 py-0.5 rounded-full bg-fuchsia-500/20 text-fuchsia-200 text-[10.5px] font-bold">${sorted.length} horas</span>
+            </div>
+            <button class="mf-play-wk px-3 py-1 rounded-full bg-fuchsia-600/85 hover:bg-fuchsia-500 text-white text-[11px] font-extrabold" data-w="${esc(g.key)}">▶ Reproducir finde completo</button>
           </div>
-          <span class="w-9 h-9 rounded-full bg-fuchsia-500/25 text-fuchsia-200 flex items-center justify-center text-xs font-bold shrink-0">▶</span>
-        </button>`).join('');
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">${sorted.map(ep => `
+            <button class="mf-ep-btn flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.06] text-left active:scale-[0.99] transition" data-id="${ep.id}" data-w="${esc(g.key)}">
+              <div class="w-[52px] h-[52px] rounded-xl overflow-hidden shrink-0 relative">${coverHTML(ep.cover)}<span class="absolute bottom-0.5 right-0.5 px-1 rounded bg-black/80 text-[9px] font-mono text-fuchsia-200">1h</span></div>
+              <div class="min-w-0 flex-1">
+                <div class="text-[13.5px] font-bold text-white truncate">${esc(ep.title)}</div>
+                <div class="text-[11.5px] text-white/65 truncate">${esc(ep.dayLabel)} · Sin anuncios</div>
+              </div>
+              <span class="w-9 h-9 rounded-full bg-fuchsia-500/25 text-fuchsia-200 flex items-center justify-center text-xs font-bold shrink-0">▶</span>
+            </button>`).join('')}
+          </div>
+        </section>`;
+      }).join('');
+
+      box.querySelectorAll('.mf-play-wk').forEach(b => b.onclick = () => playMaxiWeekendMarathon(b.dataset.w));
       box.querySelectorAll('.mf-ep-btn').forEach(b => b.onclick = () => {
+        const wkEps = maxiFlaixEps.filter(x => x.weekKey === b.dataset.w).sort((a, c) => (a.timestamp || 0) - (c.timestamp || 0));
+        if (wkEps.length) maxiFlaixQueue = wkEps;
         const ep = maxiFlaixEps.find(x => x.id === b.dataset.id);
         if (ep) playDirectItem(ep);
       });
@@ -1922,7 +1999,8 @@
       renderMaxiFlaixList();
     });
     document.getElementById('mfPlayLiveFlaix').onclick = () => playDirectItem(URBAN_RADIOS_ES[1]);
-    document.getElementById('mfPlayRandom').onclick = () => { if (maxiFlaixEps.length) playDirectItem(maxiFlaixEps[Math.floor(Math.random() * maxiFlaixEps.length)]); };
+    document.getElementById('mfPlayWeekend').onclick = () => playMaxiWeekendMarathon(state.mfWeekFilter);
+    document.getElementById('mfPlayRandom').onclick = () => { if (maxiFlaixEps.length) { maxiFlaixQueue = [...maxiFlaixEps]; playDirectItem(maxiFlaixEps[Math.floor(Math.random() * maxiFlaixEps.length)]); } };
 
     document.getElementById('quickCarBtn').onclick = () => {
       state.carMode = !state.carMode;

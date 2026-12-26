@@ -1,0 +1,392 @@
+{
+  "show": "Maxi Flaix amb Héctor Ortega",
+  "station": "Flaix FM Oficial",
+  "cover": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/21/c0/2e/21c02e0d-284a-398a-9f8f-330b73549ed0/mza_4335890106129085698.jpeg/600x600bb.jpg",
+  "count": 48,
+  "episodes": [
+    {
+      "id": "mf_6b2f4a0f568359865268c04c",
+      "title": "05:00 - 06:00 Maxi Flaix",
+      "date": "26/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b2f4a0f568359865268c04c.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b2f3c01568359f06767eeaa",
+      "title": "04:00 - 05:00 Maxi Flaix",
+      "date": "26/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b2f3c01568359f06767eeaa.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b2f2def56835910f5671d11",
+      "title": "03:00 - 04:00 Maxi Flaix",
+      "date": "26/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b2f2def56835910f5671d11.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b2f1fe1568359958e664baf",
+      "title": "02:00 - 03:00 Maxi Flaix",
+      "date": "26/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b2f1fe1568359958e664baf.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b2f11d156835996286578b1",
+      "title": "01:00 - 02:00 Maxi Flaix",
+      "date": "26/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b2f11d156835996286578b1.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b2f03c15683590b2a64a4ed",
+      "title": "00:00 - 01:00 Maxi Flaix",
+      "date": "25/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b2f03c15683590b2a64a4ed.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b2ef5b256835906bc63d277",
+      "title": "23:00 - 00:00 Maxi Flaix",
+      "date": "25/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b2ef5b256835906bc63d277.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b2df89056835938255507cc",
+      "title": "05:00 - 06:00 Maxi Flaix amb Héctor Ortega",
+      "date": "25/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b2df89056835938255507cc.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b2dea7f568359976554326c",
+      "title": "04:00 - 05:00 Maxi Flaix amb Héctor Ortega",
+      "date": "25/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b2dea7f568359976554326c.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b2ddc72568359c7c2536124",
+      "title": "03:00 - 04:00 Maxi Flaix amb Héctor Ortega",
+      "date": "25/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b2ddc72568359c7c2536124.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b2dce61568359ef61528f28",
+      "title": "02:00 - 03:00 Maxi Flaix amb Héctor Ortega",
+      "date": "25/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b2dce61568359ef61528f28.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b2dc04f568359161e51bbd0",
+      "title": "01:00 - 02:00 Maxi Flaix amb Héctor Ortega",
+      "date": "25/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b2dc04f568359161e51bbd0.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b2db2425683597d9350e8db",
+      "title": "00:00 - 01:00 Maxi Flaix amb Héctor Ortega",
+      "date": "24/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b2db2425683597d9350e8db.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b2da4325683590380501669",
+      "title": "23:00 - 00:00 Maxi Flaix amb Héctor Ortega",
+      "date": "24/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b2da4325683590380501669.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b260f9105b778441c85e8a1",
+      "title": "05:00 - 06:00 Maxi Flaix",
+      "date": "19/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b260f9105b778441c85e8a1.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b26017f05b77849048516e5",
+      "title": "04:00 - 05:00 Maxi Flaix",
+      "date": "19/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b26017f05b77849048516e5.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b25f37105b7787f69844590",
+      "title": "03:00 - 04:00 Maxi Flaix",
+      "date": "19/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b25f37105b7787f69844590.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b25e56205b778bf12837458",
+      "title": "02:00 - 03:00 Maxi Flaix",
+      "date": "19/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b25e56205b778bf12837458.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b25d75005b7783c7b82a191",
+      "title": "01:00 - 02:00 Maxi Flaix",
+      "date": "19/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b25d75005b7783c7b82a191.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b25c94205b7785dc981ce50",
+      "title": "00:00 - 01:00 Maxi Flaix",
+      "date": "18/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b25c94205b7785dc981ce50.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b25bb3105b7788d8980fc39",
+      "title": "23:00 - 00:00 Maxi Flaix",
+      "date": "18/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b25bb3105b7788d8980fc39.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b1cd50fc5d69cb89e45db88",
+      "title": "05:00 - 06:00 Maxi Flaix",
+      "date": "12/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b1cd50fc5d69cb89e45db88.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b1cc700c5d69c705c4509cf",
+      "title": "04:00 - 05:00 Maxi Flaix",
+      "date": "12/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b1cc700c5d69c705c4509cf.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b1cb8efc5d69c59fc44385f",
+      "title": "03:00 - 04:00 Maxi Flaix",
+      "date": "12/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b1cb8efc5d69c59fc44385f.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b1caae1c5d69c752543675d",
+      "title": "02:00 - 03:00 Maxi Flaix",
+      "date": "12/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b1caae1c5d69c752543675d.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b1c9cd0c5d69c5cc44294a6",
+      "title": "01:00 - 02:00 Maxi Flaix",
+      "date": "12/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b1c9cd0c5d69c5cc44294a6.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b1c8ec0c5d69cc0f941c16f",
+      "title": "00:00 - 01:00 Maxi Flaix",
+      "date": "11/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b1c8ec0c5d69cc0f941c16f.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b1c80b4c5d69c450e40efcd",
+      "title": "23:00 - 00:00 Maxi Flaix",
+      "date": "11/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b1c80b4c5d69c450e40efcd.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b178f10c5d69c9d84f6b692",
+      "title": "05:00 - 06:00 Maxi Flaix",
+      "date": "08/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b178f10c5d69c9d84f6b692.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b1780ffc5d69c9d12f5e4d6",
+      "title": "04:00 - 05:00 Maxi Flaix",
+      "date": "08/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b1780ffc5d69c9d12f5e4d6.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b1772f0c5d69c2187f5133a",
+      "title": "03:00 - 04:00 Maxi Flaix",
+      "date": "08/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b1772f0c5d69c2187f5133a.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b1764e0c5d69c14c8f441e4",
+      "title": "02:00 - 03:00 Maxi Flaix",
+      "date": "08/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b1764e0c5d69c14c8f441e4.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b1756d2c5d69c3575f36e42",
+      "title": "01:00 - 02:00 Maxi Flaix",
+      "date": "08/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b1756d2c5d69c3575f36e42.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b1748c2c5d69cfcd9f29b86",
+      "title": "00:00 - 01:00 Maxi Flaix",
+      "date": "07/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b1748c2c5d69cfcd9f29b86.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b173ab1c5d69ccfb5f1c99d",
+      "title": "23:00 - 00:00 Maxi Flaix",
+      "date": "07/12/2026",
+      "duration": 3587,
+      "streamUrl": "https://mdstrm.com/audio/6b173ab1c5d69ccfb5f1c99d.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b139a8f842a3000678f81f5",
+      "title": "05:00 - 06:00 Maxi Flaix",
+      "date": "05/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b139a8f842a3000678f81f5.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b138c7f842a3012868eafe2",
+      "title": "04:00 - 05:00 Maxi Flaix",
+      "date": "05/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b138c7f842a3012868eafe2.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b137e70842a30f5458dde18",
+      "title": "03:00 - 04:00 Maxi Flaix",
+      "date": "05/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b137e70842a30f5458dde18.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b137061842a305c2e8d0c9b",
+      "title": "02:00 - 03:00 Maxi Flaix",
+      "date": "05/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b137061842a305c2e8d0c9b.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b13624f842a3044b18c3973",
+      "title": "01:00 - 02:00 Maxi Flaix",
+      "date": "05/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b13624f842a3044b18c3973.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b135440842a3043c28b65ce",
+      "title": "00:00 - 01:00 Maxi Flaix",
+      "date": "04/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b135440842a3043c28b65ce.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b134634842a3072718a93b1",
+      "title": "23:00 - 00:00 Maxi Flaix",
+      "date": "04/12/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b134634842a3072718a93b1.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b0a600f3155fa4ba94896e9",
+      "title": "05:00 - 06:00 Maxi Flaix",
+      "date": "28/11/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b0a600f3155fa4ba94896e9.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b0a51ff3155fa2bf947c511",
+      "title": "04:00 - 05:00 Maxi Flaix",
+      "date": "28/11/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b0a51ff3155fa2bf947c511.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b0a43ee3155fa542246f383",
+      "title": "03:00 - 04:00 Maxi Flaix",
+      "date": "28/11/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b0a43ee3155fa542246f383.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b0a35e13155fa41bf462260",
+      "title": "02:00 - 03:00 Maxi Flaix",
+      "date": "28/11/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b0a35e13155fa41bf462260.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b0a27d03155fa2026454f89",
+      "title": "01:00 - 02:00 Maxi Flaix",
+      "date": "28/11/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b0a27d03155fa2026454f89.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b0a19c13155fad7d3447cc9",
+      "title": "00:00 - 01:00 Maxi Flaix",
+      "date": "27/11/2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b0a19c13155fad7d3447cc9.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    }
+  ]
+}

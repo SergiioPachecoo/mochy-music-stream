@@ -194,10 +194,21 @@
         </button>
       </div>
 
-      <!-- Shelf 1: Featured Official Artists -->
+      <!-- Dynamic Recent History (only shown once user plays tracks) -->
+      <div id="homeRecentWrap" class="hidden">
+        <div class="flex items-center justify-between mb-3.5">
+          <h2 class="text-[19px] font-bold tracking-tight text-white">Escuchado recientemente</h2>
+        </div>
+        <div id="homeRecentShelf" class="flex gap-3.5 overflow-x-auto no-scrollbar pb-1"></div>
+      </div>
+
+      <!-- Shelf 1: Live Trending Artists (dynamic via Deezer Charts) -->
       <div>
         <div class="flex items-center justify-between mb-3.5">
-          <h2 class="text-[19px] font-bold tracking-tight text-white">Artistas</h2>
+          <div>
+            <h2 class="text-[19px] font-bold tracking-tight text-white">Artistas en tendencia</h2>
+            <p class="text-[12px] text-zinc-500">Top global en vivo · busca arriba a cualquier artista</p>
+          </div>
           <div class="hidden sm:flex gap-1.5">
             <button class="shelf-prev w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-zinc-300 flex items-center justify-center" data-target="homeArtistsShelf">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M15 18l-6-6 6-6"/></svg>
@@ -210,12 +221,12 @@
         <div id="homeArtistsShelf" class="flex gap-4 overflow-x-auto no-scrollbar pb-1"></div>
       </div>
 
-      <!-- Shelf 2: Official Albums (Clean Covers, ZERO Badges!) -->
+      <!-- Shelf 2: Live Trending Albums (dynamic, clean covers) -->
       <div>
         <div class="flex items-center justify-between mb-3.5">
           <div>
-            <h2 class="text-[19px] font-bold tracking-tight text-white">Álbumes esenciales</h2>
-            <p class="text-[12px] text-zinc-500">Discografía completa lista para reproducir</p>
+            <h2 class="text-[19px] font-bold tracking-tight text-white">Álbumes en tendencia</h2>
+            <p class="text-[12px] text-zinc-500">Actualizado en vivo</p>
           </div>
           <div class="hidden sm:flex gap-1.5">
             <button class="shelf-prev w-8 h-8 rounded-full bg-white/[0.06] hover:bg-white/[0.14] text-zinc-300 flex items-center justify-center" data-target="homeAlbumsShelf">
@@ -576,16 +587,27 @@
 
       <!-- AJUSTES -->
       <div id="st-settings" class="hidden space-y-4">
-        <div class="surface rounded-3xl p-5 space-y-3">
-          <h2 class="text-[15px] font-bold text-white">Catálogo mundial completo (YouTube Data API v3)</h2>
-          <p class="text-[12.5px] text-zinc-400 leading-relaxed">
-            Para reproducir al completo cualquier canción de cualquier álbum que busques (más allá del catálogo incluido), añade tu clave gratuita de Google Cloud (YouTube Data API v3, 10.000 unidades/día gratis, se guarda solo en tu navegador).
-          </p>
+        <div class="surface rounded-3xl p-5 space-y-3.5">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h2 class="text-[15px] font-bold text-white">YouTube Data API v3 (Catálogo mundial completo)</h2>
+              <p class="text-[12px] text-zinc-400 mt-0.5 leading-relaxed">
+                Gratis (10.000 unidades/día = 100 canciones nuevas al día entre los 6; todo lo escuchado queda en caché y gasta 0). Al escribir en el buscador no gasta nada: solo consume al reproducir una canción nueva.
+              </p>
+            </div>
+          </div>
           <div class="flex gap-2">
             <input id="ytApiKeyInput" type="password" placeholder="AIzaSy..." class="flex-1 rounded-xl bg-black/50 border border-white/[0.12] px-3.5 py-2.5 text-[13px] text-white focus:outline-none focus:border-white/30" />
             <button id="saveYtKeyBtn" class="px-5 py-2.5 rounded-xl bg-white text-black text-[12.5px] font-bold hover:bg-zinc-200 transition">Guardar</button>
           </div>
-          <div id="ytKeyStatus" class="text-[12px] text-emerald-400"></div>
+          <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
+            <div id="ytKeyStatus" class="text-[12px] text-emerald-400"></div>
+            <div id="ytQuotaInfo" class="text-[11.5px] font-mono text-zinc-500"></div>
+          </div>
+          <div class="pt-2 border-t border-white/[0.07] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
+            <div class="text-[12px] text-zinc-400">¿Compartir con tus 5 amigos sin que peguen la clave?</div>
+            <button id="shareKeyLinkBtn" class="px-4 py-2 rounded-full bg-white/[0.09] hover:bg-white/[0.16] text-white text-[12px] font-semibold shrink-0 transition">Copiar enlace de invitación</button>
+          </div>
         </div>
 
         <div class="surface rounded-3xl p-5 space-y-3">
@@ -1035,17 +1057,26 @@
       return tokens.every(t => h.includes(t));
     }
 
-    // ==================== CATALOG & STATE ====================
+    function decodeHtml(str) {
+      const ta = document.createElement('textarea');
+      ta.innerHTML = String(str || '');
+      return ta.value;
+    }
+
+    // ==================== DYNAMIC LIVE CATALOG & STATE ====================
     let catalogAlbums = [];
     let catalogArtists = [];
     let catalogTracks = [];
-    let trackVideoIndex = new Map(); // norm(artist + ' ' + title) -> track obj
-    let ytResolvedCache = loadLS('ytResolved', {}); // norm(artist + ' ' + title) -> videoId
+    let trackVideoIndex = new Map();
+    let ytResolvedCache = loadLS('ytResolved', {}); // norm(artist + ' ' + title) -> videoId (0 quota on replay!)
+    let ytQueryCache = loadLS('ytQueryCache', {});  // norm(query) -> youtube items[]
+    let recentHistory = loadLS('recent', []);
     let audiusTracks = [];
     let maxiFlaixEps = [];
     let maxiFlaixQueue = [];
     let worldRadios = [];
     let djUpNextQueue = [];
+    let activeAlbumQueue = [];
 
     let favItems = loadLS('favs', []);
     let MEMORIES = loadLS('memories', {});
@@ -1053,7 +1084,64 @@
     let sharedPlaylist = loadLS('jamList', []);
     let ytApiKey = loadLS('ytApiKey', '');
 
-    let searchResults = { q: '', artists: [], albums: [], tracks: [], radios: [], maxiflaix: [] };
+    // Auto-import key from friend invite link (#ytk=...) and immediately wipe it from the address bar!
+    (function importInviteKey() {
+      const m = location.hash.match(/ytk=([^&]+)/);
+      if (m && m[1]) {
+        const k = decodeURIComponent(m[1]).trim();
+        if (k.length >= 20) {
+          ytApiKey = k;
+          saveLS('ytApiKey', ytApiKey);
+          try { history.replaceState(null, '', location.pathname + location.search); } catch {}
+        }
+      }
+    })();
+
+    function getTodayKey() { return new Date().toISOString().slice(0, 10); }
+    function getYtQuota() {
+      const q = loadLS('ytQuota', { day: getTodayKey(), calls: 0 });
+      return q.day === getTodayKey() ? q : { day: getTodayKey(), calls: 0 };
+    }
+    function recordYtQuota() {
+      const q = getYtQuota();
+      q.calls++;
+      saveLS('ytQuota', q);
+      updateQuotaUI();
+    }
+    function updateQuotaUI() {
+      const el = document.getElementById('ytQuotaInfo');
+      if (!el) return;
+      const q = getYtQuota();
+      const cached = Object.keys(ytResolvedCache).length;
+      el.textContent = `Hoy: ${q.calls} / 100 búsquedas · Caché: ${cached} temas`;
+    }
+    function recordRecent(item) {
+      if (!item || !item.title || item.type === 'radio' || item.type === 'hifi') return;
+      recentHistory = [item, ...recentHistory.filter(x => x.id !== item.id && norm(`${x.artist}_${x.title}`) !== norm(`${item.artist}_${item.title}`))].slice(0, 14);
+      saveLS('recent', recentHistory);
+      renderRecentShelf();
+    }
+    function renderRecentShelf() {
+      const wrap = document.getElementById('homeRecentWrap');
+      const box = document.getElementById('homeRecentShelf');
+      if (!wrap || !box) return;
+      if (!recentHistory.length) { wrap.classList.add('hidden'); return; }
+      wrap.classList.remove('hidden');
+      box.innerHTML = recentHistory.map((t, i) => `
+        <button class="rec-card shrink-0 w-[144px] text-left group" data-i="${i}">
+          <div class="w-[144px] h-[144px] rounded-[14px] overflow-hidden bg-zinc-900 shadow-lg group-hover:scale-[1.02] transition">${coverHTML(t.cover)}</div>
+          <div class="mt-2 text-[13px] font-semibold text-white truncate">${esc(t.title)}</div>
+          <div class="text-[11.5px] text-zinc-500 truncate">${esc(t.artist)}</div>
+        </button>`).join('');
+      box.querySelectorAll('.rec-card').forEach(b => b.onclick = () => {
+        const it = recentHistory[Number(b.dataset.i)];
+        if (it.type === 'youtube') playYouTubeTrack(it, false);
+        else if (it.type === 'albumTrack') playAlbumTrack(it.artist, it.title, it.album, it.cover, it.duration, it.tint);
+        else playDirectItem(it);
+      });
+    }
+
+    let searchResults = { q: '', artists: [], albums: [], tracks: [], ytTracks: [], radios: [], maxiflaix: [] };
     let searchSeq = 0;
     let searchDebounce = null;
     let prevTabStack = 'home';
@@ -1424,7 +1512,9 @@
       state.lyricOffset = 0;
       document.getElementById('lrcSyncReadout').textContent = '0.0s';
       loadTurntableLabel(tr.cover);
-      rebuildDjQueueFrom(state.current, customQueue);
+      recordRecent(state.current);
+      if (customQueue && customQueue.length) activeAlbumQueue = customQueue;
+      rebuildDjQueueFrom(state.current, customQueue || (activeAlbumQueue.length ? activeAlbumQueue : null));
       if (openPlayer) setPlayerOpen(true);
       updatePlayerUI();
       syncYouTubePosition();
@@ -1433,42 +1523,57 @@
       fetchExactLyrics(tr.artist, tr.title, tr.duration || 0);
     }
 
-    // Play ANY official album track (100% FULL — NEVER 30s!)
+    // Play ANY track from ANY artist/album in the world (100% FULL — NEVER 30s!)
     async function playAlbumTrack(artist, title, album, cover, durationSec, tint, albumQueue = null) {
-      const key = norm(`${artist} ${cleanTrackTitle(title)}`);
-      // 1. Check verified built-in catalog
-      const localMatch = trackVideoIndex.get(key) || catalogTracks.find(t => norm(t.artist) === norm(artist) && norm(cleanTrackTitle(t.title)) === norm(cleanTrackTitle(title)));
-      if (localMatch) {
-        return playYouTubeTrack({ ...localMatch, cover: cover || localMatch.cover, album: album || localMatch.album }, false, albumQueue);
-      }
-      // 2. Check cached YouTube resolution
+      const cleanT = cleanTrackTitle(title);
+      const key = norm(`${artist} ${cleanT}`);
+      if (albumQueue && albumQueue.length) activeAlbumQueue = albumQueue;
+
+      // 1. Check permanent local cache (0 quota!)
       if (ytResolvedCache[key]) {
-        return playYouTubeTrack({ id: ytResolvedCache[key], title, artist, album, duration: durationSec, cover, tint: tint || '#1e1e26' }, false, albumQueue);
+        return playYouTubeTrack({ id: ytResolvedCache[key], title, artist, album, duration: durationSec, cover, tint: tint || '#1e1e26' }, false, albumQueue || activeAlbumQueue);
       }
-      // 3. If user configured official YouTube Data API v3 key, resolve full official audio/video!
+
+      // 2. Resolve full official audio/video via YouTube Data API v3 (only 1 call per new song, cached forever!)
       if (ytApiKey) {
         toast(`Cargando ${title}...`);
         try {
-          const q = `${artist} ${cleanTrackTitle(title)} official audio`;
-          const res = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=1&q=${encodeURIComponent(q)}&key=${encodeURIComponent(ytApiKey)}`).then(r => r.json());
-          const vid = res?.items?.[0]?.id?.videoId;
-          if (vid) {
-            ytResolvedCache[key] = vid;
-            saveLS('ytResolved', ytResolvedCache);
-            return playYouTubeTrack({ id: vid, title, artist, album, duration: durationSec, cover, tint: tint || '#1e1e26' }, false, albumQueue);
+          const q = `${artist} ${cleanT} official audio`;
+          const resp = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=1&q=${encodeURIComponent(q)}&key=${encodeURIComponent(ytApiKey)}`);
+          const res = await resp.json();
+          if (res?.error) {
+            const reason = res.error.errors?.[0]?.reason || '';
+            if (reason === 'quotaExceeded') {
+              toast('Cuota gratuita diaria de YouTube agotada (se renueva mañana)');
+            } else {
+              toast(`Clave YouTube API: ${res.error.message || 'error de autenticación'}`);
+            }
+          } else {
+            recordYtQuota();
+            const vid = res?.items?.[0]?.id?.videoId;
+            if (vid) {
+              ytResolvedCache[key] = vid;
+              saveLS('ytResolved', ytResolvedCache);
+              updateQuotaUI();
+              return playYouTubeTrack({ id: vid, title, artist, album, duration: durationSec, cover, tint: tint || '#1e1e26' }, false, albumQueue || activeAlbumQueue);
+            }
           }
-        } catch {}
+        } catch {
+          toast('Error conectando con YouTube API');
+        }
       }
-      // 4. Try exact match on Audius (full 320k, zero 30s!)
+
+      // 3. Try exact full-length match on Audius (320k, zero 30s!)
       try {
-        const aud = await fetch(`https://api.audius.co/v1/tracks/search?query=${encodeURIComponent(artist + ' ' + cleanTrackTitle(title))}&app_name=${AUDIUS_APP}&limit=6`).then(r => r.json());
-        const exactAud = (aud.data || []).find(t => t.is_streamable !== false && t.duration > 60 && norm(t.title).includes(norm(cleanTrackTitle(title))) && norm(t.user?.name || '').includes(norm(artist).split(' ')[0]));
+        const aud = await fetch(`https://api.audius.co/v1/tracks/search?query=${encodeURIComponent(`${artist} ${cleanT}`)}&app_name=${AUDIUS_APP}&limit=6`).then(r => r.json());
+        const exactAud = (aud.data || []).find(t => t.is_streamable !== false && t.duration > 60 && norm(t.title).includes(norm(cleanT)) && norm(t.user?.name || '').includes(norm(artist).split(' ')[0]));
         if (exactAud) {
+          recordRecent(mapAudius(exactAud));
           return playDirectItem(mapAudius(exactAud));
         }
       } catch {}
 
-      // 5. Never play 30s clip: show clean one-time YouTube API setup modal
+      // 4. Never play a 30s clip: show clean one-time YouTube API setup modal
       document.getElementById('ytConnectTrackLabel').textContent = `${title} · ${artist}`;
       document.getElementById('ytConnectOpenExternal').href = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${artist} ${title}`)}`;
       document.getElementById('ytConnectModal').classList.remove('hidden');
@@ -1487,6 +1592,7 @@
       ensureWebAudio();
       const nextTrack = getNextUpItem();
       if (!nextTrack) return toast('No hay siguiente pista en cola');
+      if (nextTrack.type === 'albumTrack') return playAlbumTrack(nextTrack.artist, nextTrack.title, nextTrack.album, nextTrack.cover, nextTrack.duration, nextTrack.tint, activeAlbumQueue);
       if (nextTrack.type === 'youtube') { playYouTubeTrack(nextTrack, false); return; }
       if (!state.current || state.current.type === 'youtube' || state.usingFallback) {
         await playDirectItem(nextTrack, true); return;
@@ -1563,7 +1669,7 @@
     }
 
     function togglePlay() {
-      if (!state.current) return catalogTracks.length ? playYouTubeTrack(catalogTracks[0], false) : playDirectItem(URBAN_RADIOS_ES[0]);
+      if (!state.current) return recentHistory.length ? (recentHistory[0].type === 'youtube' ? playYouTubeTrack(recentHistory[0], false) : playDirectItem(recentHistory[0])) : playDirectItem(URBAN_RADIOS_ES[0]);
       if (state.current.type === 'youtube') {
         if (ytReady && ytPlayer) {
           if (state.isPlaying) { ytPlayer.pauseVideo(); state.isPlaying = false; }
@@ -1584,6 +1690,7 @@
     function nextItem() {
       const next = getNextUpItem();
       if (!next) return;
+      if (next.type === 'albumTrack') return playAlbumTrack(next.artist, next.title, next.album, next.cover, next.duration, next.tint, activeAlbumQueue);
       if (next.type === 'youtube') return playYouTubeTrack(next, false);
       if (document.getElementById('djAutoCheck').checked && state.isPlaying && !state.usingFallback && state.current && state.current.type !== 'youtube') {
         return triggerRealAiDjMix();
@@ -1593,10 +1700,11 @@
 
     function prevItem() {
       if (!state.current) return;
-      const pool = getPoolFor(state.current);
-      const i = pool.findIndex(x => x.id === state.current.id);
+      const pool = activeAlbumQueue.length && state.current.type === 'youtube' ? activeAlbumQueue : getPoolFor(state.current);
+      const i = pool.findIndex(x => x.id === state.current.id || norm(`${x.artist}_${x.title}`) === norm(`${state.current.artist}_${state.current.title}`));
       const prev = pool[(i - 1 + pool.length) % pool.length];
       if (!prev) return;
+      if (prev.type === 'albumTrack') return playAlbumTrack(prev.artist, prev.title, prev.album, prev.cover, prev.duration, prev.tint, activeAlbumQueue);
       prev.type === 'youtube' ? playYouTubeTrack(prev, false) : playDirectItem(prev);
     }
 
@@ -2338,7 +2446,22 @@
     });
     coverTilt.addEventListener('pointerleave', () => { coverTilt.style.transform = 'perspective(800px) rotateY(0deg) rotateX(0deg) scale(1)'; });
 
-    // ==================== CATALOG & ARTIST / ALBUM VIEWS ====================
+    // ==================== LIVE GLOBAL MUSIC DISCOVERY (DEEZER JSONP + ZERO 30s) ====================
+    let dzCbSeq = 0;
+    function dzJsonp(path) {
+      return new Promise((resolve, reject) => {
+        const cb = `__sonaDz_${++dzCbSeq}_${Date.now()}`;
+        const sep = path.includes('?') ? '&' : '?';
+        const s = document.createElement('script');
+        const timer = setTimeout(() => { cleanup(); reject(new Error('timeout')); }, 7000);
+        function cleanup() { clearTimeout(timer); delete window[cb]; s.remove(); }
+        window[cb] = data => { cleanup(); resolve(data || {}); };
+        s.onerror = () => { cleanup(); reject(new Error('network')); };
+        s.src = `https://api.deezer.com/${path}${sep}output=jsonp&callback=${cb}`;
+        document.head.appendChild(s);
+      });
+    }
+
     function mapAudius(t) {
       return {
         type: 'audius', id: t.id, title: t.title || 'Sin título',
@@ -2349,52 +2472,74 @@
       };
     }
 
-    async function loadCatalog() {
+    function mapDzArtist(a) {
+      return {
+        deezerId: a.id, name: a.name || 'Artista',
+        cover: a.picture_big || a.picture_medium || a.picture || '',
+        genre: a.nb_album ? `${a.nb_album} álbumes` : 'Artista'
+      };
+    }
+
+    function mapDzAlbum(a, fallbackArtist = '') {
+      return {
+        id: `dz_alb_${a.id}`, deezerId: a.id,
+        artist: a.artist?.name || fallbackArtist || 'Artista',
+        artistDeezerId: a.artist?.id || null,
+        title: a.title || 'Álbum',
+        year: String(a.release_date || '').slice(0, 4),
+        recordType: a.record_type || 'album',
+        cover: a.cover_big || a.cover_medium || a.cover || FALLBACK_ART,
+        tint: '#1c1c24'
+      };
+    }
+
+    function mapDzTrack(t, fallbackCover = '') {
+      return {
+        type: 'albumTrack',
+        id: `dz_tr_${t.id}`,
+        title: t.title_short || t.title || 'Sin título',
+        artist: t.artist?.name || 'Artista',
+        artistDeezerId: t.artist?.id || null,
+        album: t.album?.title || '',
+        duration: t.duration || 0,
+        cover: t.album?.cover_big || t.album?.cover_medium || fallbackCover || FALLBACK_ART,
+        tint: '#1c1c24'
+      };
+    }
+
+    async function loadLiveCharts() {
+      renderRecentShelf();
+      const artBox = document.getElementById('homeArtistsShelf');
+      const albBox = document.getElementById('homeAlbumsShelf');
+      artBox.innerHTML = `<div class="text-xs text-zinc-500 py-6">Cargando artistas en tendencia...</div>`;
+      albBox.innerHTML = `<div class="text-xs text-zinc-500 py-6">Cargando álbumes en tendencia...</div>`;
       try {
-        const data = await fetch('./catalog.json').then(r => r.json());
-        catalogAlbums = data.albums || [];
-        catalogArtists = data.artists || [];
-        catalogTracks = [];
-        trackVideoIndex.clear();
-        for (const alb of catalogAlbums) {
-          for (const tr of (alb.tracks || [])) {
-            const fullTr = { ...tr, type: 'youtube', album: alb.title, cover: tr.cover || alb.cover, tint: alb.tint };
-            catalogTracks.push(fullTr);
-            trackVideoIndex.set(norm(`${fullTr.artist} ${cleanTrackTitle(fullTr.title)}`), fullTr);
-          }
-        }
-      } catch {}
-      renderHomeCatalog();
-      if (!state.current && catalogTracks.length) {
-        state.deckItem.A = catalogTracks[0];
-        state.deckItem.B = catalogTracks[1] || null;
-        renderDjQueue();
+        const ch = await dzJsonp('chart/0?limit=14');
+        catalogArtists = (ch.artists?.data || []).map(mapDzArtist);
+        catalogAlbums = (ch.albums?.data || []).map(a => mapDzAlbum(a));
+        catalogTracks = (ch.tracks?.data || []).map(t => mapDzTrack(t));
+
+        artBox.innerHTML = catalogArtists.map((a, i) => `
+          <button class="home-art shrink-0 w-[108px] text-center group" data-i="${i}">
+            <div class="w-[108px] h-[108px] rounded-full overflow-hidden bg-zinc-900 shadow-lg group-hover:scale-[1.03] transition">${coverHTML(a.cover)}</div>
+            <div class="mt-2 text-[13px] font-medium text-white truncate">${esc(a.name)}</div>
+          </button>`).join('');
+        artBox.querySelectorAll('.home-art').forEach(b => b.onclick = () => openArtistView(catalogArtists[Number(b.dataset.i)]));
+
+        albBox.innerHTML = catalogAlbums.map((alb, i) => `
+          <button class="home-alb shrink-0 w-[156px] text-left group" data-i="${i}">
+            <div class="w-[156px] h-[156px] rounded-[14px] overflow-hidden bg-zinc-900 shadow-lg group-hover:scale-[1.02] transition">${coverHTML(alb.cover)}</div>
+            <div class="mt-2.5 text-[13.5px] font-semibold text-white truncate">${esc(alb.title)}</div>
+            <div class="text-[12px] text-zinc-500 truncate">${esc(alb.artist)}</div>
+          </button>`).join('');
+        albBox.querySelectorAll('.home-alb').forEach(b => b.onclick = () => openAlbumView(catalogAlbums[Number(b.dataset.i)]));
+      } catch {
+        artBox.innerHTML = `<div class="text-xs text-zinc-500 py-4">Usa el buscador superior para encontrar cualquier artista del mundo.</div>`;
+        albBox.innerHTML = '';
       }
     }
 
-    function renderHomeCatalog() {
-      // Featured Artists (with covers)
-      const featured = catalogArtists.filter(a => a.cover).slice(0, 12);
-      const artBox = document.getElementById('homeArtistsShelf');
-      artBox.innerHTML = featured.map((a, i) => `
-        <button class="home-art shrink-0 w-[108px] text-center group" data-i="${i}">
-          <div class="w-[108px] h-[108px] rounded-full overflow-hidden bg-zinc-900 shadow-lg group-hover:scale-[1.03] transition">${coverHTML(a.cover)}</div>
-          <div class="mt-2 text-[13px] font-medium text-white truncate">${esc(a.name)}</div>
-        </button>`).join('');
-      artBox.querySelectorAll('.home-art').forEach(b => b.onclick = () => openArtistView(featured[Number(b.dataset.i)]));
-
-      // Essential Albums (100% CLEAN square covers, ZERO overlays!)
-      const albBox = document.getElementById('homeAlbumsShelf');
-      albBox.innerHTML = catalogAlbums.map((alb, i) => `
-        <button class="home-alb shrink-0 w-[156px] text-left group" data-i="${i}">
-          <div class="w-[156px] h-[156px] rounded-[14px] overflow-hidden bg-zinc-900 shadow-lg group-hover:scale-[1.02] transition">${coverHTML(alb.cover)}</div>
-          <div class="mt-2.5 text-[13.5px] font-semibold text-white truncate">${esc(alb.title)}</div>
-          <div class="text-[12px] text-zinc-500 truncate">${esc(alb.artist)} · ${esc(alb.year)}</div>
-        </button>`).join('');
-      albBox.querySelectorAll('.home-alb').forEach(b => b.onclick = () => openAlbumView(catalogAlbums[Number(b.dataset.i)]));
-    }
-
-    // OPEN DEDICATED ARTIST VIEW (fetches ALL official albums via iTunes!)
+    // OPEN DEDICATED ARTIST VIEW (100% LIVE DISCOGRAPHY + TOP TRACKS FOR ANY ARTIST ON EARTH!)
     async function openArtistView(artist) {
       if (state.activeTab !== 'artist' && state.activeTab !== 'album') prevTabStack = state.activeTab;
       switchTab('artist', true);
@@ -2408,88 +2553,85 @@
         <div class="min-w-0 flex-1">
           <div class="text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500">Artista</div>
           <h1 class="text-[28px] sm:text-[34px] font-bold tracking-tight text-white truncate">${esc(artist.name)}</h1>
-          <div class="text-[13px] text-zinc-400">${esc(artist.genre || 'Música')}</div>
+          <div id="artistMetaSub" class="text-[13px] text-zinc-400">Cargando discografía...</div>
         </div>`;
+      trBlock.innerHTML = '';
+      albBlock.innerHTML = `<h2 class="text-[16px] font-bold text-white">Álbumes</h2><div id="artistAlbumsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4"><div class="col-span-full text-xs text-zinc-500 py-4">Cargando álbumes oficiales...</div></div>`;
 
-      // Show verified full tracks for this artist right away
-      const myTracks = catalogTracks.filter(t => norm(t.artist) === norm(artist.name));
-      if (myTracks.length) {
-        trBlock.innerHTML = `
-          <h2 class="text-[16px] font-bold text-white">Canciones destacadas</h2>
-          <div class="divide-y divide-white/[0.05]">
-            ${myTracks.slice(0, 8).map((t, i) => `
-              <button class="art-tr w-full py-2.5 px-2 rounded-xl hover:bg-white/[0.05] flex items-center gap-3 text-left transition" data-i="${i}">
-                <span class="w-5 text-[12px] font-mono text-zinc-500 text-right">${i + 1}</span>
-                <div class="w-10 h-10 rounded-lg overflow-hidden shrink-0 bg-zinc-900">${coverHTML(t.cover)}</div>
-                <div class="min-w-0 flex-1">
-                  <div class="text-[13.5px] font-medium text-white truncate">${esc(t.title)}</div>
-                  <div class="text-[11.5px] text-zinc-500 truncate">${esc(t.album)}</div>
-                </div>
-                <span class="text-[12px] font-mono text-zinc-500">${fmt(t.duration)}</span>
-              </button>`).join('')}
-          </div>`;
-        trBlock.querySelectorAll('.art-tr').forEach(b => b.onclick = () => playYouTubeTrack(myTracks[Number(b.dataset.i)], false, myTracks));
-      } else {
-        trBlock.innerHTML = '';
-      }
+      try {
+        let dzId = artist.deezerId;
+        if (!dzId) {
+          const sr = await dzJsonp(`search/artist?q=${encodeURIComponent(artist.name)}&limit=5`);
+          const found = (sr.data || []).find(x => norm(x.name) === norm(artist.name)) || sr.data?.[0];
+          if (found) {
+            dzId = found.id;
+            if (!artist.cover && (found.picture_big || found.picture_medium)) {
+              header.querySelector('img').src = found.picture_big || found.picture_medium;
+            }
+          }
+        }
+        if (!dzId) {
+          document.getElementById('artistMetaSub').textContent = 'Artista';
+          document.getElementById('artistAlbumsGrid').innerHTML = `<div class="col-span-full text-xs text-zinc-500 py-4">No se encontró discografía para este artista.</div>`;
+          return;
+        }
 
-      // Show local albums first, then load FULL official discography from iTunes!
-      const localAlbums = catalogAlbums.filter(a => norm(a.artist) === norm(artist.name));
-      albBlock.innerHTML = `<h2 class="text-[16px] font-bold text-white">Álbumes</h2><div id="artistAlbumsGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-4"><div class="col-span-full text-xs text-zinc-500 py-4">Cargando discografía oficial...</div></div>`;
+        const [topRes, albRes] = await Promise.allSettled([
+          dzJsonp(`artist/${dzId}/top?limit=10`),
+          dzJsonp(`artist/${dzId}/albums?limit=40`)
+        ]);
 
-      const renderArtistAlbums = list => {
+        const topTracks = (topRes.status === 'fulfilled' ? (topRes.value.data || []) : []).map(t => mapDzTrack(t, artist.cover));
+        const rawAlbums = (albRes.status === 'fulfilled' ? (albRes.value.data || []) : []).map(a => mapDzAlbum(a, artist.name));
+
+        // Deduplicate & sort albums (studio albums first, newest first)
+        const seenTitle = new Set();
+        const albums = [];
+        for (const a of rawAlbums) {
+          const k = norm(a.title);
+          if (seenTitle.has(k)) continue;
+          seenTitle.add(k);
+          albums.push(a);
+        }
+        albums.sort((a, b) => (a.recordType === 'album' ? -1 : 1) - (b.recordType === 'album' ? -1 : 1) || (Number(b.year || 0) - Number(a.year || 0)));
+
+        document.getElementById('artistMetaSub').textContent = `${albums.length} lanzamientos oficiales`;
+
+        if (topTracks.length) {
+          trBlock.innerHTML = `
+            <h2 class="text-[16px] font-bold text-white">Populares</h2>
+            <div class="divide-y divide-white/[0.05]">
+              ${topTracks.map((t, i) => `
+                <button class="art-tr w-full py-2.5 px-2 rounded-xl hover:bg-white/[0.05] flex items-center gap-3 text-left transition" data-i="${i}">
+                  <span class="w-5 text-[12px] font-mono text-zinc-500 text-right">${i + 1}</span>
+                  <div class="w-10 h-10 rounded-lg overflow-hidden shrink-0 bg-zinc-900">${coverHTML(t.cover)}</div>
+                  <div class="min-w-0 flex-1">
+                    <div class="text-[13.5px] font-medium text-white truncate">${esc(t.title)}</div>
+                    <div class="text-[11.5px] text-zinc-500 truncate">${esc(t.album || t.artist)}</div>
+                  </div>
+                  <span class="text-[12px] font-mono text-zinc-500">${fmt(t.duration)}</span>
+                </button>`).join('')}
+            </div>`;
+          trBlock.querySelectorAll('.art-tr').forEach(b => b.onclick = () => {
+            const tr = topTracks[Number(b.dataset.i)];
+            playAlbumTrack(tr.artist, tr.title, tr.album, tr.cover, tr.duration, tr.tint, topTracks);
+          });
+        }
+
         const g = document.getElementById('artistAlbumsGrid');
-        if (!g) return;
-        if (!list.length) { g.innerHTML = `<div class="col-span-full text-xs text-zinc-500 py-4">No se encontraron álbumes.</div>`; return; }
-        g.innerHTML = list.map((alb, i) => `
+        g.innerHTML = albums.length ? albums.map((alb, i) => `
           <button class="art-alb text-left group" data-i="${i}">
             <div class="aspect-square rounded-[14px] overflow-hidden bg-zinc-900 shadow-lg group-hover:scale-[1.02] transition">${coverHTML(alb.cover)}</div>
             <div class="mt-2 text-[13.5px] font-semibold text-white truncate">${esc(alb.title)}</div>
-            <div class="text-[11.5px] text-zinc-500 truncate">${esc(alb.year || '')}${alb.trackCount ? ` · ${alb.trackCount} canciones` : ''}</div>
-          </button>`).join('');
-        g.querySelectorAll('.art-alb').forEach(b => b.onclick = () => openAlbumView(list[Number(b.dataset.i)]));
-      };
-
-      if (localAlbums.length) renderArtistAlbums(localAlbums);
-
-      try {
-        let fetched = [];
-        if (artist.artistId) {
-          const res = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(artist.artistId)}&entity=album&country=ES&limit=30`).then(r => r.json());
-          fetched = (res.results || []).filter(x => x.wrapperType === 'collection');
-        } else {
-          const res = await fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(artist.name)}&entity=album&country=ES&limit=25`).then(r => r.json());
-          fetched = (res.results || []).filter(x => norm(x.artistName).includes(norm(artist.name).split(' ')[0]));
-        }
-        const merged = [...localAlbums];
-        const seenCid = new Set(localAlbums.map(a => String(a.collectionId || norm(a.title))));
-        for (const r of fetched) {
-          const cid = String(r.collectionId || '');
-          const nameKey = norm(r.collectionName);
-          if (seenCid.has(cid) || seenCid.has(nameKey)) continue;
-          seenCid.add(cid); seenCid.add(nameKey);
-          const art = (r.artworkUrl100 || '').replace('100x100bb', '600x600bb');
-          merged.push({
-            id: `it_alb_${r.collectionId}`,
-            collectionId: r.collectionId,
-            artistId: r.artistId || artist.artistId,
-            artist: r.artistName || artist.name,
-            title: r.collectionName,
-            year: String(r.releaseDate || '').slice(0, 4),
-            trackCount: r.trackCount || 0,
-            cover: art || artist.cover || FALLBACK_ART,
-            tint: '#1c1c24'
-          });
-        }
-        // Update artist cover if missing
-        if (!artist.cover && merged[0]?.cover) {
-          header.querySelector('img').src = merged[0].cover;
-        }
-        renderArtistAlbums(merged);
-      } catch {}
+            <div class="text-[11.5px] text-zinc-500 truncate">${esc(alb.year || '')}${alb.recordType === 'single' ? ' · Single' : ''}</div>
+          </button>`).join('') : `<div class="col-span-full text-xs text-zinc-500 py-4">Sin álbumes disponibles.</div>`;
+        g.querySelectorAll('.art-alb').forEach(b => b.onclick = () => openAlbumView(albums[Number(b.dataset.i)]));
+      } catch {
+        document.getElementById('artistAlbumsGrid').innerHTML = `<div class="col-span-full text-xs text-zinc-500 py-4">Error cargando discografía.</div>`;
+      }
     }
 
-    // OPEN DEDICATED ALBUM VIEW (Full Official Tracklist, ZERO 30s!)
+    // OPEN DEDICATED ALBUM VIEW (100% LIVE TRACKLIST FOR ANY ALBUM ON EARTH, ZERO 30s!)
     async function openAlbumView(alb) {
       if (state.activeTab !== 'album') prevTabStack = state.activeTab;
       switchTab('album', true);
@@ -2500,7 +2642,7 @@
       header.innerHTML = `
         <div class="w-44 h-44 sm:w-52 sm:h-52 rounded-[18px] overflow-hidden bg-zinc-900 shadow-2xl shrink-0">${coverHTML(alb.cover)}</div>
         <div class="min-w-0 flex-1 space-y-2">
-          <div class="text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500">Álbum · ${esc(alb.year || '')}</div>
+          <div class="text-[11px] font-semibold uppercase tracking-[0.14em] text-zinc-500">Álbum${alb.year ? ` · ${esc(alb.year)}` : ''}</div>
           <h1 class="text-[26px] sm:text-[32px] font-bold tracking-tight text-white leading-tight">${esc(alb.title)}</h1>
           <button id="albArtistLink" class="text-[15px] font-medium text-zinc-300 hover:text-white transition">${esc(alb.artist)}</button>
           <div class="pt-2 flex gap-2.5">
@@ -2508,27 +2650,27 @@
           </div>
         </div>`;
 
-      document.getElementById('albArtistLink').onclick = () => {
-        const found = catalogArtists.find(a => norm(a.name) === norm(alb.artist));
-        openArtistView(found || { name: alb.artist, artistId: alb.artistId, cover: alb.cover });
-      };
+      document.getElementById('albArtistLink').onclick = () => openArtistView({ name: alb.artist, deezerId: alb.artistDeezerId, cover: alb.cover });
+      listEl.innerHTML = `<div class="py-8 text-center text-xs text-zinc-500">Cargando canciones del álbum...</div>`;
 
-      const renderTracks = tracks => {
+      try {
+        let tracks = [];
+        if (alb.deezerId) {
+          const res = await dzJsonp(`album/${alb.deezerId}/tracks?limit=50`);
+          tracks = (res.data || []).map((t, idx) => ({
+            type: 'albumTrack', id: `dz_tr_${t.id}`, trackNumber: t.track_position || idx + 1,
+            title: t.title || 'Sin título', artist: t.artist?.name || alb.artist,
+            album: alb.title, duration: t.duration || 0, cover: alb.cover, tint: alb.tint || '#1c1c24'
+          }));
+        }
         if (!tracks.length) {
-          listEl.innerHTML = `<div class="py-8 text-center text-xs text-zinc-500">No se pudo cargar la lista de pistas.</div>`;
+          listEl.innerHTML = `<div class="py-8 text-center text-xs text-zinc-500">No se encontraron canciones para este álbum.</div>`;
           return;
         }
-        // Build playable album queue for tracks that have direct IDs
-        const knownQueue = tracks.map(t => {
-          const k = norm(`${alb.artist} ${cleanTrackTitle(t.title)}`);
-          const local = trackVideoIndex.get(k);
-          const cachedId = local?.id || ytResolvedCache[k] || t.id;
-          return cachedId ? { type: 'youtube', id: cachedId, title: t.title, artist: alb.artist, album: alb.title, duration: t.duration || 0, cover: alb.cover, tint: alb.tint || '#1c1c24' } : null;
-        }).filter(Boolean);
 
         document.getElementById('albPlayAllBtn').onclick = () => {
-          if (knownQueue.length) playYouTubeTrack(knownQueue[0], false, knownQueue);
-          else playAlbumTrack(alb.artist, tracks[0].title, alb.title, alb.cover, tracks[0].duration || 0, alb.tint);
+          const t0 = tracks[0];
+          playAlbumTrack(t0.artist, t0.title, alb.title, alb.cover, t0.duration, alb.tint, tracks);
         };
 
         listEl.innerHTML = tracks.map((t, i) => `
@@ -2536,36 +2678,21 @@
             <span class="w-6 text-[12.5px] font-mono text-zinc-500 text-right shrink-0">${String(t.trackNumber || i + 1).padStart(2, '0')}</span>
             <div class="min-w-0 flex-1">
               <div class="text-[14px] font-medium text-white truncate">${esc(t.title)}</div>
-              <div class="text-[11.5px] text-zinc-500 truncate">${esc(t.artist || alb.artist)}</div>
+              <div class="text-[11.5px] text-zinc-500 truncate">${esc(t.artist)}</div>
             </div>
             <span class="text-[12px] font-mono text-zinc-500 shrink-0">${t.duration ? fmt(t.duration) : ''}</span>
           </button>`).join('');
 
         listEl.querySelectorAll('.alb-tr').forEach(b => b.onclick = () => {
           const tr = tracks[Number(b.dataset.i)];
-          playAlbumTrack(alb.artist, tr.title, alb.title, alb.cover, tr.duration || 0, alb.tint, knownQueue.length ? knownQueue : null);
+          playAlbumTrack(tr.artist, tr.title, alb.title, alb.cover, tr.duration, alb.tint, tracks);
         });
-      };
-
-      // Show built-in tracks immediately while loading full official album tracklist from iTunes
-      if (alb.tracks && alb.tracks.length) renderTracks(alb.tracks);
-      else listEl.innerHTML = `<div class="py-8 text-center text-xs text-zinc-500">Cargando canciones del álbum...</div>`;
-
-      if (alb.collectionId) {
-        try {
-          const res = await fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(alb.collectionId)}&entity=song&country=ES`).then(r => r.json());
-          const full = (res.results || []).filter(x => x.wrapperType === 'track').map(x => ({
-            trackNumber: x.trackNumber,
-            title: x.trackName,
-            artist: x.artistName,
-            duration: Math.round((x.trackTimeMillis || 0) / 1000)
-          }));
-          if (full.length) renderTracks(full);
-        } catch {}
+      } catch {
+        listEl.innerHTML = `<div class="py-8 text-center text-xs text-zinc-500">Error cargando las canciones del álbum.</div>`;
       }
     }
 
-    // ==================== LIVE-AS-YOU-TYPE UNIFIED SEARCH (ZERO 30s!) ====================
+    // ==================== LIVE-AS-YOU-TYPE GLOBAL SEARCH (0 YOUTUBE QUOTA WHILE TYPING!) ====================
     async function queryRadioBrowser(paramsStr) {
       for (const host of RB_MIRRORS) {
         try {
@@ -2580,21 +2707,51 @@
     }
 
     function runInstantLocalSearch(q) {
-      const nq = norm(q);
-      // 1. Prefix-first artist matches ("sad" -> Sade!)
-      const localArtists = catalogArtists.filter(a => {
-        const na = norm(a.name);
-        return na.startsWith(nq) || na.split(' ').some(w => w.startsWith(nq)) || na.includes(nq);
-      }).sort((a, b) => (norm(a.name).startsWith(nq) ? -1 : 1));
-
-      const localAlbums = catalogAlbums.filter(a => matchQuery(`${a.artist} ${a.title}`, q));
-      const localTracks = catalogTracks.filter(t => matchQuery(`${t.artist} ${t.title} ${t.album}`, q));
       const localRadios = [...URBAN_RADIOS_ES, ...HIFI_STATIONS].filter(r => matchQuery(`${r.title} ${r.artist}`, q));
       const localMaxi = maxiFlaixEps.filter(e => matchQuery(`${e.title} ${e.weekLabel} ${e.date} flaix maxi`, q));
-
-      searchResults = { q, artists: localArtists, albums: localAlbums, tracks: localTracks, radios: localRadios, maxiflaix: localMaxi };
+      const cachedYt = ytQueryCache[norm(q)] || [];
+      searchResults = { q, artists: searchResults.q === q ? searchResults.artists : [], albums: searchResults.q === q ? searchResults.albums : [], tracks: searchResults.q === q ? searchResults.tracks : [], ytTracks: cachedYt, radios: localRadios, maxiflaix: localMaxi };
       renderSearchResults();
-      return localArtists;
+    }
+
+    async function runExplicitYouTubeSearch(q) {
+      if (!q) return;
+      if (!ytApiKey) {
+        document.getElementById('ytConnectTrackLabel').textContent = `Buscar "${q}" en YouTube`;
+        document.getElementById('ytConnectOpenExternal').href = `https://www.youtube.com/results?search_query=${encodeURIComponent(q)}`;
+        document.getElementById('ytConnectModal').classList.remove('hidden');
+        syncYouTubePosition();
+        return;
+      }
+      const nq = norm(q);
+      if (ytQueryCache[nq]) {
+        searchResults.ytTracks = ytQueryCache[nq];
+        renderSearchResults();
+        return;
+      }
+      toast(`Buscando "${q}" en YouTube...`);
+      try {
+        const res = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=10&q=${encodeURIComponent(q)}&key=${encodeURIComponent(ytApiKey)}`).then(r => r.json());
+        if (res?.error) {
+          toast(res.error.errors?.[0]?.reason === 'quotaExceeded' ? 'Cuota diaria de YouTube agotada (vuelve mañana)' : `Error YouTube API: ${res.error.message || ''}`);
+          return;
+        }
+        recordYtQuota();
+        const items = (res.items || []).map(it => ({
+          type: 'youtube', id: it.id.videoId,
+          title: decodeHtml(it.snippet.title),
+          artist: decodeHtml(it.snippet.channelTitle),
+          album: 'YouTube',
+          cover: it.snippet.thumbnails?.high?.url || `https://i.ytimg.com/vi/${it.id.videoId}/hqdefault.jpg`,
+          tint: '#1c1c24'
+        }));
+        ytQueryCache[nq] = items;
+        saveLS('ytQueryCache', ytQueryCache);
+        searchResults.ytTracks = items;
+        renderSearchResults();
+      } catch {
+        toast('Error buscando en YouTube');
+      }
     }
 
     async function runLiveSearch(rawQuery) {
@@ -2603,90 +2760,87 @@
       document.getElementById('searchQuickChips').classList.toggle('hidden', Boolean(q));
 
       if (!q) {
-        searchResults = { q: '', artists: [], albums: [], tracks: [], radios: [], maxiflaix: [] };
-        document.getElementById('searchSubline').textContent = 'Escribe para filtrar artistas, álbumes, canciones completas y radios al instante';
+        searchResults = { q: '', artists: [], albums: [], tracks: [], ytTracks: [], radios: [], maxiflaix: [] };
+        document.getElementById('searchSubline').textContent = 'Escribe cualquier artista, álbum, canción o radio';
         document.getElementById('searchResultsArea').innerHTML = '';
         return;
       }
 
       if (state.activeTab !== 'search') switchTab('search', false);
       const seq = ++searchSeq;
-      const localArtists = runInstantLocalSearch(q);
-      document.getElementById('searchSubline').textContent = `Resultados para "${q}"`;
+      runInstantLocalSearch(q);
+      document.getElementById('searchSubline').textContent = `Buscando "${q}"...`;
 
       if (q.length < 2) return;
 
-      // Parallel live official lookups (iTunes metadata ONLY for artists & albums + Audius + Radios + optional YouTube API)
-      const topPrefixArtist = localArtists[0];
-      const albumPromise = topPrefixArtist && topPrefixArtist.artistId
-        ? fetch(`https://itunes.apple.com/lookup?id=${encodeURIComponent(topPrefixArtist.artistId)}&entity=album&country=ES&limit=16`).then(r => r.json()).then(d => (d.results || []).filter(x => x.wrapperType === 'collection'))
-        : fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=album&country=ES&limit=14`).then(r => r.json()).then(d => d.results || []);
-
-      const artistPromise = fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=musicArtist&country=ES&limit=6`).then(r => r.json()).then(d => d.results || []);
-
-      const audPromise = fetch(`https://api.audius.co/v1/tracks/search?query=${encodeURIComponent(q)}&app_name=${AUDIUS_APP}&limit=10`)
-        .then(r => r.json()).then(d => (d.data || []).filter(t => t.is_streamable !== false && t.duration > 30).map(mapAudius));
-
-      const radPromise = queryRadioBrowser(new URLSearchParams({ name: q, codec: 'MP3', hidebroken: 'true', order: 'clickcount', reverse: 'true', limit: '8' }).toString())
-        .then(arr => arr.slice(0, 6).map(s => ({
-          type: 'radio', id: s.stationuuid, title: (s.name || 'Radio').trim(),
-          artist: `${s.countrycode || 'INT'} · ${s.bitrate || 128}k`,
-          cover: (s.favicon && s.favicon.startsWith('https://')) ? s.favicon : svgCover((s.name||'FM').slice(0,8).toUpperCase(), 'LIVE', '#27272a', '#09090b'),
-          streamUrl: s.url_resolved, tint: '#1f1f26'
-        })));
-
-      const ytPromise = ytApiKey
-        ? fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=10&q=${encodeURIComponent(q)}&key=${encodeURIComponent(ytApiKey)}`).then(r => r.json()).then(d => (d.items || []).map(it => ({
-            type: 'youtube', id: it.id.videoId, title: it.snippet.title, artist: it.snippet.channelTitle,
-            album: 'YouTube', cover: it.snippet.thumbnails?.high?.url || `https://i.ytimg.com/vi/${it.id.videoId}/hqdefault.jpg`, tint: '#1c1c24'
+      // 100% LIVE global music catalog via Deezer JSONP + Audius + Radio-Browser (0 YouTube API quota!)
+      const [acRes, artRes, albRes, trRes, audRes, radRes] = await Promise.allSettled([
+        dzJsonp(`search/autocomplete?q=${encodeURIComponent(q)}`),
+        dzJsonp(`search/artist?q=${encodeURIComponent(q)}&limit=8`),
+        dzJsonp(`search/album?q=${encodeURIComponent(q)}&limit=12`),
+        dzJsonp(`search/track?q=${encodeURIComponent(q)}&limit=12`),
+        fetch(`https://api.audius.co/v1/tracks/search?query=${encodeURIComponent(q)}&app_name=${AUDIUS_APP}&limit=8`)
+          .then(r => r.json()).then(d => (d.data || []).filter(t => t.is_streamable !== false && t.duration > 30).map(mapAudius)),
+        queryRadioBrowser(new URLSearchParams({ name: q, codec: 'MP3', hidebroken: 'true', order: 'clickcount', reverse: 'true', limit: '8' }).toString())
+          .then(arr => arr.slice(0, 6).map(s => ({
+            type: 'radio', id: s.stationuuid, title: (s.name || 'Radio').trim(),
+            artist: `${s.countrycode || 'INT'} · ${s.bitrate || 128}k`,
+            cover: (s.favicon && s.favicon.startsWith('https://')) ? s.favicon : svgCover((s.name||'FM').slice(0,8).toUpperCase(), 'LIVE', '#27272a', '#09090b'),
+            streamUrl: s.url_resolved, tint: '#1f1f26'
           })))
-        : Promise.resolve([]);
+      ]);
+      if (seq !== searchSeq) return; // Discard stale responses while user keeps typing
 
-      const [albRes, artRes, audRes, radRes, ytRes] = await Promise.allSettled([albumPromise, artistPromise, audPromise, radPromise, ytPromise]);
-      if (seq !== searchSeq) return; // User kept typing — discard stale response!
+      const ac = acRes.status === 'fulfilled' ? acRes.value : {};
+      const nq = norm(q);
 
-      // Merge Artists
-      const mergedArtists = [...searchResults.artists];
-      const seenArt = new Set(mergedArtists.map(a => norm(a.name)));
-      if (artRes.status === 'fulfilled') {
-        for (const a of artRes.value) {
-          const k = norm(a.artistName);
-          if (!k || seenArt.has(k)) continue;
-          seenArt.add(k);
-          mergedArtists.push({ artistId: a.artistId, name: a.artistName, genre: a.primaryGenreName || 'Música', cover: '' });
-        }
+      // Merge Artists (real photos HD + prioritize prefix matches like "sad" -> Sade, "melen" -> Melendi!)
+      const seenArt = new Set();
+      const rawArtists = [
+        ...(artRes.status === 'fulfilled' ? (artRes.value.data || []) : []),
+        ...(ac.artists?.data || []),
+        // Also extract artists whose albums matched autocomplete (e.g. "sad" -> Sade's Love Deluxe!)
+        ...((ac.albums?.data || []).map(a => a.artist).filter(Boolean))
+      ];
+      const mergedArtists = [];
+      for (const a of rawArtists) {
+        const k = norm(a.name);
+        if (!k || seenArt.has(k)) continue;
+        seenArt.add(k);
+        mergedArtists.push(mapDzArtist(a));
+      }
+      mergedArtists.sort((a, b) => {
+        const sa = norm(a.name).startsWith(nq) ? 2 : (norm(a.name).includes(nq) ? 1 : 0);
+        const sb = norm(b.name).startsWith(nq) ? 2 : (norm(b.name).includes(nq) ? 1 : 0);
+        return sb - sa;
+      });
+
+      // Merge Official Albums (600x600 clean covers!)
+      const seenAlb = new Set();
+      const rawAlbums = [
+        ...(albRes.status === 'fulfilled' ? (albRes.value.data || []) : []),
+        ...(ac.albums?.data || [])
+      ];
+      const mergedAlbums = [];
+      for (const a of rawAlbums) {
+        const k = norm(`${a.artist?.name || ''}_${a.title || ''}`);
+        if (!k || seenAlb.has(k)) continue;
+        seenAlb.add(k);
+        mergedAlbums.push(mapDzAlbum(a));
       }
 
-      // Merge Albums (clean 600x600 HD covers!)
-      const mergedAlbums = [...searchResults.albums];
-      const seenAlb = new Set(mergedAlbums.map(a => String(a.collectionId || norm(`${a.artist}_${a.title}`))));
-      if (albRes.status === 'fulfilled') {
-        for (const r of albRes.value) {
-          const cid = String(r.collectionId || '');
-          const k = norm(`${r.artistName}_${r.collectionName}`);
-          if (seenAlb.has(cid) || seenAlb.has(k)) continue;
-          seenAlb.add(cid); seenAlb.add(k);
-          const art = (r.artworkUrl100 || '').replace('100x100bb', '600x600bb');
-          mergedAlbums.push({
-            id: `it_alb_${r.collectionId}`, collectionId: r.collectionId, artistId: r.artistId,
-            artist: r.artistName, title: r.collectionName,
-            year: String(r.releaseDate || '').slice(0, 4), trackCount: r.trackCount || 0,
-            cover: art || FALLBACK_ART, tint: '#1c1c24'
-          });
-          // Backfill cover on matching artist
-          const matchArt = mergedArtists.find(a => norm(a.name) === norm(r.artistName) && !a.cover);
-          if (matchArt && art) matchArt.cover = art;
-        }
-      }
-
-      // Merge Complete Tracks (YouTube API + Catalog Verified + Audius 320k — ZERO 30s!)
-      const ytList = ytRes.status === 'fulfilled' ? ytRes.value : [];
-      const audList = audRes.status === 'fulfilled' ? audRes.value : [];
+      // Merge Complete Tracks (Deezer global track metadata resolved via YouTube API on click + Audius 320k — ZERO 30s!)
       const seenTr = new Set();
+      const rawTracks = [
+        ...(trRes.status === 'fulfilled' ? (trRes.value.data || []).map(t => mapDzTrack(t)) : []),
+        ...((ac.tracks?.data || []).map(t => mapDzTrack(t))),
+        ...(audRes.status === 'fulfilled' ? audRes.value : [])
+      ];
       const mergedTracks = [];
-      for (const t of [...searchResults.tracks, ...ytList, ...audList]) {
-        if (seenTr.has(t.id)) continue;
-        seenTr.add(t.id);
+      for (const t of rawTracks) {
+        const k = norm(`${t.artist}_${cleanTrackTitle(t.title)}`);
+        if (!k || seenTr.has(k)) continue;
+        seenTr.add(k);
         mergedTracks.push(t);
       }
 
@@ -2694,7 +2848,14 @@
       const seenRad = new Set(searchResults.radios.map(r => r.id));
       const mergedRadios = [...searchResults.radios, ...(radRes.status === 'fulfilled' ? radRes.value.filter(r => !seenRad.has(r.id)) : [])];
 
-      searchResults = { ...searchResults, artists: mergedArtists, albums: mergedAlbums, tracks: mergedTracks, radios: mergedRadios };
+      document.getElementById('searchSubline').textContent = `Resultados en vivo para "${q}"`;
+      searchResults = {
+        ...searchResults,
+        artists: mergedArtists,
+        albums: mergedAlbums,
+        tracks: mergedTracks,
+        radios: mergedRadios
+      };
       renderSearchResults();
     }
 
@@ -2704,13 +2865,13 @@
       if (!searchResults.q) { area.innerHTML = ''; return; }
       const chunks = [];
 
-      // 1. ARTISTS
+      // 1. ARTISTS (with real portrait photos!)
       if ((f === 'all' || f === 'artists') && searchResults.artists.length) {
         chunks.push(`
           <div>
             <h2 class="text-[15px] font-bold text-white mb-3">Artistas</h2>
             <div class="flex gap-4 overflow-x-auto no-scrollbar pb-1">
-              ${searchResults.artists.slice(0, 10).map((a, i) => `
+              ${searchResults.artists.slice(0, 12).map((a, i) => `
                 <button class="sr-art shrink-0 w-[104px] text-center group" data-i="${i}">
                   <div class="w-[104px] h-[104px] rounded-full overflow-hidden bg-zinc-900 shadow-lg group-hover:scale-[1.03] transition flex items-center justify-center">
                     ${a.cover ? coverHTML(a.cover) : `<span class="text-2xl font-bold text-zinc-500">${esc(a.name[0] || '?')}</span>`}
@@ -2722,7 +2883,7 @@
           </div>`);
       }
 
-      // 2. ALBUMS (Clean square covers, ZERO overlays!)
+      // 2. OFFICIAL ALBUMS (Clean square covers, ZERO overlays!)
       if ((f === 'all' || f === 'albums') && searchResults.albums.length) {
         chunks.push(`
           <div>
@@ -2738,7 +2899,7 @@
           </div>`);
       }
 
-      // 3. COMPLETE SONGS (ZERO 30s!)
+      // 3. COMPLETE SONGS (resolved full-length via YouTube API / Audius — ZERO 30s!)
       if ((f === 'all' || f === 'tracks') && searchResults.tracks.length) {
         chunks.push(`
           <div>
@@ -2754,6 +2915,29 @@
                   <span class="text-[11.5px] font-mono text-zinc-500 shrink-0">${t.duration ? fmt(t.duration) : ''}</span>
                 </button>`).join('')}
             </div>
+          </div>`);
+      }
+
+      // 3B. EXPLICIT YOUTUBE VIDEO/REMIX/LIVE RESULTS (on-demand to save 95% quota!)
+      if ((f === 'all' || f === 'tracks') && searchResults.ytTracks.length) {
+        chunks.push(`
+          <div>
+            <h2 class="text-[15px] font-bold text-white mb-2.5">YouTube · Directos y vídeos</h2>
+            <div class="divide-y divide-white/[0.05]">
+              ${searchResults.ytTracks.map((t, i) => `
+                <button class="sr-yt w-full py-2.5 px-2 rounded-xl hover:bg-white/[0.05] flex items-center gap-3 text-left transition" data-i="${i}">
+                  <div class="w-14 h-10 rounded-lg overflow-hidden shrink-0 bg-zinc-900">${coverHTML(t.cover)}</div>
+                  <div class="min-w-0 flex-1">
+                    <div class="text-[13.5px] font-medium text-white truncate">${esc(t.title)}</div>
+                    <div class="text-[11.5px] text-zinc-500 truncate">${esc(t.artist)}</div>
+                  </div>
+                </button>`).join('')}
+            </div>
+          </div>`);
+      } else if ((f === 'all' || f === 'tracks') && searchResults.q.length >= 2) {
+        chunks.push(`
+          <div class="flex justify-center pt-1">
+            <button id="srSearchYtBtn" class="px-4 py-2 rounded-full bg-white/[0.07] hover:bg-white/[0.14] text-[12px] font-medium text-zinc-200 transition">Buscar directos, remixes o vídeos en YouTube</button>
           </div>`);
       }
 
@@ -2799,10 +2983,15 @@
       area.querySelectorAll('.sr-alb').forEach(b => b.onclick = () => openAlbumView(searchResults.albums[Number(b.dataset.i)]));
       area.querySelectorAll('.sr-tr').forEach(b => b.onclick = () => {
         const t = searchResults.tracks[Number(b.dataset.i)];
-        t.type === 'youtube' ? playYouTubeTrack(t, false) : playDirectItem(t);
+        if (t.type === 'albumTrack') playAlbumTrack(t.artist, t.title, t.album, t.cover, t.duration, t.tint, searchResults.tracks.filter(x => x.type === 'albumTrack'));
+        else if (t.type === 'youtube') playYouTubeTrack(t, false);
+        else playDirectItem(t);
       });
+      area.querySelectorAll('.sr-yt').forEach(b => b.onclick = () => playYouTubeTrack(searchResults.ytTracks[Number(b.dataset.i)], false, searchResults.ytTracks));
       area.querySelectorAll('.sr-mf').forEach(b => b.onclick = () => playDirectItem(searchResults.maxiflaix[Number(b.dataset.i)]));
       area.querySelectorAll('.sr-rad').forEach(b => b.onclick = () => playDirectItem(searchResults.radios[Number(b.dataset.i)]));
+      const ytBtn = document.getElementById('srSearchYtBtn');
+      if (ytBtn) ytBtn.onclick = () => runExplicitYouTubeSearch(searchResults.q);
     }
 
     // ==================== MAXIFLAIX ARCHIVE ====================
@@ -3219,7 +3408,7 @@
     document.getElementById('qlLos40Urban').onclick = () => playDirectItem(URBAN_RADIOS_ES[0]);
     document.getElementById('qlFlaixFm').onclick = () => playDirectItem(URBAN_RADIOS_ES[1]);
     document.getElementById('qlMaxiFlaix').onclick = () => { switchTab('maxiflaix'); if (maxiFlaixEps.length) playDirectItem(maxiFlaixEps[0]); };
-    document.getElementById('qlTurntable').onclick = () => { if (!state.current && catalogTracks.length) playYouTubeTrack(catalogTracks[0], false); setPlayerOpen(true); setSkin('vinyl'); };
+    document.getElementById('qlTurntable').onclick = () => { if (!state.current) playDirectItem(maxiFlaixEps[0] || URBAN_RADIOS_ES[0]); setPlayerOpen(true); setSkin('vinyl'); };
 
     // Clicking artist name in full player opens their Artist Discography page!
     document.getElementById('fpArtist').onclick = () => {
@@ -3370,14 +3559,26 @@
       toast(state.moodRec.title);
     };
 
-    // Settings: YouTube API Key & Direct Paste
+    // Settings: YouTube API Key, Friend Invite Link (#ytk=), Quota & Direct Paste
     document.getElementById('ytApiKeyInput').value = ytApiKey;
-    document.getElementById('ytKeyStatus').textContent = ytApiKey ? 'Clave activa · cualquier canción de cualquier álbum sonará completa.' : '';
+    document.getElementById('ytKeyStatus').textContent = ytApiKey ? 'Clave activa · cualquier canción del mundo sonará completa.' : 'Sin clave todavía.';
+    updateQuotaUI();
     document.getElementById('saveYtKeyBtn').onclick = () => {
       ytApiKey = document.getElementById('ytApiKeyInput').value.trim();
       saveLS('ytApiKey', ytApiKey);
-      document.getElementById('ytKeyStatus').textContent = ytApiKey ? 'Clave guardada · catálogo completo desbloqueado.' : 'Clave eliminada.';
+      document.getElementById('ytKeyStatus').textContent = ytApiKey ? 'Clave guardada · catálogo mundial completo desbloqueado.' : 'Clave eliminada.';
+      updateQuotaUI();
       toast(ytApiKey ? 'YouTube API conectada' : 'Clave eliminada');
+    };
+    document.getElementById('shareKeyLinkBtn').onclick = async () => {
+      if (!ytApiKey) return toast('Guarda primero tu clave de YouTube API arriba');
+      const inviteUrl = `${location.origin}${location.pathname}#ytk=${encodeURIComponent(ytApiKey)}`;
+      try {
+        await navigator.clipboard.writeText(inviteUrl);
+        toast('Enlace de invitación copiado para tus 5 amigos');
+      } catch {
+        prompt('Copia este enlace y pásalo a tus amigos:', inviteUrl);
+      }
     };
     document.getElementById('ytPasteBtn').onclick = async () => {
       const raw = document.getElementById('ytPasteInput').value.trim();
@@ -3408,7 +3609,7 @@
     // ==================== BOOT ====================
     renderStaticCatalogs();
     renderEQ();
-    loadCatalog();
+    loadLiveCharts();
     loadMaxiFlaix();
     loadAudiusTrending('All');
     loadWorldRadios('reggaeton');

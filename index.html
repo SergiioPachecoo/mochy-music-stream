@@ -592,7 +592,7 @@
             <div>
               <h2 class="text-[15px] font-bold text-white">YouTube Data API v3 (Catálogo mundial completo)</h2>
               <p class="text-[12px] text-zinc-400 mt-0.5 leading-relaxed">
-                Gratis (10.000 unidades/día = 100 canciones nuevas al día entre los 6; todo lo escuchado queda en caché y gasta 0). Al escribir en el buscador no gasta nada: solo consume al reproducir una canción nueva.
+                Gratis (10.000 u/día, nunca cobra). Al abrir un disco completo resuelve todas sus canciones de golpe en 101 u (~1.200 temas/día) y guarda solo los IDs de texto (~45 bytes/tema, 0 MB de audio).
               </p>
             </div>
           </div>
@@ -602,7 +602,10 @@
           </div>
           <div class="flex flex-wrap items-center justify-between gap-2 pt-1">
             <div id="ytKeyStatus" class="text-[12px] text-emerald-400"></div>
-            <div id="ytQuotaInfo" class="text-[11.5px] font-mono text-zinc-500"></div>
+            <div class="flex items-center gap-2">
+              <div id="ytQuotaInfo" class="text-[11.5px] font-mono text-zinc-500"></div>
+              <button id="clearCacheBtn" class="text-[11px] text-zinc-400 hover:text-white underline underline-offset-2">Vaciar caché</button>
+            </div>
           </div>
           <div class="pt-2 border-t border-white/[0.07] flex flex-col sm:flex-row items-start sm:items-center justify-between gap-2.5">
             <div class="text-[12px] text-zinc-400">¿Compartir con tus 5 amigos sin que peguen la clave?</div>
@@ -1097,15 +1100,28 @@
       }
     })();
 
+    let ytAlbumsTried = loadLS('ytAlbumsTried', {});
     function getTodayKey() { return new Date().toISOString().slice(0, 10); }
     function getYtQuota() {
-      const q = loadLS('ytQuota', { day: getTodayKey(), calls: 0 });
-      return q.day === getTodayKey() ? q : { day: getTodayKey(), calls: 0 };
+      const q = loadLS('ytQuota', { day: getTodayKey(), units: 0 });
+      if (q.day !== getTodayKey()) return { day: getTodayKey(), units: 0 };
+      if (typeof q.units !== 'number') q.units = (q.calls || 0) * 100;
+      return q;
     }
-    function recordYtQuota() {
+    function recordYtQuota(units = 100) {
       const q = getYtQuota();
-      q.calls++;
+      q.units += units;
       saveLS('ytQuota', q);
+      updateQuotaUI();
+    }
+    function cacheResolvedVideo(key, vid) {
+      if (!key || !vid) return;
+      ytResolvedCache[key] = vid;
+      const keys = Object.keys(ytResolvedCache);
+      if (keys.length > 5000) {
+        for (const oldK of keys.slice(0, keys.length - 5000)) delete ytResolvedCache[oldK];
+      }
+      saveLS('ytResolved', ytResolvedCache);
       updateQuotaUI();
     }
     function updateQuotaUI() {
@@ -1113,7 +1129,7 @@
       if (!el) return;
       const q = getYtQuota();
       const cached = Object.keys(ytResolvedCache).length;
-      el.textContent = `Hoy: ${q.calls} / 100 búsquedas · Caché: ${cached} temas`;
+      el.textContent = `Hoy: ${q.units.toLocaleString('es-ES')} / 10.000 u · Caché: ${cached} temas`;
     }
     function recordRecent(item) {
       if (!item || !item.title || item.type === 'radio' || item.type === 'hifi') return;
@@ -1523,20 +1539,86 @@
       fetchExactLyrics(tr.artist, tr.title, tr.duration || 0);
     }
 
+    // Resolve an ENTIRE official album playlist on YouTube in 101 units (100 search + 1 playlistItems = ~10-25 songs cached at once!)
+    async function resolveWholeAlbumViaYouTube(artist, album, tracks) {
+      if (!ytApiKey || !album || !tracks || tracks.length < 3) return 0;
+      const albKey = norm(`${artist}_${album}`);
+      if (ytAlbumsTried[albKey]) return 0;
+      ytAlbumsTried[albKey] = 1;
+      saveLS('ytAlbumsTried', ytAlbumsTried);
+
+      try {
+        const q = `${artist} ${album}`;
+        const sr = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=playlist&maxResults=4&q=${encodeURIComponent(q)}&key=${encodeURIComponent(ytApiKey)}`).then(r => r.json());
+        if (sr?.error) {
+          if (sr.error.errors?.[0]?.reason === 'quotaExceeded') toast('Cuota gratuita diaria de YouTube agotada (se renueva mañana)');
+          return -1;
+        }
+        recordYtQuota(100);
+        const items = sr.items || [];
+        if (!items.length) return 0;
+
+        // Prefer official "Artist - Topic" or matching album title playlist
+        const na = norm(artist), nalb = norm(album);
+        const bestPl = items.slice().sort((a, b) => {
+          const sa = (norm(a.snippet?.channelTitle).includes('topic') || norm(a.snippet?.channelTitle).includes(na) ? 3 : 0) + (norm(a.snippet?.title).includes(nalb) ? 2 : 0);
+          const sb = (norm(b.snippet?.channelTitle).includes('topic') || norm(b.snippet?.channelTitle).includes(na) ? 3 : 0) + (norm(b.snippet?.title).includes(nalb) ? 2 : 0);
+          return sb - sa;
+        })[0];
+        const pid = bestPl?.id?.playlistId;
+        if (!pid) return 0;
+
+        const plRes = await fetch(`https://www.googleapis.com/youtube/v3/playlistItems?part=snippet&maxResults=50&playlistId=${encodeURIComponent(pid)}&key=${encodeURIComponent(ytApiKey)}`).then(r => r.json());
+        if (plRes?.error) return 0;
+        recordYtQuota(1);
+
+        const plVideos = (plRes.items || []).map(it => ({
+          vid: it.snippet?.resourceId?.videoId,
+          clean: norm(cleanTrackTitle(decodeHtml(it.snippet?.title || '')))
+        })).filter(x => x.vid && x.clean);
+
+        let matchedCount = 0;
+        for (const tr of tracks) {
+          const trClean = norm(cleanTrackTitle(tr.title));
+          if (!trClean) continue;
+          const trKey = norm(`${tr.artist || artist} ${cleanTrackTitle(tr.title)}`);
+          if (ytResolvedCache[trKey]) continue;
+          const hit = plVideos.find(v => v.clean === trClean || v.clean.includes(trClean) || (v.clean.length > 4 && trClean.includes(v.clean)));
+          if (hit) {
+            cacheResolvedVideo(trKey, hit.vid);
+            matchedCount++;
+          }
+        }
+        return matchedCount;
+      } catch {
+        return 0;
+      }
+    }
+
     // Play ANY track from ANY artist/album in the world (100% FULL — NEVER 30s!)
     async function playAlbumTrack(artist, title, album, cover, durationSec, tint, albumQueue = null) {
       const cleanT = cleanTrackTitle(title);
       const key = norm(`${artist} ${cleanT}`);
       if (albumQueue && albumQueue.length) activeAlbumQueue = albumQueue;
 
-      // 1. Check permanent local cache (0 quota!)
+      // 1. Check permanent local ID cache (0 quota!)
       if (ytResolvedCache[key]) {
         return playYouTubeTrack({ id: ytResolvedCache[key], title, artist, album, duration: durationSec, cover, tint: tint || '#1e1e26' }, false, albumQueue || activeAlbumQueue);
       }
 
-      // 2. Resolve full official audio/video via YouTube Data API v3 (only 1 call per new song, cached forever!)
+      // 2. If playing from an official album, resolve the WHOLE album playlist in 101 units (caches 10-25 tracks at once!)
       if (ytApiKey) {
         toast(`Cargando ${title}...`);
+        if (album && albumQueue && albumQueue.length >= 3 && albumQueue.every(x => x.album === album)) {
+          const batchRes = await resolveWholeAlbumViaYouTube(artist, album, albumQueue);
+          if (batchRes === -1) return; // quota exceeded already notified
+          if (ytResolvedCache[key]) {
+            if (batchRes > 1) toast(`Álbum completo en caché (${batchRes} temas)`);
+            return playYouTubeTrack({ id: ytResolvedCache[key], title, artist, album, duration: durationSec, cover, tint: tint || '#1e1e26' }, false, albumQueue || activeAlbumQueue);
+          }
+        }
+
+        // 3. Fallback: single-track official YouTube search (100 units, cached permanently)
         try {
           const q = `${artist} ${cleanT} official audio`;
           const resp = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=1&q=${encodeURIComponent(q)}&key=${encodeURIComponent(ytApiKey)}`);
@@ -1549,12 +1631,10 @@
               toast(`Clave YouTube API: ${res.error.message || 'error de autenticación'}`);
             }
           } else {
-            recordYtQuota();
+            recordYtQuota(100);
             const vid = res?.items?.[0]?.id?.videoId;
             if (vid) {
-              ytResolvedCache[key] = vid;
-              saveLS('ytResolved', ytResolvedCache);
-              updateQuotaUI();
+              cacheResolvedVideo(key, vid);
               return playYouTubeTrack({ id: vid, title, artist, album, duration: durationSec, cover, tint: tint || '#1e1e26' }, false, albumQueue || activeAlbumQueue);
             }
           }
@@ -1563,7 +1643,7 @@
         }
       }
 
-      // 3. Try exact full-length match on Audius (320k, zero 30s!)
+      // 4. Try exact full-length match on Audius (320k, zero 30s!)
       try {
         const aud = await fetch(`https://api.audius.co/v1/tracks/search?query=${encodeURIComponent(`${artist} ${cleanT}`)}&app_name=${AUDIUS_APP}&limit=6`).then(r => r.json());
         const exactAud = (aud.data || []).find(t => t.is_streamable !== false && t.duration > 60 && norm(t.title).includes(norm(cleanT)) && norm(t.user?.name || '').includes(norm(artist).split(' ')[0]));
@@ -1573,7 +1653,7 @@
         }
       } catch {}
 
-      // 4. Never play a 30s clip: show clean one-time YouTube API setup modal
+      // 5. Never play a 30s clip: show clean one-time YouTube API setup modal
       document.getElementById('ytConnectTrackLabel').textContent = `${title} · ${artist}`;
       document.getElementById('ytConnectOpenExternal').href = `https://www.youtube.com/results?search_query=${encodeURIComponent(`${artist} ${title}`)}`;
       document.getElementById('ytConnectModal').classList.remove('hidden');
@@ -3569,6 +3649,12 @@
       document.getElementById('ytKeyStatus').textContent = ytApiKey ? 'Clave guardada · catálogo mundial completo desbloqueado.' : 'Clave eliminada.';
       updateQuotaUI();
       toast(ytApiKey ? 'YouTube API conectada' : 'Clave eliminada');
+    };
+    document.getElementById('clearCacheBtn').onclick = () => {
+      ytResolvedCache = {}; ytQueryCache = {}; ytAlbumsTried = {};
+      saveLS('ytResolved', {}); saveLS('ytQueryCache', {}); saveLS('ytAlbumsTried', {});
+      updateQuotaUI();
+      toast('Caché de IDs vaciada');
     };
     document.getElementById('shareKeyLinkBtn').onclick = async () => {
       if (!ytApiKey) return toast('Guarda primero tu clave de YouTube API arriba');

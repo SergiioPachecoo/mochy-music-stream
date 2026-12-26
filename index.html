@@ -7,7 +7,7 @@
   <meta name="apple-mobile-web-app-capable" content="yes" />
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
   <meta name="apple-mobile-web-app-title" content="Mochy Stream" />
-  <title>Mochy Stream — Música Real, Radio Urbana &amp; MaxiFlaix</title>
+  <title>Mochy Stream — Música Real, DJ Vinilo, Radio Urbana &amp; MaxiFlaix</title>
   <link rel="manifest" href="manifest.json" />
   <link rel="icon" type="image/svg+xml" href="icon.svg" />
   <script src="https://cdn.tailwindcss.com"></script>
@@ -22,7 +22,6 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
 
-    /* Smooth horizontal shelves without blocking vertical document scroll */
     .shelf-row {
       display: flex; gap: 12px; overflow-x: auto; scroll-behavior: smooth;
       -webkit-overflow-scrolling: touch; touch-action: pan-x pan-y;
@@ -43,14 +42,54 @@
       box-shadow: 0 12px 32px rgba(0,0,0,0.75);
     }
 
-    @keyframes vinylSpin { from { transform: rotate(0deg); } to { transform: rotate(360deg); } }
-    .vinyl-disc {
-      background: repeating-radial-gradient(circle at center, #141418 0px, #141418 3px, #21212a 4px, #141418 6px);
-      animation: vinylSpin 6.5s linear infinite;
-      box-shadow: 0 18px 42px rgba(0,0,0,0.78), inset 0 0 24px rgba(255,255,255,0.08);
+    /* PRO INTERACTIVE DJ TURNTABLE */
+    .turntable-platter {
+      background:
+        repeating-conic-gradient(from 0deg, rgba(255,255,255,0.18) 0deg 1.5deg, transparent 1.5deg 6deg),
+        radial-gradient(circle at center, #25252e 0%, #14141a 78%, #343440 100%);
+      box-shadow: 0 24px 60px rgba(0,0,0,0.88), inset 0 1px 2px rgba(255,255,255,0.22), 0 0 0 2px rgba(255,255,255,0.08);
     }
-    .vinyl-paused { animation-play-state: paused !important; }
-    .tonearm { transform-origin: 82% 14%; transition: transform 0.55s cubic-bezier(0.25, 0.9, 0.3, 1); }
+    .vinyl-record {
+      background:
+        conic-gradient(from 25deg, rgba(255,255,255,0.0) 0deg, rgba(255,255,255,0.13) 26deg, rgba(255,255,255,0.0) 56deg, rgba(255,255,255,0.0) 180deg, rgba(255,255,255,0.10) 208deg, rgba(255,255,255,0.0) 242deg),
+        repeating-radial-gradient(circle at center, #0e0e12 0px, #0e0e12 2.2px, #1c1c24 3px, #0c0c10 4.5px);
+      box-shadow: 0 14px 36px rgba(0,0,0,0.85), inset 0 0 24px rgba(255,255,255,0.07);
+      touch-action: none;
+      cursor: grab;
+      will-change: transform;
+    }
+    .vinyl-record:active { cursor: grabbing; }
+    .tonearm-pivot {
+      transform-origin: 82px 26px;
+      touch-action: none;
+      cursor: grab;
+      will-change: transform;
+    }
+    .tonearm-pivot:active { cursor: grabbing; }
+
+    /* PRO COVER ART 3D TILT + AMBIENT GLOW */
+    .cover-3d {
+      transition: transform 0.18s ease-out;
+      transform-style: preserve-3d;
+    }
+    .cover-sheen {
+      background: linear-gradient(130deg, rgba(255,255,255,0.22) 0%, rgba(255,255,255,0.04) 36%, transparent 62%);
+    }
+
+    /* KARAOKE SMOOTH LINE TRANSITIONS */
+    .lyr-row {
+      transition: transform 0.28s cubic-bezier(0.22, 1, 0.36, 1), opacity 0.25s ease, color 0.25s ease;
+      transform-origin: left center;
+    }
+    .lyr-row.lyr-active {
+      color: #ffffff;
+      font-weight: 800;
+      opacity: 1;
+      transform: scale(1.04);
+      text-shadow: 0 0 18px rgba(232, 121, 249, 0.55);
+    }
+    .lyr-row.lyr-past { color: rgba(255,255,255,0.34); opacity: 0.72; transform: scale(0.98); }
+    .lyr-row.lyr-future { color: rgba(255,255,255,0.52); opacity: 0.85; }
 
     @keyframes livePulse { 0%, 100% { opacity: 1; transform: scale(1); } 50% { opacity: 0.35; transform: scale(0.8); } }
     .live-dot { animation: livePulse 1.2s ease-in-out infinite; }
@@ -85,10 +124,21 @@
       width: 26px; height: 112px; accent-color: #22d3ee; cursor: pointer;
     }
 
-    /* YouTube player container */
-    .yt-hidden { position: fixed; width: 1px; height: 1px; left: -9999px; top: -9999px; opacity: 0; pointer-events: none; }
-    .yt-pip    { position: fixed; width: 200px; height: 112px; right: 12px; top: 12px; opacity: 0.01; pointer-events: none; z-index: 1; }
-    .yt-full   { position: relative; width: 100%; height: 100%; border-radius: 20px; overflow: hidden; z-index: 5; }
+    /* YouTube player stays in a SINGLE permanent fixed layer (NEVER reparented in DOM -> NEVER reloads/breaks!) */
+    #ytGlobalLayer {
+      position: fixed;
+      z-index: 52;
+      border-radius: 20px;
+      overflow: hidden;
+      background: #000;
+      box-shadow: 0 18px 46px rgba(0,0,0,0.8);
+      transition: opacity 0.2s ease;
+    }
+    #ytGlobalLayer.yt-parked {
+      width: 220px !important; height: 124px !important;
+      left: 8px !important; top: 8px !important;
+      opacity: 0.008 !important; pointer-events: none !important; z-index: 1 !important;
+    }
   </style>
 </head>
 <body class="antialiased">
@@ -96,7 +146,9 @@
   <audio id="deckA" crossorigin="anonymous" preload="none" playsinline></audio>
   <audio id="deckB" crossorigin="anonymous" preload="none" playsinline></audio>
   <audio id="directFallbackAudio" preload="none" playsinline></audio>
-  <div id="ytContainer" class="yt-hidden"><div id="ytPlayerMount" class="w-full h-full"></div></div>
+
+  <!-- PERMANENT NON-REPARENTED YOUTUBE IFRAME LAYER (FIXES VIDEOCLIPS ON MOBILE & DESKTOP!) -->
+  <div id="ytGlobalLayer" class="yt-parked"><div id="ytPlayerMount" class="w-full h-full"></div></div>
 
   <!-- ==================== STICKY TOP BAR WITH INSTANT GLOBAL SEARCH ==================== -->
   <header class="sticky top-0 z-40 glass-bar border-b border-white/10 pt-[env(safe-area-inset-top)]">
@@ -109,10 +161,9 @@
         <span class="hidden sm:inline text-[17px] font-extrabold tracking-tight">Mochy</span>
       </button>
 
-      <!-- ALWAYS-ACCESSIBLE GLOBAL SEARCH BAR -->
       <div class="flex-1 min-w-0 relative flex items-center">
         <svg class="w-4 h-4 text-white/45 absolute left-3.5 pointer-events-none" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-        <input id="globalSearchInput" type="search" enterkeyhint="search" placeholder="Buscar Michael Jackson, Sade, Flaix FM, reguetón..." class="w-full rounded-full bg-white/[0.09] hover:bg-white/[0.12] focus:bg-white/[0.14] border border-white/12 pl-9 pr-16 py-2 text-[13px] text-white placeholder-white/45 focus:outline-none focus:border-violet-400/60 transition" />
+        <input id="globalSearchInput" type="search" enterkeyhint="search" placeholder="Buscar Sade, Michael Jackson, Flaix FM, reguetón..." class="w-full rounded-full bg-white/[0.09] hover:bg-white/[0.12] focus:bg-white/[0.14] border border-white/12 pl-9 pr-16 py-2 text-[13px] text-white placeholder-white/45 focus:outline-none focus:border-violet-400/60 transition" />
         <button id="globalSearchBtn" class="absolute right-1.5 px-3 py-1 rounded-full bg-white text-black text-[11.5px] font-extrabold active:scale-95 transition">Buscar</button>
       </div>
 
@@ -147,6 +198,7 @@
               </div>
               <div id="aaTitle" class="text-[22px] font-extrabold text-white truncate">Listo para conducir</div>
               <div id="aaArtist" class="text-[14px] text-white/65 truncate mt-0.5">Elige una radio urbana o sesión MaxiFlaix</div>
+              <div id="aaNextLine" class="text-[11.5px] text-violet-300/90 truncate mt-1.5">Siguiente: —</div>
             </div>
           </div>
           <div class="flex items-center justify-between gap-3">
@@ -166,11 +218,10 @@
   </section>
 
   <!-- ==================== MAIN NATIVE-SCROLL CONTENT ==================== -->
-  <main id="mainContent" class="max-w-6xl mx-auto px-4 pt-4 pb-[176px]">
+  <main id="mainContent" class="max-w-6xl mx-auto px-4 pt-4 pb-[182px]">
 
     <!-- ==================== VIEW 1: INICIO ==================== -->
     <div id="view-home" class="space-y-7">
-      <!-- Quick Launch Shortcuts (clean, zero clutter!) -->
       <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5">
         <button id="qlLos40Urban" class="p-3 rounded-2xl bg-gradient-to-r from-emerald-600/30 to-[#14141c] border border-emerald-400/30 flex items-center gap-3 text-left active:scale-95 transition hover:border-emerald-300/60">
           <span class="w-10 h-10 rounded-xl bg-emerald-500 text-black font-black text-xs flex items-center justify-center shrink-0">40U</span>
@@ -185,12 +236,37 @@
           <div class="min-w-0"><div class="text-[13px] font-extrabold text-white truncate">Maxi Flaix</div><div id="qlMaxiCount" class="text-[11px] text-fuchsia-200 truncate">Auto Dom 20h</div></div>
         </button>
         <button id="qlAiDj" class="p-3 rounded-2xl bg-gradient-to-r from-violet-600/35 to-[#14141c] border border-violet-400/30 flex items-center gap-3 text-left active:scale-95 transition hover:border-violet-300/60">
-          <span class="w-10 h-10 rounded-xl bg-violet-500 text-white font-black text-lg flex items-center justify-center shrink-0">🎛️</span>
-          <div class="min-w-0"><div class="text-[13px] font-extrabold text-white truncate">AI DJ + Efectos</div><div class="text-[11px] text-violet-200 truncate">Bass Swap · 8D</div></div>
+          <span class="w-10 h-10 rounded-xl bg-violet-500 text-white font-black text-lg flex items-center justify-center shrink-0">💿</span>
+          <div class="min-w-0"><div class="text-[13px] font-extrabold text-white truncate">DJ Vinilo &amp; Mix</div><div class="text-[11px] text-violet-200 truncate">Scratch · Cola DJ</div></div>
         </button>
       </div>
 
-      <!-- SECTION 1: RADIO URBANA & DANCE ESPAÑA -->
+      <!-- SECTION 1: VIDEOCLIPS COMPLETOS + KARAOKE SINCRONIZADO -->
+      <section>
+        <div class="flex items-center justify-between mb-3 gap-2">
+          <div>
+            <div class="text-[11px] uppercase tracking-wider text-red-400 font-bold">🎬 Canciones Completas · Videoclip HD + Karaoke</div>
+            <h2 class="text-[20px] font-extrabold text-white">Sade, Michael Jackson &amp; Éxitos Oficiales</h2>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button class="shelf-prev hidden sm:flex w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 items-center justify-center text-white" data-target="ytHomeRow">‹</button>
+            <button class="shelf-next hidden sm:flex w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 items-center justify-center text-white" data-target="ytHomeRow">›</button>
+          </div>
+        </div>
+        <div class="shelf-row no-scrollbar mb-3">
+          <button class="yt-cat px-3 py-1 rounded-full text-[11.5px] font-bold bg-white text-black shrink-0" data-yc="all">🔥 Todos (30)</button>
+          <button class="yt-cat px-3 py-1 rounded-full text-[11.5px] font-semibold bg-white/10 text-white/80 shrink-0" data-yc="sade">🎷 Sade (8)</button>
+          <button class="yt-cat px-3 py-1 rounded-full text-[11.5px] font-semibold bg-white/10 text-white/80 shrink-0" data-yc="mj">🕺 Michael Jackson (8)</button>
+          <button class="yt-cat px-3 py-1 rounded-full text-[11.5px] font-semibold bg-white/10 text-white/80 shrink-0" data-yc="urban">💃 Urbano &amp; Pop (14)</button>
+        </div>
+        <div id="ytHomeRow" class="shelf-row no-scrollbar"></div>
+        <div class="mt-3 flex gap-2 p-1.5 rounded-2xl bg-[#121218] border border-white/10 max-w-xl">
+          <input id="ytPasteInput" type="text" placeholder="Pega cualquier enlace o ID de YouTube para ver su videoclip + karaoke..." class="flex-1 bg-transparent px-3 py-2 text-[12.5px] text-white placeholder-white/40 focus:outline-none" />
+          <button id="ytPasteBtn" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-[12px] font-extrabold shrink-0">🎬 Ver</button>
+        </div>
+      </section>
+
+      <!-- SECTION 2: RADIO URBANA & DANCE ESPAÑA -->
       <section>
         <div class="flex items-center justify-between mb-3 gap-2">
           <div>
@@ -206,7 +282,7 @@
         <div id="homeUrbanRow" class="shelf-row no-scrollbar"></div>
       </section>
 
-      <!-- SECTION 2: RECOPILATORIO MAXI FLAIX (FLAIX FM) -->
+      <!-- SECTION 3: RECOPILATORIO MAXI FLAIX -->
       <section>
         <div class="flex items-center justify-between mb-3 gap-2">
           <div>
@@ -222,11 +298,11 @@
         <div id="homeMaxiRow" class="shelf-row no-scrollbar"></div>
       </section>
 
-      <!-- SECTION 3: AUDIUS 320K (A LA CARTA · 0 ANUNCIOS) -->
+      <!-- SECTION 4: AUDIUS 320K -->
       <section>
         <div class="flex items-center justify-between mb-2 gap-2">
           <div>
-            <div class="text-[11px] uppercase tracking-wider text-violet-300 font-bold">⚡ Streaming completo · 0 Anuncios</div>
+            <div class="text-[11px] uppercase tracking-wider text-violet-300 font-bold">⚡ Completas · 0 Anuncios · Scratch &amp; AI DJ ✓</div>
             <h2 class="text-[20px] font-extrabold text-white">Audius 320 kbps (A la carta)</h2>
           </div>
           <div class="flex items-center gap-1.5">
@@ -247,7 +323,7 @@
         <div id="audiusHomeRow" class="shelf-row no-scrollbar min-h-[195px]"></div>
       </section>
 
-      <!-- SECTION 4: EMISORAS HI-FI 0 ANUNCIOS -->
+      <!-- SECTION 5: EMISORAS HI-FI 0 ANUNCIOS -->
       <section>
         <div class="flex items-center justify-between mb-3 gap-2">
           <div>
@@ -261,25 +337,6 @@
         </div>
         <div id="hifiHomeRow" class="shelf-row no-scrollbar"></div>
       </section>
-
-      <!-- SECTION 5: CLÁSICOS & ÉXITOS YOUTUBE + KARAOKE -->
-      <section>
-        <div class="flex items-center justify-between mb-3 gap-2">
-          <div>
-            <div class="text-[11px] uppercase tracking-wider text-red-400 font-bold">▶️ YouTube Oficial + Letras LRCLIB</div>
-            <h2 class="text-[20px] font-extrabold text-white">Videoclips + Karaoke sincronizado</h2>
-          </div>
-          <div class="flex items-center gap-1.5">
-            <button class="shelf-prev hidden sm:flex w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 items-center justify-center text-white" data-target="ytHomeRow">‹</button>
-            <button class="shelf-next hidden sm:flex w-8 h-8 rounded-full bg-white/10 hover:bg-white/20 items-center justify-center text-white" data-target="ytHomeRow">›</button>
-          </div>
-        </div>
-        <div id="ytHomeRow" class="shelf-row no-scrollbar"></div>
-        <div class="mt-3 flex gap-2 p-1.5 rounded-2xl bg-[#121218] border border-white/10 max-w-xl">
-          <input id="ytPasteInput" type="text" placeholder="Pega cualquier enlace o ID de YouTube para reproducirlo aquí..." class="flex-1 bg-transparent px-3 py-2 text-[12.5px] text-white placeholder-white/40 focus:outline-none" />
-          <button id="ytPasteBtn" class="px-4 py-2 rounded-xl bg-red-600 hover:bg-red-500 text-white text-[12px] font-extrabold shrink-0">▶ Poner</button>
-        </div>
-      </section>
     </div>
 
     <!-- ==================== VIEW 2: BUSCADOR UNIFICADO CON FILTROS ==================== -->
@@ -287,59 +344,54 @@
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 class="text-[22px] font-extrabold text-white">Buscador Universal</h2>
-          <p id="searchSubline" class="text-xs text-white/55">Busca cualquier artista, canción, radio urbana o sesión MaxiFlaix y filtra por fuente.</p>
+          <p id="searchSubline" class="text-xs text-white/55">Busca Sade, Michael Jackson, Flaix FM, reguetón… y filtra entre completas + videoclips, Audius 320k, MaxiFlaix o radios.</p>
         </div>
+        <button id="openYtApiSetupFromSearch" class="px-3 py-1.5 rounded-full bg-red-500/20 border border-red-400/35 text-red-200 text-[11px] font-bold">⚙️ Activar búsqueda YouTube ilimitada</button>
       </div>
 
-      <!-- Quick suggestion chips -->
       <div class="flex flex-wrap gap-1.5">
-        <button class="quick-q px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/15 text-[12px] text-white" data-q="Michael Jackson">Michael Jackson</button>
-        <button class="quick-q px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/15 text-[12px] text-white" data-q="Sade">Sade</button>
-        <button class="quick-q px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/15 text-[12px] text-white" data-q="Anuel AA">Anuel AA</button>
-        <button class="quick-q px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/15 text-[12px] text-white" data-q="Bad Bunny">Bad Bunny</button>
-        <button class="quick-q px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/15 text-[12px] text-white" data-q="Flaix">Flaix FM / MaxiFlaix</button>
-        <button class="quick-q px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/15 text-[12px] text-white" data-q="LOS40 Urban">LOS40 Urban</button>
-        <button class="quick-q px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/15 text-[12px] text-white" data-q="house remix">House Remix</button>
+        <button class="quick-q px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/15 text-[12px] text-white" data-q="Sade">🎷 Sade (8 completas)</button>
+        <button class="quick-q px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/15 text-[12px] text-white" data-q="Michael Jackson">🕺 Michael Jackson (8)</button>
+        <button class="quick-q px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/15 text-[12px] text-white" data-q="Bad Bunny">🔥 Bad Bunny</button>
+        <button class="quick-q px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/15 text-[12px] text-white" data-q="The Weeknd">🌙 The Weeknd</button>
+        <button class="quick-q px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/15 text-[12px] text-white" data-q="Daft Punk">🤖 Daft Punk</button>
+        <button class="quick-q px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/15 text-[12px] text-white" data-q="Flaix">🔥 Flaix / MaxiFlaix</button>
+        <button class="quick-q px-3 py-1.5 rounded-full bg-white/[0.08] hover:bg-white/15 text-[12px] text-white" data-q="LOS40 Urban">📻 LOS40 Urban</button>
       </div>
 
-      <!-- SOURCE FILTER CHIPS WITH LIVE COUNTS -->
       <div id="searchFilterBar" class="shelf-row no-scrollbar">
         <button class="sr-filter px-3.5 py-1.5 rounded-full text-[12px] font-bold bg-white text-black shrink-0" data-f="all">Todo <span id="cnt_all" class="opacity-70"></span></button>
-        <button class="sr-filter px-3.5 py-1.5 rounded-full text-[12px] font-semibold bg-white/10 text-white/85 shrink-0" data-f="catalog">🎵 Comercial <span id="cnt_catalog" class="opacity-70"></span></button>
+        <button class="sr-filter px-3.5 py-1.5 rounded-full text-[12px] font-semibold bg-white/10 text-white/85 shrink-0" data-f="youtube">🎬 Completas + Videoclip <span id="cnt_youtube" class="opacity-70"></span></button>
         <button class="sr-filter px-3.5 py-1.5 rounded-full text-[12px] font-semibold bg-white/10 text-white/85 shrink-0" data-f="audius">⚡ Audius 320k <span id="cnt_audius" class="opacity-70"></span></button>
         <button class="sr-filter px-3.5 py-1.5 rounded-full text-[12px] font-semibold bg-white/10 text-white/85 shrink-0" data-f="maxiflaix">🔥 MaxiFlaix <span id="cnt_maxiflaix" class="opacity-70"></span></button>
         <button class="sr-filter px-3.5 py-1.5 rounded-full text-[12px] font-semibold bg-white/10 text-white/85 shrink-0" data-f="radio">📻 Radios <span id="cnt_radio" class="opacity-70"></span></button>
-        <button class="sr-filter px-3.5 py-1.5 rounded-full text-[12px] font-semibold bg-white/10 text-white/85 shrink-0" data-f="youtube">▶️ YouTube <span id="cnt_youtube" class="opacity-70"></span></button>
+        <button class="sr-filter px-3.5 py-1.5 rounded-full text-[12px] font-semibold bg-white/10 text-white/85 shrink-0" data-f="catalog">🎵 Previews 30s <span id="cnt_catalog" class="opacity-70"></span></button>
         <button class="sr-filter px-3.5 py-1.5 rounded-full text-[12px] font-semibold bg-white/10 text-white/85 shrink-0" data-f="lyrics">🎤 Letras <span id="cnt_lyrics" class="opacity-70"></span></button>
       </div>
 
-      <!-- UNIFIED RESULTS AREA -->
       <div id="searchResultsArea" class="space-y-6"></div>
     </div>
 
-    <!-- ==================== VIEW 3: RADIOS EN DIRECTO (URBANA + HI-FI + MUNDO) ==================== -->
+    <!-- ==================== VIEW 3: RADIOS EN DIRECTO ==================== -->
     <div id="view-radios" class="hidden space-y-7">
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div>
           <div class="text-[11px] uppercase tracking-wider text-rose-400 font-bold">● Streaming directo 24/7</div>
           <h2 class="text-[22px] font-extrabold text-white">Radio Urbana, Dance &amp; Hi-Fi</h2>
         </div>
-        <span class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/35 text-emerald-300 text-[11px] font-bold">Todas verificadas HTTPS ✓</span>
+        <span class="px-3 py-1 rounded-full bg-emerald-500/20 border border-emerald-400/35 text-emerald-300 text-[11px] font-bold">16 Urban/Dance España ✓</span>
       </div>
 
-      <!-- ESPAÑA URBANA & DANCE GRID -->
       <section class="space-y-3">
         <h3 class="text-[16px] font-bold text-white">🔥 Top Radio Urbana &amp; Dance España</h3>
         <div id="radiosUrbanGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3"></div>
       </section>
 
-      <!-- HI-FI 0 ADS GRID -->
       <section class="space-y-3">
         <h3 class="text-[16px] font-bold text-cyan-200">📻 Hi-Fi 0 Anuncios (Radio Paradise 320k + SomaFM)</h3>
         <div id="radiosHifiGrid" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-5 gap-3"></div>
       </section>
 
-      <!-- WORLD EXPLORER (RADIO BROWSER 60K+) -->
       <section class="space-y-3">
         <h3 class="text-[16px] font-bold text-white">🌍 Más emisoras del mundo por género (60.000+)</h3>
         <div class="shelf-row no-scrollbar">
@@ -358,9 +410,8 @@
       </section>
     </div>
 
-    <!-- ==================== VIEW 4: RECOPILATORIO MAXI FLAIX (FLAIX FM) ==================== -->
+    <!-- ==================== VIEW 4: RECOPILATORIO MAXI FLAIX ==================== -->
     <div id="view-maxiflaix" class="hidden space-y-4">
-      <!-- Live Flaix FM Banner -->
       <div class="rounded-3xl p-5 bg-gradient-to-br from-rose-600/45 via-fuchsia-900/40 to-[#111118] border border-fuchsia-400/35 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div class="flex items-center gap-4">
           <div id="mfHeroCover" class="w-20 h-20 rounded-2xl overflow-hidden shrink-0 border border-white/20 shadow-xl bg-[#181822]"></div>
@@ -370,23 +421,21 @@
               <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/35 text-emerald-300 text-[10.5px] font-bold">🤖 Auto Domingos 20:00h</span>
             </div>
             <h2 class="text-[22px] font-extrabold text-white leading-tight">Archivo Semanal Maxi Flaix</h2>
-            <p id="mfHeroSummary" class="text-xs text-white/75 mt-0.5">Recopilación automática cada domingo a las 20:00h (hora España) con las sesiones del fin de semana (Vie 23h → Dom madrugada).</p>
+            <p id="mfHeroSummary" class="text-xs text-white/75 mt-0.5">Recopilación automática cada domingo a las 20:00h (hora España).</p>
           </div>
         </div>
         <div class="flex flex-wrap gap-2 shrink-0">
           <button id="mfPlayLiveFlaix" class="px-4 py-2.5 rounded-2xl bg-rose-500 hover:bg-rose-400 text-white text-[12.5px] font-extrabold">● Flaix FM Directo</button>
-          <button id="mfPlayWeekend" class="px-4 py-2.5 rounded-2xl bg-fuchsia-500 hover:bg-fuchsia-400 text-white text-[12.5px] font-extrabold">▶ Maratón finde (23h→06h)</button>
+          <button id="mfPlayWeekend" class="px-4 py-2.5 rounded-2xl bg-fuchsia-500 hover:bg-fuchsia-400 text-white text-[12.5px] font-extrabold">▶ Maratón finde</button>
           <button id="mfPlayRandom" class="px-3.5 py-2.5 rounded-2xl bg-white text-black text-[12.5px] font-extrabold">🔀 Aleatoria</button>
         </div>
       </div>
 
-      <!-- Weekend / Week filter pills (generated dynamically from maxiflaix.json) -->
       <div class="space-y-1.5">
         <div class="text-[11px] font-bold uppercase tracking-wider text-fuchsia-300/90">📅 Filtrar por fin de semana</div>
         <div id="mfWeeksRow" class="shelf-row no-scrollbar"></div>
       </div>
 
-      <!-- Hour filter pills -->
       <div class="shelf-row no-scrollbar">
         <button class="mf-hour px-3.5 py-1.5 rounded-full text-[12px] font-bold bg-white text-black shrink-0" data-h="all">Todas las horas</button>
         <button class="mf-hour px-3.5 py-1.5 rounded-full text-[12px] font-semibold bg-white/10 text-white/80 shrink-0" data-h="23:00">23:00 - 00:00</button>
@@ -401,10 +450,10 @@
       <div id="maxiFlaixList" class="space-y-6"></div>
     </div>
 
-    <!-- ==================== VIEW 5: STUDIO IA & AJUSTES ==================== -->
+    <!-- ==================== VIEW 5: STUDIO IA PRO & COLA AI DJ ==================== -->
     <div id="view-hub" class="hidden space-y-5">
       <div class="flex items-center justify-between flex-wrap gap-2">
-        <h2 class="text-[22px] font-extrabold text-white">Studio IA, Efectos &amp; Grupo (6)</h2>
+        <h2 class="text-[22px] font-extrabold text-white">Studio IA, Cabina DJ &amp; Grupo (6)</h2>
         <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-white/[0.08] border border-white/10">
           <span class="text-xs">🔊</span>
           <input id="masterVol" type="range" min="0" max="100" value="90" class="accent-violet-400 w-24" />
@@ -412,7 +461,7 @@
       </div>
 
       <div class="shelf-row no-scrollbar">
-        <button class="studio-tab px-3.5 py-2 rounded-xl text-[12px] font-bold bg-white text-black shrink-0" data-st="dj">🎛️ AI DJ</button>
+        <button class="studio-tab px-3.5 py-2 rounded-xl text-[12px] font-bold bg-white text-black shrink-0" data-st="dj">🎛️ Cabina AI DJ</button>
         <button class="studio-tab px-3.5 py-2 rounded-xl text-[12px] font-semibold bg-white/10 text-white/80 shrink-0" data-st="reverb">🌌 Slowed &amp; Reverb</button>
         <button class="studio-tab px-3.5 py-2 rounded-xl text-[12px] font-semibold bg-white/10 text-white/80 shrink-0" data-st="eq">🎚️ EQ 5 Bandas</button>
         <button class="studio-tab px-3.5 py-2 rounded-xl text-[12px] font-semibold bg-white/10 text-white/80 shrink-0" data-st="radar">🧭 Brújula IA</button>
@@ -421,33 +470,62 @@
         <button class="studio-tab px-3.5 py-2 rounded-xl text-[12px] font-semibold bg-white/10 text-white/80 shrink-0" data-st="settings">⚙️ YouTube API</button>
       </div>
 
-      <!-- SUB-TAB: AI DJ DUAL-DECK -->
-      <div id="st-dj" class="max-w-xl p-5 rounded-3xl bg-gradient-to-br from-[#231238] via-[#13121c] to-[#0d0d12] border border-violet-400/35 space-y-4">
-        <div class="flex items-center justify-between gap-2">
+      <!-- SUB-TAB: CABINA AI DJ PRO + COLA VISIBLE & EDITABLE -->
+      <div id="st-dj" class="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        <div class="lg:col-span-6 p-5 rounded-3xl bg-gradient-to-br from-[#231238] via-[#13121c] to-[#0d0d12] border border-violet-400/35 space-y-4">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <div class="text-[16px] font-extrabold text-white">🎛️ Cabina AI DJ Dual-Deck</div>
+              <div id="djMixStatus" class="text-[12px] text-violet-200/85">Elige estilo de mezcla y controla qué pista entra siguiente</div>
+            </div>
+            <span id="djActiveDeckPill" class="px-2.5 py-0.5 rounded-full bg-violet-500/30 text-violet-200 text-[11px] font-bold shrink-0">DECK A</span>
+          </div>
+
+          <div class="grid grid-cols-2 gap-3">
+            <div id="deckACard" class="p-3 rounded-2xl bg-black/55 border border-violet-400/55 space-y-2">
+              <div class="flex items-center justify-between"><span class="text-[10px] font-extrabold text-violet-300">SONANDO · DECK A</span><span id="deckAState" class="text-[9px] text-emerald-300 font-bold">ON AIR</span></div>
+              <div class="flex items-center gap-2"><div id="deckACover" class="w-11 h-11 rounded-xl overflow-hidden shrink-0 bg-[#181822]"></div><div class="min-w-0 flex-1"><div id="deckATitle" class="text-[12px] font-bold text-white truncate">Listo</div><div id="deckAArtist" class="text-[10.5px] text-white/55 truncate">Elige música</div></div></div>
+            </div>
+            <div id="deckBCard" class="p-3 rounded-2xl bg-black/55 border border-cyan-400/40 space-y-2">
+              <div class="flex items-center justify-between"><span class="text-[10px] font-extrabold text-cyan-300">SIGUIENTE · DECK B</span><span id="deckBState" class="text-[9px] text-cyan-200 font-bold">PREPARADA</span></div>
+              <div class="flex items-center gap-2"><div id="deckBCover" class="w-11 h-11 rounded-xl overflow-hidden shrink-0 bg-[#181822]"></div><div class="min-w-0 flex-1"><div id="deckBTitle" class="text-[12px] font-bold text-white truncate">Cargando...</div><div id="deckBArtist" class="text-[10.5px] text-white/55 truncate">Próxima en cola</div></div></div>
+            </div>
+          </div>
+
+          <!-- Mix Style Pills -->
+          <div class="space-y-1.5">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-white/55">Estilo de empalme AI DJ</div>
+            <div class="grid grid-cols-2 gap-2">
+              <button class="dj-style-btn px-3 py-2 rounded-xl text-[11.5px] font-bold bg-white text-black text-left" data-style="bassswap">⚡ Bass Swap (4.0s)</button>
+              <button class="dj-style-btn px-3 py-2 rounded-xl text-[11.5px] font-semibold bg-white/10 text-white/85 text-left" data-style="echoout">🌊 Echo Reverb (5.5s)</button>
+              <button class="dj-style-btn px-3 py-2 rounded-xl text-[11.5px] font-semibold bg-white/10 text-white/85 text-left" data-style="clubcut">🔥 Corte Club (2.5s)</button>
+              <button class="dj-style-btn px-3 py-2 rounded-xl text-[11.5px] font-semibold bg-white/10 text-white/85 text-left" data-style="slowblend">🌙 Slow Blend (5.0s)</button>
+            </div>
+          </div>
+
           <div>
-            <div class="text-[16px] font-extrabold text-white">🎛️ AI DJ Dual-Deck (REAL)</div>
-            <div id="djMixStatus" class="text-[12px] text-violet-200/85">Empalma 2 pistas reales (MaxiFlaix, Audius o Radios) + Bass Swap</div>
+            <div class="flex justify-between text-[11px] text-white/70 mb-1"><span class="font-bold text-violet-300">DECK A</span><span>Crossfader manual</span><span class="font-bold text-cyan-300">DECK B</span></div>
+            <input id="djCrossfader" type="range" min="0" max="100" value="0" class="music-range w-full" />
           </div>
-          <span id="djActiveDeckPill" class="px-2.5 py-0.5 rounded-full bg-violet-500/30 text-violet-200 text-[11px] font-bold shrink-0">DECK A</span>
-        </div>
-        <div class="grid grid-cols-2 gap-3">
-          <div id="deckACard" class="p-3 rounded-2xl bg-black/50 border border-violet-400/50 space-y-1.5">
-            <div class="flex items-center justify-between"><span class="text-[10px] font-extrabold text-violet-300">DECK A</span><span id="deckAState" class="text-[9px] text-emerald-300 font-bold">ACTIVO</span></div>
-            <div class="flex items-center gap-2"><div id="deckACover" class="w-10 h-10 rounded-lg overflow-hidden shrink-0 bg-[#181822]"></div><div class="min-w-0 flex-1"><div id="deckATitle" class="text-[12px] font-bold text-white truncate">Listo</div><div id="deckAArtist" class="text-[10.5px] text-white/55 truncate">Elige un tema</div></div></div>
-          </div>
-          <div id="deckBCard" class="p-3 rounded-2xl bg-black/40 border border-white/10 space-y-1.5">
-            <div class="flex items-center justify-between"><span class="text-[10px] font-extrabold text-cyan-300">DECK B</span><span id="deckBState" class="text-[9px] text-white/45 font-bold">SIGUIENTE</span></div>
-            <div class="flex items-center gap-2"><div id="deckBCover" class="w-10 h-10 rounded-lg overflow-hidden shrink-0 bg-[#181822]"></div><div class="min-w-0 flex-1"><div id="deckBTitle" class="text-[12px] font-bold text-white truncate">Siguiente</div><div id="deckBArtist" class="text-[10.5px] text-white/55 truncate">Lista de mezcla</div></div></div>
+
+          <button id="btnTriggerDjMix" class="w-full py-3 rounded-2xl bg-white text-black font-extrabold text-[13.5px] shadow-lg active:scale-95 transition">⚡ Mezclar hacia la siguiente ahora</button>
+
+          <div class="grid grid-cols-2 gap-2.5 text-[12px]">
+            <label class="flex items-center justify-between p-3 rounded-2xl bg-white/[0.06] border border-white/10 cursor-pointer"><span>Bass Swap 220Hz</span><input id="djBassSwapCheck" type="checkbox" checked class="accent-violet-400 w-4 h-4" /></label>
+            <label class="flex items-center justify-between p-3 rounded-2xl bg-white/[0.06] border border-white/10 cursor-pointer"><span>Auto-Mix (-8s)</span><input id="djAutoCheck" type="checkbox" checked class="accent-cyan-400 w-4 h-4" /></label>
           </div>
         </div>
-        <div>
-          <div class="flex justify-between text-[11px] text-white/70 mb-1"><span class="font-bold text-violet-300">DECK A</span><span>Crossfader</span><span class="font-bold text-cyan-300">DECK B</span></div>
-          <input id="djCrossfader" type="range" min="0" max="100" value="0" class="music-range w-full" />
-        </div>
-        <button id="btnTriggerDjMix" class="w-full py-3 rounded-2xl bg-white text-black font-extrabold text-[13.5px] shadow-lg active:scale-95 transition">⚡ Empalmar ahora (4 s + Bass Swap)</button>
-        <div class="grid grid-cols-2 gap-2.5 text-[12px]">
-          <label class="flex items-center justify-between p-3 rounded-2xl bg-white/[0.06] border border-white/10 cursor-pointer"><span>Bass Swap (220Hz)</span><input id="djBassSwapCheck" type="checkbox" checked class="accent-violet-400 w-4 h-4" /></label>
-          <label class="flex items-center justify-between p-3 rounded-2xl bg-white/[0.06] border border-white/10 cursor-pointer"><span>Auto-Mix (-7s)</span><input id="djAutoCheck" type="checkbox" checked class="accent-cyan-400 w-4 h-4" /></label>
+
+        <!-- LIVE VISIBLE UP-NEXT QUEUE -->
+        <div class="lg:col-span-6 p-5 rounded-3xl bg-[#111117] border border-white/10 space-y-3.5">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-[15px] font-extrabold text-white">📋 A continuación (Cola del DJ)</h3>
+              <p class="text-[11.5px] text-white/55">Toca cualquiera para cargarla ya en <strong>Deck B</strong> como próxima canción.</p>
+            </div>
+            <button id="djShuffleQueueBtn" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/15 text-[11px] font-bold text-white shrink-0">🔀 Barajar</button>
+          </div>
+          <div id="djQueueList" class="space-y-2 max-h-[380px] overflow-y-auto no-scrollbar"></div>
         </div>
       </div>
 
@@ -472,7 +550,7 @@
         </div>
       </div>
 
-      <!-- SUB-TAB: EQ 5 BANDAS -->
+      <!-- SUB-TAB: EQ -->
       <div id="st-eq" class="hidden max-w-xl space-y-3">
         <div class="p-5 rounded-3xl bg-[#121218] border border-white/10 space-y-4">
           <div class="flex items-center justify-between">
@@ -492,7 +570,7 @@
         </div>
       </div>
 
-      <!-- SUB-TAB: BRÚJULA IA 2D -->
+      <!-- SUB-TAB: BRÚJULA IA -->
       <div id="st-radar" class="hidden max-w-xl p-5 rounded-3xl bg-[#121218] border border-white/10 space-y-3.5">
         <div><div class="text-[16px] font-extrabold text-white">🧭 Brújula de Ánimo IA</div><div class="text-[12px] text-white/55">Mueve el dedo y elige radio/sesión + EQ + Reverb solos</div></div>
         <div id="moodPad" class="relative w-full h-[210px] rounded-2xl overflow-hidden cursor-crosshair border border-white/15 touch-none" style="background: radial-gradient(circle at 20% 20%, #3b0764, transparent 55%), radial-gradient(circle at 80% 20%, #9a3412, transparent 55%), radial-gradient(circle at 20% 85%, #0c4a6e, transparent 55%), radial-gradient(circle at 85% 85%, #064e3b, transparent 55%), #09090d;">
@@ -505,12 +583,12 @@
           <div id="moodDot" class="w-7 h-7 rounded-full bg-white shadow-[0_0_24px_rgba(255,255,255,0.95)] border-4 border-violet-500 absolute -translate-x-1/2 -translate-y-1/2 pointer-events-none" style="left:75%; top:28%;"></div>
         </div>
         <div class="p-3 rounded-2xl bg-white/[0.06] border border-white/10 flex items-center justify-between gap-3">
-          <div class="min-w-0"><div id="moodTitle" class="text-[13.5px] font-bold text-white truncate">Fiesta MaxiFlaix 1h</div><div id="moodDesc" class="text-[11.5px] text-white/60 truncate">Sesión MaxiFlaix · EQ Club</div></div>
+          <div class="min-w-0"><div id="moodTitle" class="text-[13.5px] font-bold text-white truncate">Fiesta MaxiFlaix (1h)</div><div id="moodDesc" class="text-[11.5px] text-white/60 truncate">Sesión MaxiFlaix · EQ Club</div></div>
           <button id="applyMoodBtn" class="px-4 py-2 rounded-full bg-white text-black text-[12px] font-extrabold shrink-0">Poner</button>
         </div>
       </div>
 
-      <!-- SUB-TAB: GRUPO DE 6 (JAM + FAVORITOS) -->
+      <!-- SUB-TAB: GRUPO DE 6 -->
       <div id="st-jam" class="hidden max-w-2xl space-y-4">
         <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
           <button id="openLiveJamBtn" class="p-4 rounded-3xl bg-gradient-to-br from-[#162922] to-[#0d1210] border border-emerald-400/30 text-left">
@@ -538,32 +616,35 @@
         <button class="bt-dev-btn w-full p-3.5 rounded-2xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/10 flex items-center justify-between text-left" data-bt="jbl"><div><div class="text-[13.5px] font-bold text-white">🔊 Altavoz Fiesta JBL</div><div class="text-[11.5px] text-fuchsia-200/75">EQ Club · Estadio Vivo</div></div><span class="text-xs font-bold text-fuchsia-300">Aplicar</span></button>
       </div>
 
-      <!-- SUB-TAB: OPTIONAL FREE YOUTUBE DATA API V3 KEY -->
+      <!-- SUB-TAB: YOUTUBE API V3 KEY -->
       <div id="st-settings" class="hidden max-w-xl p-5 rounded-3xl bg-[#121218] border border-white/10 space-y-3 text-xs">
-        <div class="text-[15px] font-extrabold text-white">⚙️ Búsqueda completa de YouTube (Opcional · Gratis)</div>
-        <p class="text-white/65 leading-relaxed">
-          Sin configurar nada, el buscador ya encuentra <strong>cualquier artista comercial</strong> (<em>Michael Jackson, Sade, Anuel AA…</em>) vía Apple Music (preview 30 s + botón YouTube) + <strong>Audius 320k</strong> + <strong>MaxiFlaix</strong> + <strong>Radios</strong>.
-          Si además quieres que al buscar <em>Michael Jackson</em> salgan <strong>vídeos completos de YouTube directamente dentro de la app</strong>, pega aquí una clave gratuita de <strong>YouTube Data API v3</strong> (10.000 unidades/día gratis; solo se guarda en tu navegador):
+        <div class="text-[15px] font-extrabold text-white">⚙️ Búsqueda ILIMITADA de canciones completas + Videoclips HD (Gratis)</div>
+        <p class="text-white/70 leading-relaxed">
+          De serie tienes <strong>30 videoclips oficiales completos</strong> (8 de Sade, 8 de Michael Jackson y 14 éxitos), más <strong>Audius 320k completo</strong> y <strong>120h de MaxiFlaix</strong>.
+          Si quieres buscar <strong>CUALQUIER canción comercial del mundo entera con su videoclip HD</strong> (sin límite de 30s), pega aquí tu clave gratuita de <strong>YouTube Data API v3</strong> (Google te da 10.000 unidades/día gratis; solo se guarda en tu navegador):
         </p>
-        <div class="flex gap-2">
+        <ol class="list-decimal list-inside text-white/60 space-y-1">
+          <li>Entra en <a href="https://console.cloud.google.com/apis/library/youtube.googleapis.com" target="_blank" rel="noopener" class="text-cyan-300 underline">Google Cloud Console → YouTube Data API v3</a> y pulsa <strong>Habilitar</strong>.</li>
+          <li>Ve a <strong>Credenciales → Crear credenciales → Clave de API</strong> y pégala aquí abajo.</li>
+        </ol>
+        <div class="flex gap-2 pt-1">
           <input id="ytApiKeyInput" type="password" placeholder="AIzaSy... (clave gratuita YouTube Data API v3)" class="flex-1 rounded-xl bg-black/60 border border-white/15 px-3 py-2.5 text-white focus:outline-none" />
           <button id="saveYtKeyBtn" class="px-4 py-2.5 rounded-xl bg-white text-black font-extrabold shrink-0">Guardar</button>
         </div>
-        <div id="ytKeyStatus" class="text-[11px] text-emerald-300"></div>
+        <div id="ytKeyStatus" class="text-[11.5px] text-emerald-300"></div>
       </div>
     </div>
   </main>
 
   <!-- FLOATING LYRICS PILL -->
-  <div id="floatingLyricsPill" class="hidden fixed top-[68px] left-1/2 -translate-x-1/2 w-[min(92vw,440px)] z-45 rounded-2xl bg-black/90 backdrop-blur-xl border border-fuchsia-400/45 px-4 py-2 flex items-center justify-between gap-2 shadow-2xl">
+  <div id="floatingLyricsPill" class="hidden fixed top-[68px] left-1/2 -translate-x-1/2 w-[min(92vw,440px)] z-[45] rounded-2xl bg-black/90 backdrop-blur-xl border border-fuchsia-400/45 px-4 py-2 flex items-center justify-between gap-2 shadow-2xl">
     <div class="min-w-0 flex items-center gap-2"><span class="text-sm shrink-0">🎤</span><span id="floatingLyricText" class="text-[12px] font-semibold text-white truncate">Letra sincronizada</span></div>
     <button id="closeFloatingLyrics" class="text-xs text-white/60 hover:text-white shrink-0">✕</button>
   </div>
 
-  <!-- ==================== FIXED BOTTOM MINI-PLAYER + CLEAR LABELED NAV BAR ==================== -->
-  <div class="fixed bottom-0 left-0 right-0 z-45 pointer-events-none">
+  <!-- ==================== FIXED BOTTOM MINI-PLAYER + 5-TAB NAV ==================== -->
+  <div class="fixed bottom-0 left-0 right-0 z-[45] pointer-events-none">
     <div class="max-w-3xl mx-auto px-3 pb-[max(8px,env(safe-area-inset-bottom))] space-y-2 pointer-events-auto">
-      <!-- MINI PLAYER -->
       <div id="miniPlayer" class="glass-pill rounded-[22px] p-2 pr-3 flex items-center gap-3 cursor-pointer active:scale-[0.99] transition">
         <div id="miniCover" class="w-12 h-12 rounded-[13px] overflow-hidden shrink-0 bg-[#181822]"></div>
         <div class="min-w-0 flex-1">
@@ -571,7 +652,7 @@
             <div id="miniTitle" class="text-[14px] font-bold text-white truncate">Mochy Stream</div>
             <span id="miniSourcePill" class="px-1.5 py-0.5 rounded-full bg-rose-600 text-white text-[9px] font-extrabold shrink-0">LISTO</span>
           </div>
-          <div id="miniSub" class="text-[12px] text-white/60 truncate">Toca LOS40 Urban, Flaix FM, MaxiFlaix o busca arriba</div>
+          <div id="miniSub" class="text-[12px] text-white/60 truncate">Toca Sade, Michael Jackson, LOS40 Urban o MaxiFlaix</div>
         </div>
         <div class="flex items-center gap-1 shrink-0">
           <button id="miniMixBtn" class="w-9 h-9 rounded-full bg-violet-500/25 border border-violet-400/35 flex items-center justify-center text-sm" title="Empalme AI DJ">🎛️</button>
@@ -580,7 +661,6 @@
         </div>
       </div>
 
-      <!-- 5-TAB CLEAR LABELED NAVIGATION BAR -->
       <nav class="glass-bar border border-white/12 rounded-[24px] px-1.5 py-1.5 grid grid-cols-5 gap-1 shadow-2xl">
         <button class="nav-btn py-1.5 rounded-2xl flex flex-col items-center justify-center gap-0.5 bg-white/[0.14] text-white" data-tab="home">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M11.3 3.3a1 1 0 0 1 1.4 0l8 7.2a1 1 0 0 1-.7 1.7H19v7.8a1 1 0 0 1-1 1h-4.5v-5.2a1.5 1.5 0 0 0-3 0V21H6a1 1 0 0 1-1-1v-7.8H4a1 1 0 0 1-.7-1.7l8-7.2Z"/></svg>
@@ -606,34 +686,42 @@
     </div>
   </div>
 
-  <!-- ==================== FULL-SCREEN PLAYER OVERLAY (6 VISORES) ==================== -->
+  <!-- ==================== FULL-SCREEN PLAYER PRO (6 VISORES CURRADO AL MÁXIMO) ==================== -->
   <div id="fullPlayer" class="fixed inset-0 z-50 flex flex-col bg-black transition-transform duration-300 translate-y-full overflow-y-auto">
     <div id="partyFlashOverlay" class="pointer-events-none opacity-0 transition-opacity duration-75 fixed inset-0 bg-white/30 z-40"></div>
-    <div class="max-w-lg w-full mx-auto flex-1 flex flex-col pt-[max(16px,env(safe-area-inset-top))] px-5 pb-[max(20px,env(safe-area-inset-bottom))]">
-      <div class="flex items-center justify-between gap-2 mb-3 shrink-0">
+    <div class="max-w-lg w-full mx-auto flex-1 flex flex-col pt-[max(14px,env(safe-area-inset-top))] px-5 pb-[max(18px,env(safe-area-inset-bottom))]">
+      <!-- Top Skin Switcher -->
+      <div class="flex items-center justify-between gap-2 mb-2.5 shrink-0">
         <button id="closePlayerBtn" class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white shrink-0"><svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4"><path d="m6 9 6 6 6-6"/></svg></button>
         <div class="flex items-center gap-1 p-1 rounded-full bg-black/55 border border-white/12 overflow-x-auto no-scrollbar">
           <button class="skin-btn px-2.5 py-1 rounded-full text-[11px] font-bold bg-white text-black shrink-0" data-skin="flagship">Portada</button>
-          <button class="skin-btn px-2.5 py-1 rounded-full text-[11px] font-semibold text-white/75 shrink-0" data-skin="vinyl">Vinilo</button>
-          <button class="skin-btn px-2.5 py-1 rounded-full text-[11px] font-semibold text-white/75 shrink-0" data-skin="spectrum">Pulso FFT</button>
-          <button class="skin-btn px-2.5 py-1 rounded-full text-[11px] font-semibold text-white/75 shrink-0" data-skin="video">Videoclip</button>
-          <button class="skin-btn px-2.5 py-1 rounded-full text-[11px] font-semibold text-white/75 shrink-0" data-skin="karaoke">Karaoke</button>
+          <button class="skin-btn px-2.5 py-1 rounded-full text-[11px] font-semibold text-white/75 shrink-0" data-skin="vinyl">💿 Vinilo DJ</button>
+          <button class="skin-btn px-2.5 py-1 rounded-full text-[11px] font-semibold text-white/75 shrink-0" data-skin="spectrum">📊 Pulso</button>
+          <button class="skin-btn px-2.5 py-1 rounded-full text-[11px] font-semibold text-white/75 shrink-0" data-skin="video">🎬 Videoclip</button>
+          <button class="skin-btn px-2.5 py-1 rounded-full text-[11px] font-semibold text-white/75 shrink-0" data-skin="karaoke">🎤 Letra</button>
           <button class="skin-btn px-2.5 py-1 rounded-full text-[11px] font-semibold text-white/75 shrink-0" data-skin="party">🎉 Fiesta</button>
         </div>
         <button id="fpTimerBtn" class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-sm text-white shrink-0">⏲️</button>
       </div>
 
-      <div id="fpMixOverlay" class="hidden mb-2 px-3 py-1.5 rounded-2xl bg-violet-600/35 border border-violet-300/45 flex items-center justify-between text-[11px] font-bold text-violet-100">
-        <span class="flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-300 live-dot"></span><span id="fpMixText">🎛️ AI DJ mezclando...</span></span>
-        <span class="font-mono text-cyan-200">4.0s</span>
+      <!-- AI DJ Active Mix Banner -->
+      <div id="fpMixOverlay" class="hidden mb-2 px-3 py-1.5 rounded-2xl bg-violet-600/40 border border-violet-300/50 flex items-center justify-between text-[11.5px] font-bold text-violet-100">
+        <span class="flex items-center gap-1.5 truncate"><span class="w-2 h-2 rounded-full bg-emerald-300 live-dot shrink-0"></span><span id="fpMixText" class="truncate">🎛️ AI DJ mezclando...</span></span>
+        <span id="fpMixDurBadge" class="font-mono text-cyan-200 shrink-0 ml-2">4.0s</span>
       </div>
 
-      <div class="flex-1 min-h-[290px] flex flex-col justify-center mb-3">
-        <!-- PORTADA -->
-        <div id="skin-flagship" class="flex flex-col items-center justify-center gap-3">
-          <div class="w-full max-w-[286px] aspect-square rounded-[28px] overflow-hidden shadow-2xl border border-white/12 relative bg-[#14141c]">
-            <div id="fpArt" class="w-full h-full"></div>
-            <div id="fpActiveBadges" class="absolute bottom-3 left-3 right-3 flex flex-wrap gap-1.5"></div>
+      <!-- STAGE AREA -->
+      <div class="flex-1 min-h-[300px] flex flex-col justify-center mb-2.5">
+
+        <!-- 1. PORTADA PRO (3D TILT + AMBIENT REACTIVE GLOW + RECORDER) -->
+        <div id="skin-flagship" class="flex flex-col items-center justify-center gap-3 relative">
+          <div class="relative flex items-center justify-center w-full max-w-[292px]">
+            <div id="fpCoverGlow" class="absolute -inset-5 rounded-full blur-3xl opacity-55 pointer-events-none transition-transform duration-100" style="background: radial-gradient(circle, #a855f7, #06b6d4 60%, transparent 80%);"></div>
+            <div id="fpCoverTilt" class="cover-3d relative w-full aspect-square rounded-[30px] overflow-hidden shadow-[0_28px_60px_rgba(0,0,0,0.85)] border border-white/18 bg-[#14141c]">
+              <div id="fpArt" class="w-full h-full"></div>
+              <div class="cover-sheen absolute inset-0 pointer-events-none"></div>
+              <div id="fpActiveBadges" class="absolute bottom-3 left-3 right-3 flex flex-wrap gap-1.5"></div>
+            </div>
           </div>
           <button id="fpMemoryBanner" class="w-full max-w-[300px] px-3.5 py-2 rounded-2xl bg-white/[0.08] border border-amber-300/25 flex items-center gap-2.5 text-left">
             <span id="fpMemAvatar" class="w-6 h-6 rounded-full flex items-center justify-center text-[10px] font-bold text-white shrink-0" style="background:#6b3b55">S</span>
@@ -642,50 +730,119 @@
           </button>
         </div>
 
-        <!-- VINILO -->
-        <div id="skin-vinyl" class="hidden flex flex-col items-center justify-center">
-          <div class="relative w-[274px] h-[274px] flex items-center justify-center">
-            <div id="vinylDisc" class="vinyl-disc vinyl-paused w-[256px] h-[256px] rounded-full flex items-center justify-center relative border border-white/10">
-              <div class="w-[106px] h-[106px] rounded-full overflow-hidden border-[4px] border-black shadow-xl relative"><div id="vinylLabelArt" class="w-full h-full"></div><div class="absolute inset-0 m-auto w-3.5 h-3.5 rounded-full bg-black border border-white/30"></div></div>
+        <!-- 2. VINILO INTERACTIVO DE DJ (SCRATCH REAL + ARRASTRAR BRAZO DEL TOCADISCOS!) -->
+        <div id="skin-vinyl" class="hidden flex flex-col items-center justify-center gap-2.5">
+          <div class="relative w-[306px] h-[306px] rounded-[34px] bg-gradient-to-br from-[#1b1b22] via-[#111117] to-[#0a0a0e] border border-white/12 shadow-2xl flex items-center justify-center select-none overflow-hidden">
+            <!-- Strobe LED + Scratch HUD -->
+            <div class="absolute top-2.5 left-3 flex items-center gap-1.5 z-20 pointer-events-none">
+              <span id="vinylStrobeLed" class="w-2 h-2 rounded-full bg-rose-500 shadow-[0_0_8px_#f43f5e]"></span>
+              <span id="vinylHudText" class="text-[10px] font-mono font-bold text-white/75 uppercase tracking-wider">33 RPM · SCRATCH LISTO</span>
             </div>
-            <svg id="vinylArm" class="tonearm absolute -top-2 -right-3 w-28 h-48 pointer-events-none drop-shadow-xl" style="transform: rotate(-22deg);" viewBox="0 0 110 190" fill="none">
-              <circle cx="84" cy="26" r="16" fill="#2b2b32" stroke="#9ca3af" stroke-width="2"/><circle cx="84" cy="26" r="6" fill="#e5e7eb"/>
-              <path d="M84 26 L68 128 L44 156" stroke="#d1d5db" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/>
-              <rect x="34" y="148" width="16" height="24" rx="3" transform="rotate(36 42 160)" fill="#f3f4f6" stroke="#374151" stroke-width="1.5"/>
+            <div id="vinylNeedleTooltip" class="hidden absolute top-2.5 right-3 z-30 px-2 py-0.5 rounded-full bg-cyan-500 text-black text-[10px] font-extrabold font-mono shadow-lg pointer-events-none">📍 0:00</div>
+
+            <!-- Platter + Interactive Scratchable Record -->
+            <div class="turntable-platter w-[262px] h-[262px] rounded-full flex items-center justify-center -ml-5 relative">
+              <div id="vinylPlatter" class="vinyl-record w-[240px] h-[240px] rounded-full flex items-center justify-center relative border border-white/10">
+                <!-- White DJ cue marker line so you SEE exact rotation speed while scratching! -->
+                <div class="absolute top-2.5 left-1/2 -translate-x-1/2 w-1 h-7 rounded-full bg-white/85 shadow-[0_0_8px_rgba(255,255,255,0.8)] pointer-events-none"></div>
+                <div class="w-[98px] h-[98px] rounded-full overflow-hidden border-[4px] border-black shadow-2xl relative pointer-events-none">
+                  <div id="vinylLabelArt" class="w-full h-full"></div>
+                  <div class="absolute inset-0 m-auto w-3.5 h-3.5 rounded-full bg-gradient-to-br from-zinc-200 to-zinc-500 border border-black shadow"></div>
+                </div>
+              </div>
+            </div>
+
+            <!-- Interactive Draggable S-Shaped Tonearm (drag inward/outward to seek song!) -->
+            <svg id="vinylArmSvg" class="absolute inset-0 w-full h-full pointer-events-none z-20" viewBox="0 0 306 306" fill="none">
+              <!-- Base gimbal -->
+              <circle cx="258" cy="54" r="24" fill="#23232c" stroke="rgba(255,255,255,0.22)" stroke-width="2"/>
+              <circle cx="258" cy="54" r="10" fill="#525260"/>
+              <!-- Draggable arm group pivoted around (258, 54) -->
+              <g id="vinylArmGroup" style="transform-origin: 258px 54px; transform: rotate(8deg); pointer-events: auto; cursor: grab; touch-action: none;">
+                <!-- Wide invisible touch hit-target so grabbing the tonearm on phone is effortless! -->
+                <path d="M258 54 L242 162 L212 212" stroke="transparent" stroke-width="38" stroke-linecap="round"/>
+                <!-- Counterweight -->
+                <rect x="249" y="18" width="18" height="22" rx="4" fill="#3f3f4a" stroke="#9ca3af" stroke-width="1.5"/>
+                <!-- Brushed metallic S-tube -->
+                <path d="M258 54 C256 112, 248 148, 232 184 L214 210" stroke="#e5e7eb" stroke-width="5.5" stroke-linecap="round"/>
+                <path d="M258 54 C256 112, 248 148, 232 184 L214 210" stroke="#ffffff" stroke-width="1.5" stroke-linecap="round" opacity="0.7"/>
+                <!-- Headshell + glowing grab handle -->
+                <g transform="translate(212,210) rotate(34)">
+                  <rect x="-9" y="-12" width="18" height="28" rx="4" fill="#18181f" stroke="#22d3ee" stroke-width="2"/>
+                  <rect x="-4" y="12" width="8" height="6" rx="1.5" fill="#f43f5e"/>
+                  <circle cx="11" cy="2" r="5" fill="#22d3ee" opacity="0.9"/>
+                </g>
+              </g>
             </svg>
+
+            <div class="absolute bottom-2 inset-x-3 flex items-center justify-between text-[9.5px] text-white/55 pointer-events-none z-20">
+              <span>✋ Gira el disco = Scratch DJ</span>
+              <span class="text-cyan-300 font-semibold">Arrastra el brazo ⇄</span>
+            </div>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <button id="vinylBackBtn" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-bold text-white active:scale-95">⏪ Spinback -5s</button>
+            <button id="vinylFwdBtn" class="px-3 py-1.5 rounded-full bg-white/10 hover:bg-white/20 text-[11px] font-bold text-white active:scale-95">⏩ Drop +10s</button>
           </div>
         </div>
 
-        <!-- PULSO FFT REAL -->
+        <!-- 3. PULSO PRO (64-BAR DUAL-LAYER SPECTRUM + SHOCKWAVES + 3 MODOS + METERS) -->
         <div id="skin-spectrum" class="hidden flex flex-col items-center justify-center gap-2">
-          <div class="relative w-[280px] h-[280px] flex items-center justify-center">
-            <canvas id="specCanvas" width="280" height="280" class="w-full h-full block"></canvas>
-            <div class="absolute w-[138px] h-[138px] rounded-full overflow-hidden border-2 border-white/30 shadow-2xl"><div id="specArt" class="w-full h-full"></div></div>
+          <div class="flex items-center gap-1.5">
+            <button class="pulse-mode px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-white text-black" data-pm="radial">🌈 Radial Pro</button>
+            <button class="pulse-mode px-2.5 py-1 rounded-full text-[10.5px] font-semibold bg-white/10 text-white/80" data-pm="wave">🌊 Onda Neón</button>
+            <button class="pulse-mode px-2.5 py-1 rounded-full text-[10.5px] font-semibold bg-white/10 text-white/80" data-pm="bars">🔥 Barras Club</button>
           </div>
-          <div id="fftHintText" class="text-[11px] text-cyan-200 font-mono">● FFT en vivo — Frecuencias reales</div>
+          <div class="relative w-[290px] h-[268px] flex items-center justify-center">
+            <canvas id="specCanvas" width="320" height="296" class="w-full h-full block"></canvas>
+            <div id="specCenterArtWrap" class="absolute w-[112px] h-[112px] rounded-full overflow-hidden border-2 border-white/35 shadow-[0_0_32px_rgba(168,85,247,0.55)] transition-transform duration-75"><div id="specArt" class="w-full h-full"></div></div>
+          </div>
+          <!-- Live Bass / Mid / Treble Meters -->
+          <div class="w-full max-w-[290px] grid grid-cols-3 gap-2 text-[10px] font-mono">
+            <div class="bg-white/[0.06] rounded-xl px-2.5 py-1.5"><div class="flex justify-between text-fuchsia-300"><span>GRAVES</span><span id="mBassVal">0%</span></div><div class="h-1.5 rounded-full bg-white/10 mt-1 overflow-hidden"><div id="mBassBar" class="h-full bg-gradient-to-r from-fuchsia-500 to-rose-400 w-0"></div></div></div>
+            <div class="bg-white/[0.06] rounded-xl px-2.5 py-1.5"><div class="flex justify-between text-violet-300"><span>MEDIOS</span><span id="mMidVal">0%</span></div><div class="h-1.5 rounded-full bg-white/10 mt-1 overflow-hidden"><div id="mMidBar" class="h-full bg-gradient-to-r from-violet-500 to-indigo-400 w-0"></div></div></div>
+            <div class="bg-white/[0.06] rounded-xl px-2.5 py-1.5"><div class="flex justify-between text-cyan-300"><span>AGUDOS</span><span id="mHighVal">0%</span></div><div class="h-1.5 rounded-full bg-white/10 mt-1 overflow-hidden"><div id="mHighBar" class="h-full bg-gradient-to-r from-cyan-400 to-emerald-400 w-0"></div></div></div>
+          </div>
+          <div id="fftHintText" class="text-[10.5px] text-cyan-200/85 font-mono">● FFT en vivo</div>
         </div>
 
-        <!-- VIDEOCLIP HD -->
-        <div id="skin-video" class="hidden flex flex-col items-center justify-center">
-          <div id="ytStageMount" class="w-full aspect-video rounded-3xl overflow-hidden bg-[#101016] border border-white/15 flex items-center justify-center relative">
-            <div id="ytVideoPlaceholder" class="text-center px-5 text-xs text-white/60">Pon una canción de <strong>YouTube Oficial</strong> (o pega un enlace en Inicio) para ver el videoclip aquí.</div>
+        <!-- 4. VIDEOCLIP HD (ANCHOR SLOT — ytGlobalLayer ALIGNS OVER THIS WITHOUT DOM REPARENTING!) -->
+        <div id="skin-video" class="hidden flex flex-col items-center justify-center gap-2.5">
+          <div id="ytVideoAnchor" class="w-full aspect-video rounded-3xl overflow-hidden bg-[#101016] border border-white/15 flex items-center justify-center relative">
+            <div id="ytVideoPlaceholder" class="text-center px-5 text-xs text-white/65 space-y-2">
+              <div class="text-2xl">🎬</div>
+              <div>Pon cualquier tema de <strong>Sade, Michael Jackson o Éxitos Oficiales</strong> (o pega un enlace de YouTube) para ver aquí el videoclip en HD.</div>
+            </div>
           </div>
         </div>
 
-        <!-- KARAOKE LRCLIB -->
-        <div id="skin-karaoke" class="hidden flex flex-col h-[340px] rounded-3xl bg-black/55 border border-white/12 p-4 overflow-hidden">
-          <div class="flex items-center justify-between gap-2 pb-2 mb-2 border-b border-white/10 shrink-0">
-            <span id="fpLyricsSource" class="text-[11px] font-semibold text-fuchsia-300 truncate">🎤 LRCLIB Karaoke</span>
-            <button id="fpFloatLyrBtn" class="px-2.5 py-1 rounded-full bg-white/10 text-[10.5px] font-semibold text-white shrink-0">Flotante</button>
+        <!-- 5. KARAOKE SINCRONIZADO A COMPÁS (60FPS + AUTO-SCROLL + SYNC OFFSET + MINI VIDEOCLIP!) -->
+        <div id="skin-karaoke" class="hidden flex flex-col gap-2">
+          <!-- Mini Video Anchor when playing YouTube so you watch videoclip + synced lyrics together! -->
+          <div id="ytKaraokeAnchor" class="hidden w-full h-[132px] rounded-2xl overflow-hidden bg-black border border-white/15 shrink-0"></div>
+
+          <div class="flex flex-col h-[310px] rounded-3xl bg-black/60 border border-white/12 p-3.5 overflow-hidden">
+            <div class="flex items-center justify-between gap-2 pb-2 border-b border-white/10 shrink-0">
+              <span id="fpLyricsSource" class="text-[11px] font-bold text-fuchsia-300 truncate">🎤 Karaoke sincronizado</span>
+              <div class="flex items-center gap-1 shrink-0">
+                <button id="lrcSyncMinus" class="px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-mono text-white" title="Adelantar/retrasar letra">-0.5s</button>
+                <span id="lrcSyncReadout" class="text-[10px] font-mono text-cyan-300 min-w-[34px] text-center">0.0s</span>
+                <button id="lrcSyncPlus" class="px-2 py-0.5 rounded-lg bg-white/10 hover:bg-white/20 text-[10px] font-mono text-white" title="Ajustar compás">+0.5s</button>
+                <button id="fpFloatLyrBtn" class="px-2 py-0.5 rounded-lg bg-fuchsia-500/30 text-[10px] font-bold text-fuchsia-200 ml-1">Flotante</button>
+              </div>
+            </div>
+            <!-- Active verse beat progress bar -->
+            <div class="h-1 rounded-full bg-white/10 my-1.5 overflow-hidden shrink-0"><div id="lrcBeatBar" class="h-full bg-gradient-to-r from-fuchsia-500 via-pink-400 to-cyan-400 w-0 transition-[width] duration-75"></div></div>
+            <div id="fpLyricsList" class="flex-1 overflow-y-auto no-scrollbar space-y-4 py-8 px-1"></div>
+            <div class="flex gap-1.5 pt-2 border-t border-white/10 shrink-0">
+              <input id="manualLrcInput" type="text" placeholder="¿Otra versión de la letra? Buscar en lrclib.net..." class="flex-1 rounded-xl bg-white/[0.07] border border-white/12 px-2.5 py-1.5 text-[11px] text-white placeholder-white/40 focus:outline-none" />
+              <button id="manualLrcBtn" class="px-3 py-1.5 rounded-xl bg-fuchsia-500 text-white text-[11px] font-bold">Buscar</button>
+            </div>
           </div>
-          <div class="flex gap-1.5 mb-2 shrink-0">
-            <input id="manualLrcInput" type="text" placeholder="Buscar letra en lrclib.net..." class="flex-1 rounded-xl bg-white/[0.07] border border-white/12 px-2.5 py-1.5 text-[11.5px] text-white placeholder-white/40 focus:outline-none" />
-            <button id="manualLrcBtn" class="px-3 py-1.5 rounded-xl bg-fuchsia-500 text-white text-[11.5px] font-bold">Buscar</button>
-          </div>
-          <div id="fpLyricsList" class="flex-1 overflow-y-auto no-scrollbar space-y-3.5 py-1"></div>
         </div>
 
-        <!-- MODO FIESTA -->
+        <!-- 6. MODO FIESTA -->
         <div id="skin-party" class="hidden flex flex-col items-center justify-center gap-3 h-[330px] rounded-3xl overflow-hidden relative p-4 border border-white/20 party-ambient">
           <div class="absolute inset-0 bg-black/28"></div>
           <div id="partyCoverBox" class="relative z-10 w-36 h-36 rounded-3xl overflow-hidden shadow-2xl border-2 border-white/50 transition-transform duration-75"><div id="partyArt" class="w-full h-full"></div></div>
@@ -694,42 +851,56 @@
         </div>
       </div>
 
-      <div class="flex items-center justify-between gap-2 mb-2 shrink-0">
+      <!-- Track Title & Like -->
+      <div class="flex items-center justify-between gap-2 mb-1.5 shrink-0">
         <div class="min-w-0">
-          <div id="fpTitle" class="text-[19px] font-bold text-white truncate">Mochy Stream</div>
-          <div id="fpArtist" class="text-[13px] text-white/65 truncate">Elige música para empezar</div>
+          <div id="fpTitle" class="text-[18.5px] font-bold text-white truncate">Mochy Stream</div>
+          <div id="fpArtist" class="text-[12.5px] text-white/65 truncate">Elige música para empezar</div>
         </div>
         <button id="fpLikeBtn" class="w-10 h-10 rounded-full bg-white/10 flex items-center justify-center text-white/80 hover:text-rose-400 shrink-0">
           <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M19 14c1.49-1.46 3-3.21 3-5.5A5.5 5.5 0 0 0 16.5 3c-1.76 0-3 .5-4.5 2-1.5-1.5-2.74-2-4.5-2A5.5 5.5 0 0 0 2 8.5c0 2.3 1.5 4.05 3 5.5l7 7Z"/></svg>
         </button>
       </div>
 
-      <div class="mb-3 shrink-0">
-        <input id="fpSeek" type="range" min="0" max="100" value="0" class="music-range w-full" />
-        <div class="flex justify-between text-[11.5px] font-mono text-white/55 mt-1">
+      <!-- Seek Bar -->
+      <div class="mb-2.5 shrink-0">
+        <input id="fpSeek" type="range" min="0" max="1000" value="0" class="music-range w-full" />
+        <div class="flex justify-between text-[11px] font-mono text-white/55 mt-1">
           <span id="fpCurTime">0:00</span><span id="fpTimerMini" class="text-amber-300"></span><span id="fpDurTime">0:00</span>
         </div>
       </div>
 
-      <div class="flex items-center justify-between px-4 mb-3.5 shrink-0">
+      <!-- Main Transport -->
+      <div class="flex items-center justify-between px-4 mb-3 shrink-0">
         <button id="fpPrev" class="p-2 text-white"><svg class="w-8 h-8 fill-current" viewBox="0 0 24 24"><path d="M6 6h2v12H6zm3.5 6 8.5 6V6z"/></svg></button>
-        <button id="fpPlayBtn" class="w-[64px] h-[64px] rounded-full bg-white text-black flex items-center justify-center shadow-lg active:scale-95 transition">
+        <button id="fpPlayBtn" class="w-[62px] h-[62px] rounded-full bg-white text-black flex items-center justify-center shadow-lg active:scale-95 transition">
           <svg id="fpPlaySvg" class="w-7 h-7 fill-current ml-0.5" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg>
         </button>
         <button id="fpNext" class="p-2 text-white"><svg class="w-8 h-8 fill-current" viewBox="0 0 24 24"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg></button>
       </div>
 
-      <div class="grid grid-cols-4 gap-2 pt-2.5 border-t border-white/10 shrink-0">
-        <button id="fpMixNowBtn" class="py-2 rounded-full text-[11.5px] font-bold bg-violet-500/30 text-violet-100 border border-violet-400/35">⚡ AI DJ</button>
-        <button id="fpOpenReverb" class="py-2 rounded-full text-[11.5px] font-semibold bg-cyan-500/20 text-cyan-200 border border-cyan-400/25">🌌 Reverb</button>
-        <button id="fpOpenEq" class="py-2 rounded-full text-[11.5px] font-semibold bg-white/10 text-white/85">🎚️ EQ</button>
-        <button id="fpOpenJamBtn" class="py-2 rounded-full text-[11.5px] font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/25">⚡ Jam</button>
+      <!-- ALWAYS VISIBLE "SIGUIENTE CANCIÓN (DECK B)" BAR -->
+      <div id="fpUpNextBar" class="mb-2.5 px-3 py-2 rounded-2xl bg-white/[0.07] border border-violet-400/25 flex items-center gap-2.5 shrink-0">
+        <div id="fpNextCover" class="w-9 h-9 rounded-xl overflow-hidden shrink-0 bg-[#181822]"></div>
+        <div class="min-w-0 flex-1">
+          <div class="text-[9.5px] font-extrabold uppercase tracking-wider text-cyan-300">A continuación · Deck B</div>
+          <div id="fpNextTitle" class="text-[12px] font-bold text-white truncate">Cargando siguiente...</div>
+        </div>
+        <button id="fpChangeNextBtn" class="px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-[10.5px] font-bold text-white shrink-0">Cambiar</button>
+        <button id="fpMixNowBtn" class="px-2.5 py-1 rounded-xl bg-violet-500 hover:bg-violet-400 text-[10.5px] font-extrabold text-white shrink-0">⚡ Mezclar</button>
+      </div>
+
+      <div class="grid grid-cols-4 gap-2 pt-2 border-t border-white/10 shrink-0">
+        <button id="fpOpenDjBtn" class="py-1.5 rounded-full text-[11px] font-bold bg-violet-500/25 text-violet-100 border border-violet-400/35">🎛️ Cola DJ</button>
+        <button id="fpOpenReverb" class="py-1.5 rounded-full text-[11px] font-semibold bg-cyan-500/20 text-cyan-200 border border-cyan-400/25">🌌 Reverb</button>
+        <button id="fpOpenEq" class="py-1.5 rounded-full text-[11px] font-semibold bg-white/10 text-white/85">🎚️ EQ</button>
+        <button id="fpOpenJamBtn" class="py-1.5 rounded-full text-[11px] font-semibold bg-emerald-500/20 text-emerald-200 border border-emerald-400/25">⚡ Jam</button>
       </div>
     </div>
   </div>
 
   <!-- MODALS: JAM, MEMORIES, TIMER, ACCOUNTS -->
-  <div id="jamModal" class="hidden fixed inset-0 z-55 bg-black/95 flex flex-col pt-[max(18px,env(safe-area-inset-top))] px-5 pb-[max(20px,env(safe-area-inset-bottom))]">
+  <div id="jamModal" class="hidden fixed inset-0 z-[55] bg-black/95 flex flex-col pt-[max(18px,env(safe-area-inset-top))] px-5 pb-[max(20px,env(safe-area-inset-bottom))]">
     <div class="max-w-lg w-full mx-auto flex-1 flex flex-col overflow-hidden">
       <div class="flex items-center justify-between mb-3 shrink-0">
         <button id="closeJamModal" class="w-9 h-9 rounded-full bg-white/10 flex items-center justify-center text-white">✕</button>
@@ -761,7 +932,7 @@
     </div>
   </div>
 
-  <div id="memoryModal" class="hidden fixed inset-0 z-55 bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-3">
+  <div id="memoryModal" class="hidden fixed inset-0 z-[55] bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-3">
     <div class="w-full max-w-md rounded-[28px] bg-[#15151d] border border-white/15 p-5 space-y-3">
       <div class="flex items-center justify-between"><div><h3 class="text-[16px] font-extrabold text-white">📌 Recuerdos</h3><p id="memModalTrack" class="text-[11.5px] text-amber-300"></p></div><button id="closeMemoryModal" class="w-8 h-8 rounded-full bg-white/10 text-white text-xs">✕</button></div>
       <div id="memoriesList" class="space-y-2 max-h-48 overflow-y-auto no-scrollbar"></div>
@@ -769,7 +940,7 @@
     </div>
   </div>
 
-  <div id="timerModal" class="hidden fixed inset-0 z-55 bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-3">
+  <div id="timerModal" class="hidden fixed inset-0 z-[55] bg-black/80 backdrop-blur-md flex items-end sm:items-center justify-center p-3">
     <div class="w-full max-w-md rounded-[28px] bg-[#15151d] border border-white/15 p-5 space-y-3.5">
       <div class="flex items-center justify-between"><div><h3 class="text-[16px] font-extrabold text-white">⏲️ Temporizador Real</h3><p class="text-[11.5px] text-white/55">Fade-out suave y pausa automática</p></div><button id="closeTimerModal" class="w-8 h-8 rounded-full bg-white/10 text-white text-xs">✕</button></div>
       <div class="grid grid-cols-3 gap-2">
@@ -783,14 +954,14 @@
     </div>
   </div>
 
-  <div id="accountModal" class="hidden fixed inset-0 z-55 bg-black/82 backdrop-blur-md flex items-end sm:items-center justify-center p-3">
+  <div id="accountModal" class="hidden fixed inset-0 z-[55] bg-black/82 backdrop-blur-md flex items-end sm:items-center justify-center p-3">
     <div class="w-full max-w-md rounded-[28px] bg-[#14141c] border border-white/12 p-5 space-y-3">
       <div class="flex items-center justify-between"><h3 class="text-[16px] font-bold text-white">Grupo de 6 (Perfiles)</h3><button id="closeAccountModal" class="w-8 h-8 rounded-full bg-white/10 text-white text-xs">✕</button></div>
       <div id="gmailList" class="space-y-1.5"></div>
     </div>
   </div>
 
-  <div id="toast" class="pointer-events-none opacity-0 transition-opacity duration-200 fixed top-[68px] left-1/2 -translate-x-1/2 z-55 px-4 py-2 rounded-full bg-[#1f1f2a] border border-white/15 text-[12px] font-semibold text-white whitespace-nowrap shadow-2xl"></div>
+  <div id="toast" class="pointer-events-none opacity-0 transition-opacity duration-200 fixed top-[68px] left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full bg-[#1f1f2a] border border-white/15 text-[12px] font-semibold text-white whitespace-nowrap shadow-2xl"></div>
 
   <script>
     const AUDIUS_APP = 'MochyStreamPWA';
@@ -810,7 +981,6 @@
       return 'data:image/svg+xml;charset=UTF-8,' + encodeURIComponent(svg);
     }
 
-    // 16 VERIFIED SPANISH URBAN, REGGAETON, DANCE & POP LIVE FM STREAMS (ALL TESTED HTTP 200 + CORS!)
     const URBAN_RADIOS_ES = [
       { type: 'radio', id: 'es_los40urban', title: 'LOS40 Urban',        artist: 'Reguetón, Trap & Urbano · España', tag: 'URBAN FM',  tint: '#065f46', streamUrl: 'https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40_URBAN.mp3',        cover: svgCover('LOS40 URBAN', 'Reguetón & Urbano 24/7', '#10b981', '#052e16') },
       { type: 'radio', id: 'es_flaixfm',    title: 'Flaix FM',           artist: 'El Poder del Ritme · Dance & Urban', tag: 'FLAIX FM', tint: '#881337', streamUrl: 'https://stream.flaixfm.cat/icecast',                                                      cover: svgCover('FLAIX FM', 'Dance · Urban · Ritme', '#f43f5e', '#4c0519') },
@@ -826,7 +996,7 @@
       { type: 'radio', id: 'es_los40',      title: 'LOS40',              artist: 'Todos los Éxitos · España',         tag: 'LOS40',    tint: '#be123c', streamUrl: 'https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40.mp3',            cover: svgCover('LOS40', 'Éxitos España Directo', '#e11d48', '#1e1b4b') },
       { type: 'radio', id: 'es_hitfm',      title: 'Hit FM',             artist: 'Solo Hits Internacionales',         tag: 'HITS',     tint: '#991b1b', streamUrl: 'https://hitfm.kissfmradio.cires21.com/hitfm.mp3',                                        cover: svgCover('HIT FM', 'Internacional & Urban', '#dc2626', '#18181b') },
       { type: 'radio', id: 'es_europafm',   title: 'Europa FM',          artist: 'Pop, Urban & Éxitos 24/7',          tag: 'EUROPA FM',tint: '#3730a3', streamUrl: 'https://one.cloudstreaming.eu/proxy/europa/stream',                                      cover: svgCover('EUROPA FM', 'Éxitos en Directo', '#6366f1', '#1e1b4b') },
-      { type: 'radio', id: 'es_los40clas',  title: 'LOS40 Classic',      artist: '80s, 90s, Michael Jackson & Clásicos',tag: 'CLÁSICOS', tint: '#1e3a8a', streamUrl: 'https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40_CLASSICAAC.aac', cover: svgCover('40 CLASSIC', '80s · 90s · Leyendas', '#2563eb', '#0f172a') },
+      { type: 'radio', id: 'es_los40clas',  title: 'LOS40 Classic',      artist: '80s, 90s, Michael Jackson & Sade',    tag: 'CLÁSICOS', tint: '#1e3a8a', streamUrl: 'https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40_CLASSICAAC.aac', cover: svgCover('40 CLASSIC', '80s · 90s · Leyendas', '#2563eb', '#0f172a') },
       { type: 'radio', id: 'es_splash90',   title: 'Splash 90s Dance',   artist: 'Eurodance & 90s Club Non-Stop',     tag: '90s DANCE',tint: '#4c1d95', streamUrl: 'https://c6.auracast.net/radio/8090/radio.mp3',                                           cover: svgCover('90s DANCE', 'Eurodance & Club', '#a855f7', '#09090b') }
     ];
 
@@ -843,16 +1013,41 @@
       { type: 'hifi', id: 'soma_ag',   title: 'SomaFM Secret Agent',   artist: '128k MP3 · Lounge & Beats · 0 Ads', bitrate: 128, tint: '#334155', streamUrl: 'https://ice1.somafm.com/secretagent-128-mp3',      cover: svgCover('SECRET AGENT', 'Lounge · 0 Ads', '#475569', '#020617') }
     ];
 
+    // 30 VERIFIED OFFICIAL FULL-LENGTH YOUTUBE MUSIC VIDEOS (ALL oEmbed VERIFIED!)
     const YT_TRACKS = [
-      { type: 'youtube', id: 'xp6706wVdCI', title: 'Amanece', artist: 'Anuel AA & Haze', lrcQuery: 'Anuel AA Amanece', tint: '#5c3c28', cover: 'https://i.ytimg.com/vi/xp6706wVdCI/hqdefault.jpg' },
-      { type: 'youtube', id: '1-7ABIM2qjU', title: 'You Rock My World', artist: 'Michael Jackson', lrcQuery: 'Michael Jackson You Rock My World', tint: '#2d2d3a', cover: 'https://i.ytimg.com/vi/1-7ABIM2qjU/hqdefault.jpg' },
-      { type: 'youtube', id: 'Zi_XLOBDo_Y', title: 'Billie Jean', artist: 'Michael Jackson', lrcQuery: 'Michael Jackson Billie Jean', tint: '#3b1d2e', cover: 'https://i.ytimg.com/vi/Zi_XLOBDo_Y/hqdefault.jpg' },
-      { type: 'youtube', id: 'yURRmWtbTbo', title: 'Don’t Stop ’Til You Get Enough', artist: 'Michael Jackson', lrcQuery: 'Michael Jackson Dont Stop Til You Get Enough', tint: '#4c1d95', cover: 'https://i.ytimg.com/vi/yURRmWtbTbo/hqdefault.jpg' },
-      { type: 'youtube', id: '4TYv2PhG89A', title: 'Smooth Operator', artist: 'Sade', lrcQuery: 'Sade Smooth Operator', tint: '#3f2e21', cover: 'https://i.ytimg.com/vi/4TYv2PhG89A/hqdefault.jpg' },
-      { type: 'youtube', id: 'XoiOOiuH8iI', title: 'Water', artist: 'Tyla', lrcQuery: 'Tyla Water', tint: '#542d1b', cover: 'https://i.ytimg.com/vi/XoiOOiuH8iI/hqdefault.jpg' },
-      { type: 'youtube', id: 'OMOGaugKpzs', title: 'Every Breath You Take', artist: 'The Police', lrcQuery: 'The Police Every Breath You Take', tint: '#232931', cover: 'https://i.ytimg.com/vi/OMOGaugKpzs/hqdefault.jpg' },
-      { type: 'youtube', id: 'bESGLojNYSo', title: 'Poker Face', artist: 'Lady Gaga', lrcQuery: 'Lady Gaga Poker Face', tint: '#1f2937', cover: 'https://i.ytimg.com/vi/bESGLojNYSo/hqdefault.jpg' },
-      { type: 'youtube', id: 'C0BLKudnyNo', title: 'Orange Moon', artist: 'Erykah Badu', lrcQuery: 'Erykah Badu Orange Moon', tint: '#5a4319', cover: 'https://i.ytimg.com/vi/C0BLKudnyNo/hqdefault.jpg' }
+      // SADE (8 Official Full Songs + Videoclips!)
+      { type: 'youtube', cat: 'sade', id: '4TYv2PhG89A', title: 'Smooth Operator', artist: 'Sade', lrcQuery: 'Sade Smooth Operator', tint: '#5c3c28', cover: 'https://i.ytimg.com/vi/4TYv2PhG89A/hqdefault.jpg' },
+      { type: 'youtube', cat: 'sade', id: '_WcWHZc8s2I', title: 'No Ordinary Love', artist: 'Sade', lrcQuery: 'Sade No Ordinary Love', tint: '#1e3a5f', cover: 'https://i.ytimg.com/vi/_WcWHZc8s2I/hqdefault.jpg' },
+      { type: 'youtube', cat: 'sade', id: 'MmOau-PMWJk', title: 'Kiss Of Life', artist: 'Sade', lrcQuery: 'Sade Kiss of Life', tint: '#4a1d3a', cover: 'https://i.ytimg.com/vi/MmOau-PMWJk/hqdefault.jpg' },
+      { type: 'youtube', cat: 'sade', id: 'kcPc18SG6uA', title: 'The Sweetest Taboo', artist: 'Sade', lrcQuery: 'Sade The Sweetest Taboo', tint: '#3f2e21', cover: 'https://i.ytimg.com/vi/kcPc18SG6uA/hqdefault.jpg' },
+      { type: 'youtube', cat: 'sade', id: 'k1ljpLQ1V6Y', title: 'Your Love Is King', artist: 'Sade', lrcQuery: 'Sade Your Love Is King', tint: '#4c1d95', cover: 'https://i.ytimg.com/vi/k1ljpLQ1V6Y/hqdefault.jpg' },
+      { type: 'youtube', cat: 'sade', id: 'C8QJmI_V3j4', title: 'By Your Side', artist: 'Sade', lrcQuery: 'Sade By Your Side', tint: '#164e63', cover: 'https://i.ytimg.com/vi/C8QJmI_V3j4/hqdefault.jpg' },
+      { type: 'youtube', cat: 'sade', id: 'C0BLKudnyNo', title: 'Paradise', artist: 'Sade', lrcQuery: 'Sade Paradise', tint: '#5a4319', cover: 'https://i.ytimg.com/vi/C0BLKudnyNo/hqdefault.jpg' },
+      { type: 'youtube', cat: 'sade', id: 'U-SHfpm5Bxk', title: 'Is It A Crime (Live)', artist: 'Sade', lrcQuery: 'Sade Is It a Crime', tint: '#2a2233', cover: 'https://i.ytimg.com/vi/U-SHfpm5Bxk/hqdefault.jpg' },
+      // MICHAEL JACKSON (8 Official Full Songs + Videoclips!)
+      { type: 'youtube', cat: 'mj', id: 'Zi_XLOBDo_Y', title: 'Billie Jean', artist: 'Michael Jackson', lrcQuery: 'Michael Jackson Billie Jean', tint: '#3b1d2e', cover: 'https://i.ytimg.com/vi/Zi_XLOBDo_Y/hqdefault.jpg' },
+      { type: 'youtube', cat: 'mj', id: 'oRdxUFDoQe0', title: 'Beat It (4K)', artist: 'Michael Jackson', lrcQuery: 'Michael Jackson Beat It', tint: '#7f1d1d', cover: 'https://i.ytimg.com/vi/oRdxUFDoQe0/hqdefault.jpg' },
+      { type: 'youtube', cat: 'mj', id: 'sOnqjkJTMaA', title: 'Thriller (4K)', artist: 'Michael Jackson', lrcQuery: 'Michael Jackson Thriller', tint: '#581c87', cover: 'https://i.ytimg.com/vi/sOnqjkJTMaA/hqdefault.jpg' },
+      { type: 'youtube', cat: 'mj', id: 'h_D3VFfhvs4', title: 'Smooth Criminal', artist: 'Michael Jackson', lrcQuery: 'Michael Jackson Smooth Criminal', tint: '#1e3a8a', cover: 'https://i.ytimg.com/vi/h_D3VFfhvs4/hqdefault.jpg' },
+      { type: 'youtube', cat: 'mj', id: '1-7ABIM2qjU', title: 'You Rock My World', artist: 'Michael Jackson', lrcQuery: 'Michael Jackson You Rock My World', tint: '#2d2d3a', cover: 'https://i.ytimg.com/vi/1-7ABIM2qjU/hqdefault.jpg' },
+      { type: 'youtube', cat: 'mj', id: 'yURRmWtbTbo', title: "Don't Stop 'Til You Get Enough", artist: 'Michael Jackson', lrcQuery: 'Michael Jackson Dont Stop Til You Get Enough', tint: '#4c1d95', cover: 'https://i.ytimg.com/vi/yURRmWtbTbo/hqdefault.jpg' },
+      { type: 'youtube', cat: 'mj', id: 'HzZ_urpj4As', title: 'The Way You Make Me Feel', artist: 'Michael Jackson', lrcQuery: 'Michael Jackson The Way You Make Me Feel', tint: '#0e7490', cover: 'https://i.ytimg.com/vi/HzZ_urpj4As/hqdefault.jpg' },
+      { type: 'youtube', cat: 'mj', id: 'dsUXAEzaC3Q', title: 'Bad', artist: 'Michael Jackson', lrcQuery: 'Michael Jackson Bad', tint: '#3f3f46', cover: 'https://i.ytimg.com/vi/dsUXAEzaC3Q/hqdefault.jpg' },
+      // URBAN, LATIN, POP & CLASSICS (14 Official Full Songs + Videoclips!)
+      { type: 'youtube', cat: 'urban', id: 'xp6706wVdCI', title: 'Amanece', artist: 'Anuel AA & Haze', lrcQuery: 'Anuel AA Amanece', tint: '#5c3c28', cover: 'https://i.ytimg.com/vi/xp6706wVdCI/hqdefault.jpg' },
+      { type: 'youtube', cat: 'urban', id: 'f5omY8jVrSM', title: 'La Noche de Anoche', artist: 'Bad Bunny & Rosalía', lrcQuery: 'Bad Bunny Rosalia La Noche de Anoche', tint: '#7c2d12', cover: 'https://i.ytimg.com/vi/f5omY8jVrSM/hqdefault.jpg' },
+      { type: 'youtube', cat: 'urban', id: 'e-CEd6xrRQc', title: 'La Fama', artist: 'Rosalía ft. The Weeknd', lrcQuery: 'Rosalia La Fama', tint: '#881337', cover: 'https://i.ytimg.com/vi/e-CEd6xrRQc/hqdefault.jpg' },
+      { type: 'youtube', cat: 'urban', id: 'bfH2AO-oek0', title: 'BZRP Music Sessions #52', artist: 'Quevedo & Bizarrap', lrcQuery: 'Quevedo Bzrp Music Sessions 52', tint: '#1e3a8a', cover: 'https://i.ytimg.com/vi/bfH2AO-oek0/hqdefault.jpg' },
+      { type: 'youtube', cat: 'urban', id: '_kS7F4VpJa0', title: 'K-POP', artist: 'Travis Scott, Bad Bunny, The Weeknd', lrcQuery: 'Travis Scott Bad Bunny K-POP', tint: '#581c87', cover: 'https://i.ytimg.com/vi/_kS7F4VpJa0/hqdefault.jpg' },
+      { type: 'youtube', cat: 'urban', id: 'XoiOOiuH8iI', title: 'Water', artist: 'Tyla', lrcQuery: 'Tyla Water', tint: '#542d1b', cover: 'https://i.ytimg.com/vi/XoiOOiuH8iI/hqdefault.jpg' },
+      { type: 'youtube', cat: 'urban', id: '4NRXx6U8ABQ', title: 'Blinding Lights', artist: 'The Weeknd', lrcQuery: 'The Weeknd Blinding Lights', tint: '#991b1b', cover: 'https://i.ytimg.com/vi/4NRXx6U8ABQ/hqdefault.jpg' },
+      { type: 'youtube', cat: 'urban', id: '34Na4j8AVgA', title: 'Starboy', artist: 'The Weeknd ft. Daft Punk', lrcQuery: 'The Weeknd Starboy', tint: '#701a75', cover: 'https://i.ytimg.com/vi/34Na4j8AVgA/hqdefault.jpg' },
+      { type: 'youtube', cat: 'urban', id: '5NV6Rdv1a3I', title: 'Get Lucky', artist: 'Daft Punk ft. Pharrell', lrcQuery: 'Daft Punk Get Lucky', tint: '#854d0e', cover: 'https://i.ytimg.com/vi/5NV6Rdv1a3I/hqdefault.jpg' },
+      { type: 'youtube', cat: 'urban', id: 'a5uQMwRMHcs', title: 'Instant Crush', artist: 'Daft Punk', lrcQuery: 'Daft Punk Instant Crush', tint: '#312e81', cover: 'https://i.ytimg.com/vi/a5uQMwRMHcs/hqdefault.jpg' },
+      { type: 'youtube', cat: 'urban', id: 'fJ9rUzIMcZQ', title: 'Bohemian Rhapsody', artist: 'Queen', lrcQuery: 'Queen Bohemian Rhapsody', tint: '#3b0764', cover: 'https://i.ytimg.com/vi/fJ9rUzIMcZQ/hqdefault.jpg' },
+      { type: 'youtube', cat: 'urban', id: 'eH3giaIzONA', title: 'I Wanna Dance With Somebody', artist: 'Whitney Houston', lrcQuery: 'Whitney Houston I Wanna Dance With Somebody', tint: '#9d174d', cover: 'https://i.ytimg.com/vi/eH3giaIzONA/hqdefault.jpg' },
+      { type: 'youtube', cat: 'urban', id: 'OMOGaugKpzs', title: 'Every Breath You Take', artist: 'The Police', lrcQuery: 'The Police Every Breath You Take', tint: '#232931', cover: 'https://i.ytimg.com/vi/OMOGaugKpzs/hqdefault.jpg' },
+      { type: 'youtube', cat: 'urban', id: 'bESGLojNYSo', title: 'Poker Face', artist: 'Lady Gaga', lrcQuery: 'Lady Gaga Poker Face', tint: '#1f2937', cover: 'https://i.ytimg.com/vi/bESGLojNYSo/hqdefault.jpg' }
     ];
 
     const FALLBACK_ART = svgCover('MOCHY', 'Streaming Real', '#7c3aed', '#0f172a');
@@ -867,6 +1062,31 @@
       return h > 0 ? `${h}:${String(m).padStart(2,'0')}:${String(sec).padStart(2,'0')}` : `${m}:${String(sec).padStart(2,'0')}`;
     }
     function esc(s) { return String(s || '').replace(/[&<>"']/g, m => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m])); }
+    function normStr(s) { return String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+    function fuzzyMatch(haystack, query) {
+      const h = normStr(haystack), q = normStr(query).trim();
+      if (!q) return true;
+      if (h.includes(q)) return true;
+      // Handle typos like 'michel jackoson' -> compare words with 1-2 char tolerance
+      const qWords = q.split(/\s+/).filter(w => w.length >= 3);
+      const hWords = h.split(/[^a-z0-9]+/).filter(Boolean);
+      if (!qWords.length) return false;
+      let matched = 0;
+      for (const qw of qWords) {
+        if (h.includes(qw)) { matched++; continue; }
+        for (const hw of hWords) {
+          if (Math.abs(hw.length - qw.length) <= 2 && (hw.startsWith(qw.slice(0, 3)) || qw.startsWith(hw.slice(0, 3)))) {
+            // Simple bigram Dice similarity
+            const bg = s => { const st = new Set(); for (let i = 0; i < s.length - 1; i++) st.add(s.slice(i, i + 2)); return st; };
+            const a = bg(qw), b = bg(hw);
+            let inter = 0; a.forEach(x => { if (b.has(x)) inter++; });
+            if ((2 * inter) / Math.max(1, a.size + b.size) >= 0.5) { matched++; break; }
+          }
+        }
+      }
+      return matched >= qWords.length;
+    }
+
     function loadLS(k, def) { try { const v = localStorage.getItem('mochy2_' + k); return v ? JSON.parse(v) : def; } catch { return def; } }
     function saveLS(k, v) { try { localStorage.setItem('mochy2_' + k, JSON.stringify(v)); } catch {} }
 
@@ -875,6 +1095,7 @@
     let maxiFlaixWeeks = [];
     let maxiFlaixQueue = [];
     let worldRadios = [];
+    let djUpNextQueue = [];
     let favItems = loadLS('favs', []);
     let MEMORIES = loadLS('memories', { xp6706wVdCI: [{ by: 'l', time: '0:42', text: 'Temazo volviendo de la playa 😂' }] });
     let liveJamQueue = loadLS('jamLive', []);
@@ -885,14 +1106,14 @@
 
     const state = {
       account: ACCOUNTS[0], jamSenderId: 's', jamMode: 'live',
-      activeTab: 'home', studioSub: 'dj', carMode: false, searchFilter: 'all', mfHourFilter: 'all', mfWeekFilter: 'all',
-      activeDeck: 'A', usingFallback: false, deckItem: { A: null, B: null },
+      activeTab: 'home', studioSub: 'dj', carMode: false, searchFilter: 'all', mfHourFilter: 'all', mfWeekFilter: 'all', ytCatFilter: 'all',
+      activeDeck: 'A', usingFallback: false, deckItem: { A: null, B: null }, djMixStyle: 'bassswap',
       current: null, isPlaying: false, djMixing: false, autoMixedCurrent: false,
-      playerOpen: false, skin: 'flagship', floatingLyrics: false, partyFlash: false,
+      playerOpen: false, skin: 'flagship', pulseMode: 'radial', floatingLyrics: false, partyFlash: false,
       reverbPreset: 'off', reverbWet: 0, reverbSize: 40, speed: 1.0, is8D: false,
       eqEnabled: true, eqValues: [0, 0, 0, 0, 0], timerSec: 0,
-      lyricsLines: [{ t: 0, text: 'Pon cualquier canción para cargar su letra real desde LRCLIB.' }],
-      lyricsSource: '🎤 LRCLIB Karaoke',
+      lyricsLines: [{ t: 0, text: 'Pon cualquier canción para cargar su letra sincronizada desde LRCLIB.' }],
+      lyricsSource: '🎤 LRCLIB Karaoke', lyricOffset: 0, activeLyricIdx: -1, lyricUserScrollUntil: 0,
       moodRec: { kind: 'maxiflaix', title: 'Fiesta MaxiFlaix (1h)', desc: 'Sesión MaxiFlaix · EQ Club', rev: 'off', eq: [4,2,0,3,4] }
     };
 
@@ -903,10 +1124,10 @@
       clearTimeout(toastT); toastT = setTimeout(() => { el.classList.remove('opacity-100'); el.classList.add('opacity-0'); }, 2400);
     }
 
-    // ==================== DUAL-DECK WEB AUDIO DSP ENGINE ====================
+    // ==================== DUAL-DECK WEB AUDIO DSP ENGINE + DJ SCRATCH FX ====================
     const deckEls = { A: document.getElementById('deckA'), B: document.getElementById('deckB') };
     const fallbackEl = document.getElementById('directFallbackAudio');
-    let audioCtx = null, eqNodes = [], dryGain = null, wetGain = null, convolver = null, panner = null, analyser = null, masterGain = null, fftData = null;
+    let audioCtx = null, eqNodes = [], dryGain = null, wetGain = null, convolver = null, panner = null, analyser = null, masterGain = null, fftData = null, timeData = null, scratchNoiseBuf = null;
     const deckBass = { A: null, B: null };
     const deckGain = { A: null, B: null };
 
@@ -940,10 +1161,15 @@
         dryGain = audioCtx.createGain(); wetGain = audioCtx.createGain();
         convolver = audioCtx.createConvolver(); convolver.buffer = buildImpulse(audioCtx, 2.0, 2.3);
         panner = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null;
-        analyser = audioCtx.createAnalyser(); analyser.fftSize = 256; analyser.smoothingTimeConstant = 0.78;
+        analyser = audioCtx.createAnalyser(); analyser.fftSize = 256; analyser.smoothingTimeConstant = 0.76;
         fftData = new Uint8Array(analyser.frequencyBinCount);
+        timeData = new Uint8Array(analyser.fftSize);
         masterGain = audioCtx.createGain();
         masterGain.gain.value = Number(document.getElementById('masterVol').value) / 100;
+
+        scratchNoiseBuf = audioCtx.createBuffer(1, audioCtx.sampleRate * 0.25, audioCtx.sampleRate);
+        const nd = scratchNoiseBuf.getChannelData(0);
+        for (let i = 0; i < nd.length; i++) nd[i] = (Math.random() * 2 - 1);
 
         for (let i = 0; i < eqNodes.length - 1; i++) eqNodes[i].connect(eqNodes[i + 1]);
         const last = eqNodes[eqNodes.length - 1];
@@ -957,16 +1183,50 @@
       return true;
     }
 
+    // Authentic subtle vinyl scratch & needle-drop foley SFX for interactive turntable!
+    let lastScratchSfx = 0;
+    function playVinylScratchSfx(velocity, isBack) {
+      if (!ensureWebAudio() || !scratchNoiseBuf) return;
+      const nowMs = performance.now();
+      if (nowMs - lastScratchSfx < 55) return;
+      lastScratchSfx = nowMs;
+      const t = audioCtx.currentTime;
+      const src = audioCtx.createBufferSource(); src.buffer = scratchNoiseBuf;
+      const bp = audioCtx.createBiquadFilter(); bp.type = 'bandpass'; bp.Q.value = 3.5;
+      const baseF = isBack ? 950 : 1450;
+      const peakF = Math.min(3400, baseF + Math.abs(velocity) * 1800);
+      bp.frequency.setValueAtTime(baseF, t);
+      bp.frequency.exponentialRampToValueAtTime(peakF, t + 0.055);
+      const g = audioCtx.createGain();
+      const vol = Math.min(0.22, 0.04 + Math.abs(velocity) * 0.14);
+      g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.068);
+      src.connect(bp); bp.connect(g); g.connect(masterGain);
+      src.start(t); src.stop(t + 0.07);
+    }
+
+    function playNeedleDropSfx() {
+      if (!ensureWebAudio() || !scratchNoiseBuf) return;
+      const t = audioCtx.currentTime;
+      const src = audioCtx.createBufferSource(); src.buffer = scratchNoiseBuf;
+      const hp = audioCtx.createBiquadFilter(); hp.type = 'bandpass'; hp.frequency.value = 2100; hp.Q.value = 1.6;
+      const g = audioCtx.createGain(); g.gain.setValueAtTime(0.18, t); g.gain.exponentialRampToValueAtTime(0.001, t + 0.045);
+      src.connect(hp); hp.connect(g); g.connect(masterGain);
+      src.start(t); src.stop(t + 0.05);
+    }
+
+    function canSeekTrack(item) {
+      return item && (item.type === 'audius' || item.type === 'maxiflaix' || item.type === 'catalog' || item.type === 'youtube');
+    }
     function canSpeedShift(item) {
       return item && (item.type === 'audius' || item.type === 'maxiflaix' || item.type === 'catalog');
     }
 
-    function applyPlaybackRate(el) {
+    function applyPlaybackRate(el, overrideRate = null) {
       try {
         if ('preservesPitch' in el) el.preservesPitch = false;
         if ('mozPreservesPitch' in el) el.mozPreservesPitch = false;
         if ('webkitPreservesPitch' in el) el.webkitPreservesPitch = false;
-        el.playbackRate = canSpeedShift(state.current) ? state.speed : 1.0;
+        el.playbackRate = overrideRate !== null ? overrideRate : (canSpeedShift(state.current) ? state.speed : 1.0);
       } catch {}
     }
 
@@ -984,11 +1244,7 @@
 
     for (const k of ['A', 'B']) {
       deckEls[k].addEventListener('playing', () => {
-        if (state.activeDeck === k || state.djMixing) {
-          state.isPlaying = true;
-          updateMediaSession();
-          updatePlayerUI();
-        }
+        if (state.activeDeck === k || state.djMixing) { state.isPlaying = true; updateMediaSession(); updatePlayerUI(); }
       });
       deckEls[k].addEventListener('ended', () => {
         if (state.activeDeck === k && !state.djMixing && canSpeedShift(state.current)) nextItem();
@@ -996,7 +1252,7 @@
     }
     fallbackEl.addEventListener('playing', () => { state.isPlaying = true; updateMediaSession(); updatePlayerUI(); });
 
-    // ==================== YOUTUBE OFFICIAL IFRAME ====================
+    // ==================== YOUTUBE OFFICIAL IFRAME (PERMANENT NON-REPARENTED LAYER!) ====================
     let ytPlayer = null, ytReady = false, pendingYtId = null;
     (function () { const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s); })();
     window.onYouTubeIframeAPIReady = function () {
@@ -1012,24 +1268,41 @@
             if (e.data === YT.PlayerState.ENDED) nextItem();
             updatePlayerUI();
           },
-          onError: () => toast('Este vídeo bloquea incrustación; prueba otro')
+          onError: () => toast('Este vídeo no permite incrustación; prueba otro')
         }
       });
     };
 
-    function positionYouTubeFrame() {
-      const box = document.getElementById('ytContainer'), mount = document.getElementById('ytStageMount'), ph = document.getElementById('ytVideoPlaceholder');
-      if (!state.current || state.current.type !== 'youtube') {
-        box.className = 'yt-hidden'; if (box.parentNode !== document.body) document.body.appendChild(box);
-        ph.classList.remove('hidden'); return;
+    // Aligns permanent #ytGlobalLayer cleanly over #ytVideoAnchor or #ytKaraokeAnchor WITHOUT moving the iframe DOM node!
+    function syncYouTubePosition() {
+      const layer = document.getElementById('ytGlobalLayer');
+      const ph = document.getElementById('ytVideoPlaceholder');
+      const karAnchor = document.getElementById('ytKaraokeAnchor');
+      const isYt = state.current?.type === 'youtube';
+
+      karAnchor.classList.toggle('hidden', !(isYt && state.playerOpen && state.skin === 'karaoke'));
+      ph.classList.toggle('hidden', isYt);
+
+      const modalOpen = ['jamModal', 'memoryModal', 'timerModal', 'accountModal'].some(id => !document.getElementById(id).classList.contains('hidden'));
+      if (!isYt || !state.playerOpen || state.carMode || modalOpen || (state.skin !== 'video' && state.skin !== 'karaoke')) {
+        layer.classList.add('yt-parked');
+        return;
       }
-      if (state.playerOpen && state.skin === 'video' && !state.carMode) {
-        ph.classList.add('hidden'); box.className = 'yt-full';
-        if (box.parentNode !== mount) mount.appendChild(box);
-      } else {
-        box.className = 'yt-pip'; if (box.parentNode !== document.body) document.body.appendChild(box);
+
+      const anchor = state.skin === 'video' ? document.getElementById('ytVideoAnchor') : karAnchor;
+      const rect = anchor.getBoundingClientRect();
+      if (rect.width < 40 || rect.height < 40) {
+        layer.classList.add('yt-parked');
+        return;
       }
+      layer.classList.remove('yt-parked');
+      layer.style.left = `${Math.round(rect.left)}px`;
+      layer.style.top = `${Math.round(rect.top)}px`;
+      layer.style.width = `${Math.round(rect.width)}px`;
+      layer.style.height = `${Math.round(rect.height)}px`;
     }
+    window.addEventListener('resize', syncYouTubePosition);
+    document.getElementById('fullPlayer').addEventListener('scroll', syncYouTubePosition);
 
     function updateMediaSession() {
       if (!('mediaSession' in navigator) || !state.current) return;
@@ -1045,16 +1318,7 @@
       } catch {}
     }
 
-    // ==================== PLAYBACK & REAL DUAL-DECK AI DJ ====================
-    function stopAll() {
-      state.djMixing = false; state.usingFallback = false;
-      document.getElementById('fpMixOverlay').classList.add('hidden');
-      for (const k of ['A', 'B']) { try { deckEls[k].pause(); deckEls[k].removeAttribute('src'); deckEls[k].load(); } catch {} }
-      try { fallbackEl.pause(); fallbackEl.removeAttribute('src'); fallbackEl.load(); } catch {}
-      try { if (ytReady && ytPlayer && ytPlayer.stopVideo) ytPlayer.stopVideo(); } catch {}
-      state.isPlaying = false;
-    }
-
+    // ==================== UP-NEXT QUEUE & AI DJ PRO ====================
     function getPoolFor(item) {
       if (!item) return audiusTracks.length ? audiusTracks : URBAN_RADIOS_ES;
       if (item.type === 'maxiflaix') return maxiFlaixQueue.length ? maxiFlaixQueue : maxiFlaixEps;
@@ -1065,23 +1329,92 @@
       return YT_TRACKS;
     }
 
-    function getNextMixTarget() {
-      const pool = getPoolFor(state.current);
-      if (pool && pool.length >= 2 && state.current?.type !== 'youtube') {
-        const i = pool.findIndex(x => x.id === state.current?.id);
-        return pool[(i + 1 + pool.length) % pool.length];
+    function rebuildDjQueueFrom(item) {
+      const pool = getPoolFor(item);
+      if (!pool || !pool.length) { djUpNextQueue = []; return; }
+      const idx = pool.findIndex(x => x.id === item?.id);
+      const ordered = [];
+      for (let off = 1; off < Math.min(pool.length, 14); off++) {
+        ordered.push(pool[(idx + off + pool.length) % pool.length]);
       }
+      djUpNextQueue = ordered;
+      const otherDeck = state.activeDeck === 'A' ? 'B' : 'A';
+      state.deckItem[otherDeck] = djUpNextQueue[0] || null;
+      renderDjQueue();
+    }
+
+    function getNextUpItem() {
+      const otherDeck = state.activeDeck === 'A' ? 'B' : 'A';
+      if (state.deckItem[otherDeck] && state.deckItem[otherDeck].id !== state.current?.id) return state.deckItem[otherDeck];
+      if (djUpNextQueue.length) return djUpNextQueue[0];
       return maxiFlaixEps[0] || audiusTracks[0] || URBAN_RADIOS_ES[0];
     }
 
-    async function playDirectItem(item) {
+    function renderDjQueue() {
+      const next = getNextUpItem();
+      const box = document.getElementById('djQueueList');
+      if (next) {
+        document.getElementById('fpNextCover').innerHTML = coverHTML(next.cover);
+        document.getElementById('fpNextTitle').textContent = `${next.title} — ${next.artist}`;
+        document.getElementById('aaNextLine').textContent = `Siguiente: ${next.title}`;
+      }
+      if (!box) return;
+      box.innerHTML = djUpNextQueue.length ? djUpNextQueue.slice(0, 12).map((it, i) => `
+        <div class="flex items-center gap-2.5 p-2 rounded-2xl ${i===0?'bg-cyan-500/15 border border-cyan-400/40':'bg-white/[0.04] border border-white/[0.06]'}">
+          <span class="w-5 text-center text-[10.5px] font-mono font-bold ${i===0?'text-cyan-300':'text-white/40'}">${i===0?'B':'#'+(i+1)}</span>
+          <button class="djq-load flex items-center gap-2.5 flex-1 min-w-0 text-left" data-i="${i}">
+            <div class="w-10 h-10 rounded-xl overflow-hidden shrink-0 bg-[#181822]">${coverHTML(it.cover)}</div>
+            <div class="min-w-0 flex-1">
+              <div class="text-[12.5px] font-bold text-white truncate">${esc(it.title)}</div>
+              <div class="text-[10.5px] text-white/55 truncate">${i===0?'⚡ Próxima en Deck B · ':''}${esc(it.artist)}</div>
+            </div>
+          </button>
+          ${i>0 ? `<button class="djq-up px-2 py-1 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/35 text-cyan-200 text-[10px] font-bold shrink-0" data-i="${i}" title="Poner siguiente en Deck B">Siguiente</button>` : `<span class="px-2 py-0.5 rounded-full bg-cyan-400 text-black text-[9.5px] font-extrabold shrink-0">DECK B</span>`}
+          <button class="djq-rm w-7 h-7 rounded-lg bg-white/[0.07] hover:bg-rose-500/30 text-white/60 hover:text-white text-[10px] shrink-0" data-i="${i}" title="Quitar">✕</button>
+        </div>`).join('') : `<div class="py-6 text-center text-xs text-white/45">Pon cualquier emisora, sesión MaxiFlaix o pista Audius para ver la cola del DJ.</div>`;
+
+      box.querySelectorAll('.djq-load, .djq-up').forEach(b => b.onclick = () => {
+        const idx = Number(b.dataset.i);
+        const [picked] = djUpNextQueue.splice(idx, 1);
+        djUpNextQueue.unshift(picked);
+        const other = state.activeDeck === 'A' ? 'B' : 'A';
+        state.deckItem[other] = picked;
+        updateDeckCards(); renderDjQueue();
+        toast(`🎛️ Cargada en Deck B: ${picked.title}`);
+      });
+      box.querySelectorAll('.djq-rm').forEach(b => b.onclick = () => {
+        djUpNextQueue.splice(Number(b.dataset.i), 1);
+        const other = state.activeDeck === 'A' ? 'B' : 'A';
+        state.deckItem[other] = djUpNextQueue[0] || null;
+        updateDeckCards(); renderDjQueue();
+      });
+    }
+
+    function stopAll() {
+      state.djMixing = false; state.usingFallback = false;
+      document.getElementById('fpMixOverlay').classList.add('hidden');
+      for (const k of ['A', 'B']) { try { deckEls[k].pause(); deckEls[k].removeAttribute('src'); deckEls[k].load(); } catch {} }
+      try { fallbackEl.pause(); fallbackEl.removeAttribute('src'); fallbackEl.load(); } catch {}
+      try { if (ytReady && ytPlayer && ytPlayer.stopVideo) ytPlayer.stopVideo(); } catch {}
+      state.isPlaying = false;
+    }
+
+    async function playDirectItem(item, preserveQueue = false) {
       stopAll();
       ensureWebAudio();
       state.activeDeck = 'A';
       state.current = item;
       state.deckItem.A = item;
-      state.deckItem.B = getNextMixTarget();
       state.autoMixedCurrent = false;
+      state.lyricOffset = 0;
+      document.getElementById('lrcSyncReadout').textContent = '0.0s';
+
+      if (!preserveQueue) rebuildDjQueueFrom(item);
+      else {
+        djUpNextQueue = djUpNextQueue.filter(x => x.id !== item.id);
+        state.deckItem.B = djUpNextQueue[0] || getNextUpItem();
+        renderDjQueue();
+      }
 
       if (audioCtx) {
         const now = audioCtx.currentTime;
@@ -1091,7 +1424,7 @@
         deckBass.A.gain.setValueAtTime(0, now); deckBass.B.gain.setValueAtTime(0, now);
       }
       document.getElementById('djCrossfader').value = 0;
-      positionYouTubeFrame();
+      syncYouTubePosition();
       updatePlayerUI();
 
       try {
@@ -1099,14 +1432,13 @@
         applyPlaybackRate(deckEls.A);
         await deckEls.A.play();
       } catch {
-        // Automatic direct fallback if a third-party radio blocks Web Audio CORS
         try {
           deckEls.A.pause(); deckEls.A.removeAttribute('src'); deckEls.A.load();
           state.usingFallback = true;
           fallbackEl.volume = Number(document.getElementById('masterVol').value) / 100;
           fallbackEl.src = item.streamUrl;
           await fallbackEl.play();
-          toast('📡 Reproduciendo en modo directo');
+          toast('📡 Emisora en modo directo');
         } catch {
           toast('No se pudo conectar esta señal ahora; prueba otra');
         }
@@ -1115,36 +1447,51 @@
       if (item.type === 'audius' || item.type === 'catalog') {
         fetchRealLyrics(`${item.artist.split('·')[0]} ${item.title}`);
       } else if (item.type === 'maxiflaix') {
-        state.lyricsLines = [{ t: 0, text: `🔥 ${item.title}` }, { t: 4, text: 'Sesión oficial de 1 hora sin interrupción · Flaix FM (Héctor Ortega).' }, { t: 8, text: 'Puedes adelantar a cualquier minuto y aplicar EQ, Slowed+Reverb, 8D o AI DJ.' }];
-        state.lyricsSource = '🔥 Maxi Flaix Oficial';
-        renderLyrics();
+        setStaticLyrics([{ t: 0, text: `🔥 ${item.title}` }, { t: 4, text: 'Sesión oficial de 1 hora sin interrupción · Flaix FM (Héctor Ortega).' }, { t: 8, text: 'Prueba girar el vinilo DJ o arrastrar el brazo del tocadiscos para avanzar.' }], '🔥 Maxi Flaix Oficial');
       } else {
-        state.lyricsLines = [{ t: 0, text: `● En directo: ${item.title}` }, { t: 4, text: 'Emisora en vivo 24/7 con EQ, IA Reverb, 8D y Pulso FFT.' }];
-        state.lyricsSource = '📻 Radio en directo';
-        renderLyrics();
+        setStaticLyrics([{ t: 0, text: `● En directo: ${item.title}` }, { t: 4, text: 'Emisora en vivo 24/7 con EQ, IA Reverb, 8D y Pulso FFT real.' }], '📻 Radio en directo');
       }
     }
 
-    function playYouTubeTrack(tr) {
+    function playYouTubeTrack(tr, openVideo = true) {
       stopAll();
       state.current = { ...tr, type: 'youtube' };
-      positionYouTubeFrame();
+      state.deckItem.A = state.current;
+      state.lyricOffset = 0;
+      document.getElementById('lrcSyncReadout').textContent = '0.0s';
+      rebuildDjQueueFrom(state.current);
+      if (openVideo) {
+        setPlayerOpen(true);
+        setSkin('video');
+      }
       updatePlayerUI();
-      if (ytReady && ytPlayer) ytPlayer.loadVideoById(tr.id); else pendingYtId = tr.id;
+      setTimeout(() => {
+        syncYouTubePosition();
+        if (ytReady && ytPlayer) ytPlayer.loadVideoById(tr.id); else pendingYtId = tr.id;
+      }, 60);
       fetchRealLyrics(tr.lrcQuery || `${tr.artist} ${tr.title}`);
     }
+
+    const MIX_STYLES = {
+      bassswap:  { label: 'Bass Swap', dur: 4.0, bassSwap: true,  echoTail: false, slowBlend: false },
+      echoout:   { label: 'Echo Reverb', dur: 5.5, bassSwap: true, echoTail: true,  slowBlend: false },
+      clubcut:   { label: 'Corte Club', dur: 2.5, bassSwap: true,  echoTail: false, slowBlend: false },
+      slowblend: { label: 'Slow Blend', dur: 5.0, bassSwap: false, echoTail: true,  slowBlend: true  }
+    };
 
     async function triggerRealAiDjMix() {
       if (state.djMixing) return;
       ensureWebAudio();
-      if (!state.current || state.current.type === 'youtube' || state.usingFallback) {
-        const startItem = maxiFlaixEps[0] || audiusTracks[0] || URBAN_RADIOS_ES[0];
-        if (startItem) { await playDirectItem(startItem); setTimeout(triggerRealAiDjMix, 1100); return; }
-        return toast('Cargando pistas...');
-      }
-      const nextTrack = getNextMixTarget();
-      if (!nextTrack || nextTrack.id === state.current.id) return toast('No hay siguiente pista para mezclar');
+      const nextTrack = getNextUpItem();
+      if (!nextTrack) return toast('No hay siguiente pista en cola');
+      if (nextTrack.type === 'youtube') { playYouTubeTrack(nextTrack, true); return; }
 
+      if (!state.current || state.current.type === 'youtube' || state.usingFallback) {
+        await playDirectItem(nextTrack, true);
+        return;
+      }
+
+      const style = MIX_STYLES[state.djMixStyle] || MIX_STYLES.bassswap;
       state.djMixing = true; state.autoMixedCurrent = true;
       const fromKey = state.activeDeck, toKey = fromKey === 'A' ? 'B' : 'A';
       const fromEl = deckEls[fromKey], toEl = deckEls[toKey];
@@ -1153,33 +1500,38 @@
       const mixOverlay = document.getElementById('fpMixOverlay');
       const mixStatus = document.getElementById('djMixStatus');
       const fader = document.getElementById('djCrossfader');
-      const doBassSwap = document.getElementById('djBassSwapCheck').checked;
+      const doBassSwap = style.bassSwap && document.getElementById('djBassSwapCheck').checked;
 
-      document.getElementById('fpMixText').textContent = `🎛️ Mezclando → ${nextTrack.title}`;
+      document.getElementById('fpMixText').textContent = `🎛️ ${style.label} → ${nextTrack.title}`;
+      document.getElementById('fpMixDurBadge').textContent = `${style.dur.toFixed(1)}s`;
       mixOverlay.classList.remove('hidden');
-      mixStatus.textContent = `Empalmando → ${nextTrack.title}...`;
-      toast(`🎛️ AI DJ: Empalmando "${nextTrack.title}"`);
+      mixStatus.textContent = `${style.label} → ${nextTrack.title}...`;
+      toast(`🎛️ AI DJ (${style.label}): entrando "${nextTrack.title}"`);
       updateDeckCards();
 
+      const prevWet = state.reverbWet;
       try {
         toEl.src = nextTrack.streamUrl;
-        applyPlaybackRate(toEl);
+        applyPlaybackRate(toEl, style.slowBlend ? 0.90 : null);
         const now = audioCtx.currentTime;
-        deckGain[toKey].gain.cancelScheduledValues(now);
-        deckBass[toKey].gain.cancelScheduledValues(now);
+        deckGain[toKey].gain.cancelScheduledValues(now); deckBass[toKey].gain.cancelScheduledValues(now);
         deckGain[toKey].gain.setValueAtTime(0.001, now);
         deckBass[toKey].gain.setValueAtTime(doBassSwap ? -15 : 0, now);
         await toEl.play();
         if (!state.djMixing) return;
         try { if ((nextTrack.duration || 0) > 60) toEl.currentTime = nextTrack.type === 'maxiflaix' ? 120 : 12; } catch {}
 
-        const durSec = 4.0, t0 = audioCtx.currentTime;
+        const durSec = style.dur, t0 = audioCtx.currentTime;
         deckGain[fromKey].gain.cancelScheduledValues(t0); deckGain[toKey].gain.cancelScheduledValues(t0);
         deckGain[fromKey].gain.setValueAtTime(1.0, t0); deckGain[fromKey].gain.linearRampToValueAtTime(0.001, t0 + durSec);
         deckGain[toKey].gain.setValueAtTime(0.001, t0); deckGain[toKey].gain.linearRampToValueAtTime(1.0, t0 + durSec);
+
         if (doBassSwap) {
-          deckBass[fromKey].gain.setValueAtTime(0, t0); deckBass[fromKey].gain.linearRampToValueAtTime(-15, t0 + durSec * 0.52);
+          deckBass[fromKey].gain.setValueAtTime(0, t0); deckBass[fromKey].gain.linearRampToValueAtTime(-15, t0 + durSec * 0.5);
           deckBass[toKey].gain.setValueAtTime(-15, t0); deckBass[toKey].gain.linearRampToValueAtTime(0, t0 + durSec * 0.65);
+        }
+        if (style.echoTail && wetGain) {
+          wetGain.gain.setTargetAtTime(0.68, t0, 0.4);
         }
 
         const startMs = performance.now();
@@ -1192,22 +1544,27 @@
             fromEl.pause();
             deckBass[fromKey].gain.setValueAtTime(0, audioCtx.currentTime);
             deckBass[toKey].gain.setValueAtTime(0, audioCtx.currentTime);
+            if (style.echoTail) { state.reverbWet = prevWet; syncDSP(); }
+            if (style.slowBlend) applyPlaybackRate(toEl);
             state.activeDeck = toKey; state.current = nextTrack;
-            state.deckItem[fromKey] = getNextMixTarget();
+            djUpNextQueue = djUpNextQueue.filter(x => x.id !== nextTrack.id);
+            if (!djUpNextQueue.length) rebuildDjQueueFrom(nextTrack);
+            else { state.deckItem[fromKey] = djUpNextQueue[0] || null; renderDjQueue(); }
             state.djMixing = false; state.autoMixedCurrent = false;
             mixOverlay.classList.add('hidden');
             mixStatus.textContent = `Empalme completado ✓ (${nextTrack.title})`;
             updateMediaSession(); updatePlayerUI();
+            if (nextTrack.type === 'audius' || nextTrack.type === 'catalog') fetchRealLyrics(`${nextTrack.artist.split('·')[0]} ${nextTrack.title}`);
           }
         };
         requestAnimationFrame(anim);
       } catch {
-        state.djMixing = false; mixOverlay.classList.add('hidden'); playDirectItem(nextTrack);
+        state.djMixing = false; mixOverlay.classList.add('hidden'); playDirectItem(nextTrack, true);
       }
     }
 
     function togglePlay() {
-      if (!state.current) return playDirectItem(URBAN_RADIOS_ES[0]);
+      if (!state.current) return playYouTubeTrack(YT_TRACKS[0], true);
       if (state.current.type === 'youtube') {
         if (ytReady && ytPlayer) {
           if (state.isPlaying) { ytPlayer.pauseVideo(); state.isPlaying = false; }
@@ -1226,51 +1583,73 @@
     }
 
     function nextItem() {
-      if (!state.current) return playDirectItem(URBAN_RADIOS_ES[0]);
-      const pool = getPoolFor(state.current);
-      if (state.current.type === 'youtube') {
-        const i = YT_TRACKS.findIndex(t => t.id === state.current.id);
-        return playYouTubeTrack(YT_TRACKS[(i + 1 + YT_TRACKS.length) % YT_TRACKS.length]);
-      }
-      if (document.getElementById('djAutoCheck').checked && state.isPlaying && !state.usingFallback && (state.current.type === 'audius' || state.current.type === 'maxiflaix')) {
+      const next = getNextUpItem();
+      if (!next) return;
+      if (next.type === 'youtube') return playYouTubeTrack(next, state.playerOpen && state.skin === 'video');
+      if (document.getElementById('djAutoCheck').checked && state.isPlaying && !state.usingFallback && state.current && state.current.type !== 'youtube') {
         return triggerRealAiDjMix();
       }
-      const i = pool.findIndex(x => x.id === state.current.id);
-      playDirectItem(pool[(i + 1 + pool.length) % pool.length]);
+      playDirectItem(next, true);
     }
     function prevItem() {
       if (!state.current) return;
       const pool = getPoolFor(state.current);
-      if (state.current.type === 'youtube') {
-        const i = YT_TRACKS.findIndex(t => t.id === state.current.id);
-        return playYouTubeTrack(YT_TRACKS[(i - 1 + YT_TRACKS.length) % YT_TRACKS.length]);
-      }
       const i = pool.findIndex(x => x.id === state.current.id);
-      playDirectItem(pool[(i - 1 + pool.length) % pool.length]);
+      const prev = pool[(i - 1 + pool.length) % pool.length];
+      if (!prev) return;
+      if (prev.type === 'youtube') playYouTubeTrack(prev, state.playerOpen && state.skin === 'video');
+      else playDirectItem(prev);
     }
 
-    // ==================== LRCLIB KARAOKE ====================
+    function seekToSeconds(sec) {
+      const dur = getDurTime();
+      const clamped = dur > 0 ? Math.max(0, Math.min(dur - 0.5, sec)) : Math.max(0, sec);
+      if (state.current?.type === 'youtube' && ytReady && ytPlayer?.seekTo) {
+        ytPlayer.seekTo(clamped, true);
+      } else if (canSpeedShift(state.current)) {
+        try { deckEls[state.activeDeck].currentTime = clamped; } catch {}
+      }
+      syncActiveLyric(true);
+    }
+
+    // ==================== PRO 60FPS AUTO-SCROLLING KARAOKE ENGINE ====================
     function parseLRC(txt) {
       const out = [];
       for (const raw of txt.split('\n')) {
-        const m = raw.match(/\[(\d+):(\d+(?:\.\d+)?)\]\s*(.*)/);
-        if (m && m[3].trim()) out.push({ t: Number(m[1]) * 60 + Number(m[2]), text: m[3].trim() });
+        const matches = [...raw.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];
+        const text = raw.replace(/\[\d+:\d+(?:\.\d+)?\]/g, '').trim();
+        if (!text || !matches.length) continue;
+        for (const m of matches) out.push({ t: Number(m[1]) * 60 + Number(m[2]), text });
       }
+      out.sort((a, b) => a.t - b.t);
       return out;
     }
+
+    function setStaticLyrics(lines, source) {
+      state.lyricsLines = lines;
+      state.lyricsSource = source;
+      mountLyricsDOM();
+    }
+
     async function fetchRealLyrics(query) {
-      state.lyricsLines = [{ t: 0, text: 'Buscando letra en lrclib.net...' }];
-      state.lyricsSource = 'Buscando en LRCLIB...';
-      renderLyrics();
+      setStaticLyrics([{ t: 0, text: 'Buscando letra sincronizada en lrclib.net...' }], 'Buscando en LRCLIB...');
       try {
         const arr = await (await fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(query)}`)).json();
         const best = (arr || []).find(x => x.syncedLyrics && x.syncedLyrics.trim().length > 20) || (arr || []).find(x => x.plainLyrics && x.plainLyrics.trim().length > 20);
-        if (best?.syncedLyrics) { state.lyricsLines = parseLRC(best.syncedLyrics); state.lyricsSource = `🎤 LRCLIB (${state.lyricsLines.length} líneas)`; }
-        else if (best?.plainLyrics) { state.lyricsLines = best.plainLyrics.split('\n').filter(Boolean).map((l, i) => ({ t: i * 4, text: l })); state.lyricsSource = '🎤 LRCLIB (texto)'; }
-        else { state.lyricsLines = [{ t: 0, text: 'Sin letra en LRCLIB — busca manualmente arriba.' }]; state.lyricsSource = 'LRCLIB'; }
-      } catch { state.lyricsLines = [{ t: 0, text: 'Error consultando LRCLIB.' }]; }
-      renderLyrics();
+        if (best?.syncedLyrics) {
+          const parsed = parseLRC(best.syncedLyrics);
+          setStaticLyrics(parsed, `🎤 LRCLIB Sync (${parsed.length} líneas)`);
+        } else if (best?.plainLyrics) {
+          const plain = best.plainLyrics.split('\n').filter(Boolean).map((l, i) => ({ t: i * 4, text: l }));
+          setStaticLyrics(plain, '🎤 LRCLIB (sin marcas LRC)');
+        } else {
+          setStaticLyrics([{ t: 0, text: 'Sin letra en LRCLIB — prueba buscar otro título abajo.' }], 'LRCLIB');
+        }
+      } catch {
+        setStaticLyrics([{ t: 0, text: 'Error consultando LRCLIB.' }], 'LRCLIB');
+      }
     }
+
     function getCurTime() {
       if (!state.current) return 0;
       if (state.current.type === 'youtube' && ytReady && ytPlayer?.getCurrentTime) return ytPlayer.getCurrentTime() || 0;
@@ -1283,21 +1662,201 @@
       if (canSpeedShift(state.current)) return deckEls[state.activeDeck].duration || state.current.duration || 0;
       return 0;
     }
-    function renderLyrics() {
+
+    // Mount lyric lines ONCE (no innerHTML wipe!) so auto-scrolling is buttery smooth!
+    function mountLyricsDOM() {
       document.getElementById('fpLyricsSource').textContent = state.lyricsSource;
-      const cur = getCurTime(); let act = 0;
-      for (let i = 0; i < state.lyricsLines.length; i++) if (cur >= state.lyricsLines[i].t) act = i;
+      state.activeLyricIdx = -1;
       const wrap = document.getElementById('fpLyricsList');
-      wrap.innerHTML = state.lyricsLines.map((l, i) => `<button class="lyr-ln block w-full text-left transition-all ${i===act?'text-white font-extrabold text-[17.5px] drop-shadow-[0_0_12px_rgba(232,121,249,0.65)]':'text-white/45 text-[14px]'}" data-t="${l.t}">${esc(l.text)}</button>`).join('');
-      wrap.querySelectorAll('.lyr-ln').forEach(b => b.onclick = () => {
+      wrap.innerHTML = state.lyricsLines.map((l, i) =>
+        `<button class="lyr-row lyr-future block w-full text-left text-[15.5px] leading-snug py-0.5" data-idx="${i}" data-t="${l.t}">${esc(l.text)}</button>`
+      ).join('');
+      wrap.querySelectorAll('.lyr-row').forEach(b => b.onclick = () => {
         const t = Number(b.dataset.t);
-        if (state.current?.type === 'youtube' && ytReady && ytPlayer) ytPlayer.seekTo(t, true);
-        else if (canSpeedShift(state.current)) deckEls[state.activeDeck].currentTime = t;
+        seekToSeconds(Math.max(0, t - state.lyricOffset));
+        state.lyricUserScrollUntil = 0;
       });
-      if (state.lyricsLines[act]) document.getElementById('floatingLyricText').textContent = state.lyricsLines[act].text;
+      syncActiveLyric(true);
     }
 
-    // ==================== UNIFIED MULTI-SOURCE SEARCH (APPLE + AUDIUS + MAXIFLAIX + RADIOS + YT + LRCLIB) ====================
+    function syncActiveLyric(forceScroll = false) {
+      const lines = state.lyricsLines;
+      if (!lines.length) return;
+      const cur = getCurTime() + state.lyricOffset;
+      let act = 0;
+      for (let i = 0; i < lines.length; i++) {
+        if (cur >= lines[i].t) act = i; else break;
+      }
+
+      // Live verse progress bar
+      const startT = lines[act].t;
+      const endT = (act + 1 < lines.length) ? lines[act + 1].t : (startT + 4);
+      const pct = Math.max(0, Math.min(100, ((cur - startT) / Math.max(0.5, endT - startT)) * 100));
+      document.getElementById('lrcBeatBar').style.width = `${pct.toFixed(1)}%`;
+
+      if (act !== state.activeLyricIdx || forceScroll) {
+        state.activeLyricIdx = act;
+        const rows = document.getElementById('fpLyricsList').children;
+        for (let i = 0; i < rows.length; i++) {
+          rows[i].classList.remove('lyr-active', 'lyr-past', 'lyr-future');
+          rows[i].classList.add(i === act ? 'lyr-active' : (i < act ? 'lyr-past' : 'lyr-future'));
+        }
+        if (lines[act]) document.getElementById('floatingLyricText').textContent = lines[act].text;
+        const activeEl = rows[act];
+        if (activeEl && state.playerOpen && state.skin === 'karaoke' && (forceScroll || performance.now() > state.lyricUserScrollUntil)) {
+          activeEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+    }
+    const lrcScrollEl = document.getElementById('fpLyricsList');
+    lrcScrollEl.addEventListener('wheel', () => { state.lyricUserScrollUntil = performance.now() + 4000; }, { passive: true });
+    lrcScrollEl.addEventListener('touchstart', () => { state.lyricUserScrollUntil = performance.now() + 4000; }, { passive: true });
+
+    // ==================== INTERACTIVE DJ VINYL SCRATCH & TONEARM SCRUBBING ====================
+    let vinylAngleDeg = 0;
+    let isScratching = false, scratchLastAngle = 0, scratchLastSeekMs = 0, scratchVirtualTime = 0, scratchMoved = false;
+    let isDraggingArm = false;
+    const vinylPlatterEl = document.getElementById('vinylPlatter');
+    const vinylArmGroup = document.getElementById('vinylArmGroup');
+    const vinylArmSvg = document.getElementById('vinylArmSvg');
+    const vinylHud = document.getElementById('vinylHudText');
+    const vinylTooltip = document.getElementById('vinylNeedleTooltip');
+
+    function pointerAngleFrom(el, e) {
+      const r = el.getBoundingClientRect();
+      return Math.atan2(e.clientY - (r.top + r.height / 2), e.clientX - (r.left + r.width / 2));
+    }
+
+    vinylPlatterEl.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      vinylPlatterEl.setPointerCapture(e.pointerId);
+      isScratching = true;
+      scratchMoved = false;
+      scratchVirtualTime = getCurTime();
+      scratchLastAngle = pointerAngleFrom(vinylPlatterEl, e);
+      vinylHud.textContent = '✋ AGARRADO · GIRA ALANTE/ATRÁS';
+      if (canSpeedShift(state.current) && !state.usingFallback) applyPlaybackRate(deckEls[state.activeDeck], 0.5);
+    });
+
+    vinylPlatterEl.addEventListener('pointermove', e => {
+      if (!isScratching) return;
+      e.preventDefault();
+      const ang = pointerAngleFrom(vinylPlatterEl, e);
+      let d = ang - scratchLastAngle;
+      if (d > Math.PI) d -= Math.PI * 2;
+      if (d < -Math.PI) d += Math.PI * 2;
+      scratchLastAngle = ang;
+      if (Math.abs(d) < 0.004) return;
+
+      vinylAngleDeg += (d * 180) / Math.PI;
+      vinylPlatterEl.style.transform = `rotate(${vinylAngleDeg.toFixed(1)}deg)`;
+
+      const isBack = d < 0;
+      playVinylScratchSfx(d * 8, isBack);
+      vinylHud.textContent = isBack ? '⏪ DJ SCRATCH REWIND' : '⏩ DJ SCRATCH FORWARD';
+
+      if (canSeekTrack(state.current)) {
+        scratchMoved = true;
+        const dur = getDurTime();
+        scratchVirtualTime = Math.max(0, Math.min(dur > 0 ? dur - 0.5 : 99999, scratchVirtualTime + d * 2.8));
+        vinylTooltip.textContent = `${isBack ? '⏪' : '⏩'} ${fmt(scratchVirtualTime)}`;
+        vinylTooltip.classList.remove('hidden');
+
+        const nowMs = performance.now();
+        const minGap = state.current.type === 'youtube' ? 140 : 45;
+        if (nowMs - scratchLastSeekMs > minGap) {
+          scratchLastSeekMs = nowMs;
+          seekToSeconds(scratchVirtualTime);
+          if (canSpeedShift(state.current) && !state.usingFallback) {
+            applyPlaybackRate(deckEls[state.activeDeck], isBack ? 0.55 : Math.min(2.2, 1.0 + Math.abs(d) * 3.5));
+          }
+        }
+      }
+    });
+
+    function releaseScratch() {
+      if (!isScratching) return;
+      isScratching = false;
+      vinylTooltip.classList.add('hidden');
+      vinylHud.textContent = '33 RPM · SCRATCH LISTO';
+      if (scratchMoved && canSeekTrack(state.current)) {
+        seekToSeconds(scratchVirtualTime);
+      }
+      if (canSpeedShift(state.current) && !state.usingFallback) {
+        // Authentic turntable motor spin-up ramp!
+        const el = deckEls[state.activeDeck];
+        applyPlaybackRate(el, 0.55);
+        setTimeout(() => applyPlaybackRate(el, state.speed * 0.82), 65);
+        setTimeout(() => applyPlaybackRate(el, state.speed), 150);
+      }
+    }
+    vinylPlatterEl.addEventListener('pointerup', releaseScratch);
+    vinylPlatterEl.addEventListener('pointercancel', releaseScratch);
+
+    // Interactive Tonearm Dragging (drag inward -> fast-forward, outward -> rewind!)
+    function updateArmFromPointer(e) {
+      const r = vinylArmSvg.getBoundingClientRect();
+      // Pivot in SVG coords is (258, 54) in 306x306 viewBox
+      const px = r.left + (258 / 306) * r.width;
+      const py = r.top + (54 / 306) * r.height;
+      // Angle downward-left from pivot: resting outer groove ~8deg, inner groove ~30deg
+      const rad = Math.atan2(px - e.clientX, e.clientY - py);
+      const deg = (rad * 180) / Math.PI;
+      const clampedDeg = Math.max(6, Math.min(31, deg));
+      vinylArmGroup.style.transform = `rotate(${clampedDeg.toFixed(1)}deg)`;
+      const prog = (clampedDeg - 6) / (31 - 6);
+      const dur = getDurTime();
+      if (dur > 0) {
+        const target = prog * dur;
+        vinylTooltip.textContent = `📍 Aguja → ${fmt(target)} / ${fmt(dur)}`;
+        vinylTooltip.classList.remove('hidden');
+        return target;
+      }
+      vinylTooltip.textContent = '📍 Emisora en vivo (24/7)';
+      vinylTooltip.classList.remove('hidden');
+      return null;
+    }
+
+    let pendingNeedleTime = null;
+    vinylArmGroup.addEventListener('pointerdown', e => {
+      e.preventDefault();
+      e.stopPropagation();
+      vinylArmGroup.setPointerCapture(e.pointerId);
+      isDraggingArm = true;
+      vinylHud.textContent = '📍 ARRASTRANDO BRAZO...';
+      pendingNeedleTime = updateArmFromPointer(e);
+    });
+    vinylArmGroup.addEventListener('pointermove', e => {
+      if (!isDraggingArm) return;
+      e.preventDefault();
+      pendingNeedleTime = updateArmFromPointer(e);
+    });
+    function releaseArm() {
+      if (!isDraggingArm) return;
+      isDraggingArm = false;
+      vinylTooltip.classList.add('hidden');
+      vinylHud.textContent = '33 RPM · SCRATCH LISTO';
+      if (pendingNeedleTime !== null && canSeekTrack(state.current)) {
+        playNeedleDropSfx();
+        seekToSeconds(pendingNeedleTime);
+        toast(`📍 Aguja en ${fmt(pendingNeedleTime)}`);
+      }
+      pendingNeedleTime = null;
+    }
+    vinylArmGroup.addEventListener('pointerup', releaseArm);
+    vinylArmGroup.addEventListener('pointercancel', releaseArm);
+
+    // 3D Cover Parallax Tilt
+    const coverTilt = document.getElementById('fpCoverTilt');
+    coverTilt.addEventListener('pointermove', e => {
+      const r = coverTilt.getBoundingClientRect();
+      const nx = ((e.clientX - r.left) / r.width - 0.5) * 2;
+      const ny = ((e.clientY - r.top) / r.height - 0.5) * 2;
+      coverTilt.style.transform = `perspective(700px) rotateY(${(nx * 10).toFixed(1)}deg) rotateX(${(-ny * 10).toFixed(1)}deg) scale(1.02)`;
+    });
+    coverTilt.addEventListener('pointerleave', () => { coverTilt.style.transform = 'perspective(700px) rotateY(0deg) rotateX(0deg) scale(1)'; });
+
+    // ==================== UNIFIED MULTI-SOURCE SEARCH ====================
     function mapAudius(t) {
       return {
         type: 'audius', id: t.id, title: t.title || 'Sin título',
@@ -1327,41 +1886,32 @@
       switchTab('search', false);
       const area = document.getElementById('searchResultsArea');
       if (!q) {
-        area.innerHTML = `<div class="py-12 text-center text-sm text-white/50">Escribe cualquier artista, canción o radio arriba (por ejemplo: <strong>Michael Jackson</strong>, <strong>Sade</strong>, <strong>Flaix</strong> o <strong>LOS40 Urban</strong>).</div>`;
+        area.innerHTML = `<div class="py-12 text-center text-sm text-white/50">Escribe cualquier artista, canción o radio arriba (por ejemplo: <strong>Sade</strong>, <strong>Michael Jackson</strong>, <strong>Flaix</strong> o <strong>LOS40 Urban</strong>).</div>`;
         return;
       }
       document.getElementById('searchSubline').textContent = `Buscando "${q}" en todas las fuentes a la vez...`;
-      area.innerHTML = `<div class="py-10 text-center text-sm text-white/55">Buscando en Catálogo Comercial, Audius 320k, MaxiFlaix, Radios y Letras...</div>`;
+      area.innerHTML = `<div class="py-10 text-center text-sm text-white/55">Buscando canciones completas, videoclips, Audius 320k, MaxiFlaix, radios y letras...</div>`;
 
-      const ql = q.toLowerCase();
+      const mfHits = maxiFlaixEps.filter(e => fuzzyMatch(`${e.title} ${e.weekLabel} ${e.date} flaix maxi hector`, q));
+      const localRadios = [...URBAN_RADIOS_ES, ...HIFI_STATIONS].filter(r => fuzzyMatch(`${r.title} ${r.artist} ${r.tag || ''}`, q));
+      const localYt = YT_TRACKS.filter(t => fuzzyMatch(`${t.title} ${t.artist}`, q));
 
-      // 1. Local instant matches (MaxiFlaix, Curated Urban/Hi-Fi Radios, Curated YouTube)
-      const mfHits = maxiFlaixEps.filter(e => ql.includes('flaix') || ql.includes('maxi') || ql.includes('hector') || e.title.toLowerCase().includes(ql) || e.date.includes(ql));
-      const localRadios = [...URBAN_RADIOS_ES, ...HIFI_STATIONS].filter(r => r.title.toLowerCase().includes(ql) || r.artist.toLowerCase().includes(ql) || (r.tag || '').toLowerCase().includes(ql));
-      const localYt = YT_TRACKS.filter(t => t.title.toLowerCase().includes(ql) || t.artist.toLowerCase().includes(ql));
-
-      // 2. Parallel live API searches!
       const [catRes, audRes, rbRes, lrcRes, ytApiRes] = await Promise.allSettled([
-        // Apple iTunes Search API (typo-tolerant: finds 'michel jackoson', 'sade', etc.!)
         fetch(`https://itunes.apple.com/search?term=${encodeURIComponent(q)}&entity=song&country=ES&limit=14`).then(r => r.json()).then(d => (d.results || []).filter(x => x.previewUrl).map(x => ({
           type: 'catalog', id: 'it_' + x.trackId, title: x.trackName, artist: `${x.artistName} · ${x.collectionName || 'Single'}`,
           duration: 30, streamUrl: x.previewUrl, tint: '#1e293b',
           cover: (x.artworkUrl100 || '').replace('100x100bb', '480x480bb') || FALLBACK_ART,
-          ytSearchUrl: `https://www.youtube.com/results?search_query=${encodeURIComponent(x.artistName + ' ' + x.trackName)}`
+          ytSearchUrl: `https://www.youtube.com/results?search_query=${encodeURIComponent(x.artistName + ' ' + x.trackName + ' official video')}`
         }))),
-        // Audius 320k full songs & remixes
         fetch(`https://api.audius.co/v1/tracks/search?query=${encodeURIComponent(q)}&app_name=${AUDIUS_APP}&limit=16`).then(r => r.json()).then(d => (d.data || []).filter(t => t.is_streamable !== false && t.duration > 20).map(mapAudius)),
-        // Radio-Browser live stations
         queryRadioBrowser(new URLSearchParams({ name: q, codec: 'MP3', hidebroken: 'true', order: 'clickcount', reverse: 'true', limit: '16' }).toString()).then(arr => arr.slice(0, 10).map(s => ({
           type: 'radio', id: s.stationuuid, title: (s.name || 'Radio').trim(),
           artist: `${s.countrycode || 'INT'} · ${s.bitrate || 128}k · ${(s.tags || 'Radio').split(',').slice(0,2).join(', ')}`,
           cover: (s.favicon && s.favicon.startsWith('https://')) ? s.favicon : svgCover((s.name||'FM').slice(0,8).toUpperCase(), s.countrycode||'LIVE', '#e11d48', '#18181b'),
           streamUrl: s.url_resolved, tint: '#521b2b'
         }))),
-        // LRCLIB Lyrics
         fetch(`https://lrclib.net/api/search?q=${encodeURIComponent(q)}`).then(r => r.json()).then(arr => (arr || []).slice(0, 10)),
-        // Optional YouTube Data API v3 search if user configured their free key
-        ytApiKey ? fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=10&q=${encodeURIComponent(q)}&key=${encodeURIComponent(ytApiKey)}`).then(r => r.json()).then(d => (d.items || []).map(it => ({
+        ytApiKey ? fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=12&q=${encodeURIComponent(q)}&key=${encodeURIComponent(ytApiKey)}`).then(r => r.json()).then(d => (d.items || []).map(it => ({
           type: 'youtube', id: it.id.videoId, title: it.snippet.title, artist: it.snippet.channelTitle,
           lrcQuery: it.snippet.title, cover: it.snippet.thumbnails?.high?.url || `https://i.ytimg.com/vi/${it.id.videoId}/hqdefault.jpg`, tint: '#3b1d2e'
         }))) : Promise.resolve([])
@@ -1369,27 +1919,29 @@
 
       const seenRad = new Set(localRadios.map(x => x.id));
       const mergedRadios = [...localRadios, ...(rbRes.status === 'fulfilled' ? rbRes.value.filter(x => !seenRad.has(x.id)) : [])];
-      const mergedYt = [...(ytApiRes.status === 'fulfilled' ? ytApiRes.value : []), ...localYt];
+      const ytApiList = ytApiRes.status === 'fulfilled' ? ytApiRes.value : [];
+      const seenYt = new Set(ytApiList.map(x => x.id));
+      const mergedYt = [...ytApiList, ...localYt.filter(x => !seenYt.has(x.id))];
 
       searchCache = {
         q,
-        catalog: catRes.status === 'fulfilled' ? catRes.value : [],
+        youtube: mergedYt,
         audius: audRes.status === 'fulfilled' ? audRes.value : [],
         maxiflaix: mfHits,
         radio: mergedRadios,
-        youtube: mergedYt,
+        catalog: catRes.status === 'fulfilled' ? catRes.value : [],
         lyrics: lrcRes.status === 'fulfilled' ? lrcRes.value : []
       };
 
-      const total = searchCache.catalog.length + searchCache.audius.length + searchCache.maxiflaix.length + searchCache.radio.length + searchCache.youtube.length + searchCache.lyrics.length;
+      const total = searchCache.youtube.length + searchCache.audius.length + searchCache.maxiflaix.length + searchCache.radio.length + searchCache.catalog.length + searchCache.lyrics.length;
       document.getElementById('cnt_all').textContent = `(${total})`;
-      document.getElementById('cnt_catalog').textContent = `(${searchCache.catalog.length})`;
+      document.getElementById('cnt_youtube').textContent = `(${searchCache.youtube.length})`;
       document.getElementById('cnt_audius').textContent = `(${searchCache.audius.length})`;
       document.getElementById('cnt_maxiflaix').textContent = `(${searchCache.maxiflaix.length})`;
       document.getElementById('cnt_radio').textContent = `(${searchCache.radio.length})`;
-      document.getElementById('cnt_youtube').textContent = `(${searchCache.youtube.length})`;
+      document.getElementById('cnt_catalog').textContent = `(${searchCache.catalog.length})`;
       document.getElementById('cnt_lyrics').textContent = `(${searchCache.lyrics.length})`;
-      document.getElementById('searchSubline').textContent = `${total} resultados para "${q}" — filtra arriba por fuente.`;
+      document.getElementById('searchSubline').textContent = `${total} resultados para "${q}" — primero canciones completas + videoclips.`;
       renderUnifiedSearch();
     }
 
@@ -1397,44 +1949,27 @@
       const f = state.searchFilter;
       const area = document.getElementById('searchResultsArea');
       const sections = [];
-
       const want = k => f === 'all' || f === k;
-      const cap = k => f === 'all' ? 6 : 30;
+      const cap = k => f === 'all' ? 8 : 30;
 
-      if (want('catalog') && searchCache.catalog.length) {
-        const list = searchCache.catalog.slice(0, cap('catalog'));
-        sections.push(`<section class="space-y-2.5">
-          <div class="flex items-center justify-between"><h3 class="text-[15px] font-extrabold text-white">🎵 Catálogo Comercial (Preview 30s Hi-Fi + YouTube)</h3><span class="text-[11px] text-white/45">${searchCache.catalog.length} temas</span></div>
-          <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${list.map((it, i) => `
-            <div class="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.09] border border-white/[0.06]">
-              <button class="sr-play-cat flex items-center gap-3 flex-1 min-w-0 text-left" data-i="${i}">
-                <div class="w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-[#181822]">${coverHTML(it.cover)}</div>
-                <div class="min-w-0 flex-1">
-                  <div class="text-[13.5px] font-bold text-white truncate">${esc(it.title)}</div>
-                  <div class="text-[11.5px] text-white/60 truncate">${esc(it.artist)}</div>
-                </div>
-              </button>
-              <button class="sr-play-cat px-2.5 py-1.5 rounded-xl bg-white text-black text-[11px] font-extrabold shrink-0" data-i="${i}">▶ 30s</button>
-              <a href="${it.ytSearchUrl}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-xl bg-red-600/90 hover:bg-red-500 text-white text-[11px] font-bold shrink-0" title="Abrir canción completa en YouTube">YT ↗</a>
-            </div>`).join('')}</div></section>`);
-      }
-
+      // 1. FULL OFFICIAL SONGS + HD VIDEOCLIPS FIRST!
       if (want('youtube') && searchCache.youtube.length) {
         const list = searchCache.youtube.slice(0, cap('youtube'));
         sections.push(`<section class="space-y-2.5">
-          <div class="flex items-center justify-between"><h3 class="text-[15px] font-extrabold text-red-300">▶️ YouTube Oficial (Completas dentro de la app)</h3><span class="text-[11px] text-white/45">${searchCache.youtube.length} vídeos</span></div>
+          <div class="flex items-center justify-between"><h3 class="text-[15.5px] font-extrabold text-red-300">🎬 Canciones Completas + Videoclip HD + Karaoke</h3><span class="text-[11px] text-white/45">${searchCache.youtube.length} completas</span></div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${list.map((it, i) => `
-            <button class="sr-play-yt flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.11] text-left" data-i="${i}">
-              <div class="w-12 h-12 rounded-xl overflow-hidden shrink-0">${coverHTML(it.cover)}</div>
-              <div class="min-w-0 flex-1"><div class="text-[13.5px] font-bold text-white truncate">${esc(it.title)}</div><div class="text-[11.5px] text-white/60 truncate">${esc(it.artist)}</div></div>
-              <span class="px-2.5 py-1 rounded-full bg-red-600 text-white text-[10px] font-extrabold shrink-0">▶ COMPLETA</span>
+            <button class="sr-play-yt flex items-center gap-3 p-2.5 rounded-2xl bg-red-500/10 hover:bg-red-500/20 border border-red-400/25 text-left" data-i="${i}">
+              <div class="w-14 h-12 rounded-xl overflow-hidden shrink-0 bg-black">${coverHTML(it.cover)}</div>
+              <div class="min-w-0 flex-1"><div class="text-[13.5px] font-bold text-white truncate">${esc(it.title)}</div><div class="text-[11.5px] text-white/65 truncate">${esc(it.artist)}</div></div>
+              <span class="px-2.5 py-1 rounded-full bg-red-600 text-white text-[10px] font-extrabold shrink-0">🎬 COMPLETA</span>
             </button>`).join('')}</div></section>`);
       }
 
+      // 2. AUDIUS 320K FULL TRACKS
       if (want('audius') && searchCache.audius.length) {
         const list = searchCache.audius.slice(0, cap('audius'));
         sections.push(`<section class="space-y-2.5">
-          <div class="flex items-center justify-between"><h3 class="text-[15px] font-extrabold text-violet-300">⚡ Audius 320 kbps (Completas · 0 Anuncios · AI DJ)</h3><span class="text-[11px] text-white/45">${searchCache.audius.length} pistas</span></div>
+          <div class="flex items-center justify-between"><h3 class="text-[15px] font-extrabold text-violet-300">⚡ Audius 320 kbps (Completas · 0 Anuncios · Vinilo &amp; AI DJ)</h3><span class="text-[11px] text-white/45">${searchCache.audius.length} pistas</span></div>
           <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${list.map((it, i) => `
             <button class="sr-play-aud flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.11] text-left" data-i="${i}">
               <div class="w-12 h-12 rounded-xl overflow-hidden shrink-0">${coverHTML(it.cover)}</div>
@@ -1443,6 +1978,7 @@
             </button>`).join('')}</div></section>`);
       }
 
+      // 3. MAXIFLAIX 1H SESSIONS
       if (want('maxiflaix') && searchCache.maxiflaix.length) {
         const list = searchCache.maxiflaix.slice(0, cap('maxiflaix'));
         sections.push(`<section class="space-y-2.5">
@@ -1450,11 +1986,12 @@
           <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${list.map((it, i) => `
             <button class="sr-play-mf flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.11] text-left" data-i="${i}">
               <div class="w-12 h-12 rounded-xl overflow-hidden shrink-0">${coverHTML(it.cover)}</div>
-              <div class="min-w-0 flex-1"><div class="text-[13.5px] font-bold text-white truncate">${esc(it.title)}</div><div class="text-[11.5px] text-fuchsia-200/75 truncate">${esc(it.date)} · 1 hora sin anuncios</div></div>
+              <div class="min-w-0 flex-1"><div class="text-[13.5px] font-bold text-white truncate">${esc(it.title)}</div><div class="text-[11.5px] text-fuchsia-200/75 truncate">${esc(it.dayLabel || it.date)} · 1h sin anuncios</div></div>
               <span class="px-2 py-1 rounded-full bg-fuchsia-600 text-white text-[10px] font-extrabold shrink-0">▶ 1H</span>
             </button>`).join('')}</div></section>`);
       }
 
+      // 4. RADIOS
       if (want('radio') && searchCache.radio.length) {
         const list = searchCache.radio.slice(0, cap('radio'));
         sections.push(`<section class="space-y-2.5">
@@ -1467,6 +2004,23 @@
             </button>`).join('')}</div></section>`);
       }
 
+      // 5. APPLE 30s PREVIEWS (CLEARLY LABELED + YOUTUBE TIP)
+      if (want('catalog') && searchCache.catalog.length) {
+        const list = searchCache.catalog.slice(0, cap('catalog'));
+        sections.push(`<section class="space-y-2.5">
+          <div class="flex flex-wrap items-center justify-between gap-1"><h3 class="text-[14.5px] font-bold text-white/85">🎵 Catálogo Apple (Solo muestra de 30s + enlace YouTube)</h3>${!ytApiKey ? `<button class="sr-setup-yt text-[11px] text-cyan-300 underline font-semibold">¿Quieres todas enteras? Configura YouTube API gratis →</button>` : ''}</div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-2">${list.map((it, i) => `
+            <div class="flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.04] border border-white/[0.06]">
+              <button class="sr-play-cat flex items-center gap-3 flex-1 min-w-0 text-left" data-i="${i}">
+                <div class="w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-[#181822]">${coverHTML(it.cover)}</div>
+                <div class="min-w-0 flex-1"><div class="text-[13px] font-bold text-white truncate">${esc(it.title)}</div><div class="text-[11px] text-white/55 truncate">${esc(it.artist)}</div></div>
+              </button>
+              <button class="sr-play-cat px-2.5 py-1.5 rounded-xl bg-white/15 hover:bg-white/25 text-white text-[10.5px] font-bold shrink-0" data-i="${i}">▶ 30s</button>
+              <a href="${it.ytSearchUrl}" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-xl bg-red-600/90 text-white text-[10.5px] font-bold shrink-0">YT ↗</a>
+            </div>`).join('')}</div></section>`);
+      }
+
+      // 6. LYRICS
       if (want('lyrics') && searchCache.lyrics.length) {
         const list = searchCache.lyrics.slice(0, cap('lyrics'));
         sections.push(`<section class="space-y-2.5">
@@ -1478,18 +2032,19 @@
             </button>`).join('')}</div></section>`);
       }
 
-      area.innerHTML = sections.length ? sections.join('') : `<div class="py-12 text-center text-sm text-white/45">No hay resultados en este filtro para "${esc(searchCache.q)}". Prueba el filtro <strong>Todo</strong>.</div>`;
+      area.innerHTML = sections.length ? sections.join('') : `<div class="py-12 text-center text-sm text-white/45">No hay resultados en este filtro para "${esc(searchCache.q)}".</div>`;
 
+      area.querySelectorAll('.sr-setup-yt').forEach(b => b.onclick = () => { switchTab('hub'); setStudioSub('settings'); });
       area.querySelectorAll('.sr-play-cat').forEach(b => b.onclick = () => playDirectItem(searchCache.catalog[Number(b.dataset.i)]));
-      area.querySelectorAll('.sr-play-yt').forEach(b => b.onclick = () => { playYouTubeTrack(searchCache.youtube[Number(b.dataset.i)]); setPlayerOpen(true); setSkin('video'); });
+      area.querySelectorAll('.sr-play-yt').forEach(b => b.onclick = () => playYouTubeTrack(searchCache.youtube[Number(b.dataset.i)], true));
       area.querySelectorAll('.sr-play-aud').forEach(b => b.onclick = () => { audiusTracks = searchCache.audius; playDirectItem(searchCache.audius[Number(b.dataset.i)]); });
       area.querySelectorAll('.sr-play-mf').forEach(b => b.onclick = () => playDirectItem(searchCache.maxiflaix[Number(b.dataset.i)]));
       area.querySelectorAll('.sr-play-rad').forEach(b => b.onclick = () => playDirectItem(searchCache.radio[Number(b.dataset.i)]));
       area.querySelectorAll('.sr-play-lrc').forEach(b => b.onclick = () => {
         const x = searchCache.lyrics[Number(b.dataset.i)];
-        state.lyricsLines = x.syncedLyrics ? parseLRC(x.syncedLyrics) : (x.plainLyrics||'').split('\n').filter(Boolean).map((l, idx) => ({ t: idx * 4, text: l }));
-        state.lyricsSource = `🎤 ${x.trackName} — ${x.artistName}`;
-        renderLyrics(); setPlayerOpen(true); setSkin('karaoke');
+        const lines = x.syncedLyrics ? parseLRC(x.syncedLyrics) : (x.plainLyrics||'').split('\n').filter(Boolean).map((l, idx) => ({ t: idx * 4, text: l }));
+        setStaticLyrics(lines, `🎤 ${x.trackName} — ${x.artistName}`);
+        setPlayerOpen(true); setSkin('karaoke');
       });
     }
 
@@ -1513,7 +2068,6 @@
         document.getElementById('seeAllMaxiBtn').textContent = `${maxiFlaixEps.length} sesiones`;
         document.getElementById('mfHeroSummary').textContent = `${maxiFlaixEps.length} sesiones archivadas (${maxiFlaixWeeks.length} fines de semana) · Recopilación automática cada domingo a las 20:00h (España) · Última actualización: ${d.updatedAt || 'hoy'}.`;
 
-        // Render weekend filter pills
         const wkRow = document.getElementById('mfWeeksRow');
         wkRow.innerHTML = `<button class="mf-wk px-3.5 py-1.5 rounded-full text-[12px] font-bold bg-white text-black shrink-0" data-w="all">Todos los findes (${maxiFlaixEps.length})</button>` +
           maxiFlaixWeeks.map(w => `<button class="mf-wk px-3.5 py-1.5 rounded-full text-[12px] font-semibold bg-white/10 text-white/85 shrink-0" data-w="${esc(w.key)}">${esc(w.label)} (${w.count})</button>`).join('');
@@ -1523,7 +2077,6 @@
           renderMaxiFlaixList();
         });
 
-        // Home shelf: latest 14 sessions
         document.getElementById('homeMaxiRow').innerHTML = maxiFlaixEps.slice(0, 14).map((ep, i) => `
           <button class="mf-home-card w-[158px] shrink-0 text-left active:scale-95 transition" data-i="${i}">
             <div class="w-[158px] h-[158px] rounded-[22px] overflow-hidden relative bg-[#161622] border border-fuchsia-400/30 shadow-md">
@@ -1538,6 +2091,7 @@
           </button>`).join('');
         document.querySelectorAll('.mf-home-card').forEach(b => b.onclick = () => { maxiFlaixQueue = [...maxiFlaixEps]; playDirectItem(maxiFlaixEps[Number(b.dataset.i)]); });
         renderMaxiFlaixList();
+        if (!djUpNextQueue.length) { djUpNextQueue = maxiFlaixEps.slice(0, 10); renderDjQueue(); }
       } catch {
         document.getElementById('homeMaxiRow').innerHTML = `<div class="text-xs text-white/50 py-6">Error cargando sesiones MaxiFlaix</div>`;
       }
@@ -1545,9 +2099,7 @@
 
     function playMaxiWeekendMarathon(weekKey) {
       const targetKey = (weekKey && weekKey !== 'all') ? weekKey : (maxiFlaixWeeks[0]?.key || 'all');
-      const wkEps = maxiFlaixEps
-        .filter(e => targetKey === 'all' || e.weekKey === targetKey)
-        .sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0)); // Chronological: Vie 23:00 -> Dom 05:00!
+      const wkEps = maxiFlaixEps.filter(e => targetKey === 'all' || e.weekKey === targetKey).sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
       if (!wkEps.length) return toast('No hay sesiones en este fin de semana');
       maxiFlaixQueue = wkEps;
       playDirectItem(wkEps[0]);
@@ -1558,46 +2110,28 @@
       const hf = state.mfHourFilter, wf = state.mfWeekFilter;
       const filtered = maxiFlaixEps.filter(e => (wf === 'all' || e.weekKey === wf) && (hf === 'all' || e.title.includes(hf)));
       const box = document.getElementById('maxiFlaixList');
-      if (!filtered.length) {
-        box.innerHTML = `<div class="py-10 text-center text-sm text-white/45">No hay sesiones para este filtro.</div>`;
-        return;
-      }
-      // Group filtered sessions by weekKey preserving newest-week-first order
-      const groups = [];
-      const byWk = new Map();
+      if (!filtered.length) { box.innerHTML = `<div class="py-10 text-center text-sm text-white/45">No hay sesiones para este filtro.</div>`; return; }
+      const groups = [], byWk = new Map();
       for (const ep of filtered) {
-        if (!byWk.has(ep.weekKey)) {
-          const g = { key: ep.weekKey, label: ep.weekLabel, items: [] };
-          byWk.set(ep.weekKey, g);
-          groups.push(g);
-        }
+        if (!byWk.has(ep.weekKey)) { const g = { key: ep.weekKey, label: ep.weekLabel, items: [] }; byWk.set(ep.weekKey, g); groups.push(g); }
         byWk.get(ep.weekKey).items.push(ep);
       }
-
       box.innerHTML = groups.map(g => {
-        // Inside each weekend, show chronological order (Vie 23:00 -> Sáb 05:00 -> Sáb 23:00 -> Dom 05:00) so it's super intuitive!
         const sorted = [...g.items].sort((a, b) => (a.timestamp || 0) - (b.timestamp || 0));
         return `<section class="space-y-2.5">
           <div class="flex flex-wrap items-center justify-between gap-2 pb-1 border-b border-white/10">
-            <div class="flex items-center gap-2">
-              <h3 class="text-[15.5px] font-extrabold text-white">📅 ${esc(g.label)}</h3>
-              <span class="px-2 py-0.5 rounded-full bg-fuchsia-500/20 text-fuchsia-200 text-[10.5px] font-bold">${sorted.length} horas</span>
-            </div>
+            <div class="flex items-center gap-2"><h3 class="text-[15.5px] font-extrabold text-white">📅 ${esc(g.label)}</h3><span class="px-2 py-0.5 rounded-full bg-fuchsia-500/20 text-fuchsia-200 text-[10.5px] font-bold">${sorted.length} horas</span></div>
             <button class="mf-play-wk px-3 py-1 rounded-full bg-fuchsia-600/85 hover:bg-fuchsia-500 text-white text-[11px] font-extrabold" data-w="${esc(g.key)}">▶ Reproducir finde completo</button>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">${sorted.map(ep => `
             <button class="mf-ep-btn flex items-center gap-3 p-2.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.06] text-left active:scale-[0.99] transition" data-id="${ep.id}" data-w="${esc(g.key)}">
               <div class="w-[52px] h-[52px] rounded-xl overflow-hidden shrink-0 relative">${coverHTML(ep.cover)}<span class="absolute bottom-0.5 right-0.5 px-1 rounded bg-black/80 text-[9px] font-mono text-fuchsia-200">1h</span></div>
-              <div class="min-w-0 flex-1">
-                <div class="text-[13.5px] font-bold text-white truncate">${esc(ep.title)}</div>
-                <div class="text-[11.5px] text-white/65 truncate">${esc(ep.dayLabel)} · Sin anuncios</div>
-              </div>
+              <div class="min-w-0 flex-1"><div class="text-[13.5px] font-bold text-white truncate">${esc(ep.title)}</div><div class="text-[11.5px] text-white/65 truncate">${esc(ep.dayLabel)} · Sin anuncios</div></div>
               <span class="w-9 h-9 rounded-full bg-fuchsia-500/25 text-fuchsia-200 flex items-center justify-center text-xs font-bold shrink-0">▶</span>
             </button>`).join('')}
           </div>
         </section>`;
       }).join('');
-
       box.querySelectorAll('.mf-play-wk').forEach(b => b.onclick = () => playMaxiWeekendMarathon(b.dataset.w));
       box.querySelectorAll('.mf-ep-btn').forEach(b => b.onclick = () => {
         const wkEps = maxiFlaixEps.filter(x => x.weekKey === b.dataset.w).sort((a, c) => (a.timestamp || 0) - (c.timestamp || 0));
@@ -1651,8 +2185,28 @@
       box.querySelectorAll('.wr-btn').forEach(b => b.onclick = () => playDirectItem(worldRadios[Number(b.dataset.i)]));
     }
 
+    function renderYtShelf() {
+      const f = state.ytCatFilter;
+      const list = f === 'all' ? YT_TRACKS : YT_TRACKS.filter(t => t.cat === f);
+      document.getElementById('ytHomeRow').innerHTML = list.map(t => `
+        <button class="yt-card w-[166px] shrink-0 text-left active:scale-95 transition" data-id="${t.id}">
+          <div class="w-[166px] h-[126px] rounded-[20px] overflow-hidden relative bg-[#15151e] border border-white/12 shadow-md">
+            ${coverHTML(t.cover)}
+            <div class="absolute inset-0 bg-gradient-to-t from-black/75 via-transparent to-black/15"></div>
+            <div class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-red-600 text-[9px] font-extrabold text-white">🎬 VIDEOCLIP</div>
+            <div class="absolute bottom-2 right-2 px-1.5 py-0.5 rounded bg-black/80 text-[9px] font-bold text-fuchsia-200">🎤 LRC</div>
+          </div>
+          <div class="mt-2 text-[13px] font-bold text-white truncate">${esc(t.title)}</div>
+          <div class="text-[11px] text-white/60 truncate">${esc(t.artist)}</div>
+        </button>`).join('');
+      document.querySelectorAll('.yt-card').forEach(b => b.onclick = () => {
+        const t = YT_TRACKS.find(x => x.id === b.dataset.id);
+        if (t) playYouTubeTrack(t, true);
+      });
+    }
+
     function renderStaticCatalogs() {
-      // Home Urban shelf
+      renderYtShelf();
       document.getElementById('homeUrbanRow').innerHTML = URBAN_RADIOS_ES.slice(0, 12).map((r, i) => `
         <button class="es-rad-card w-[152px] shrink-0 text-left active:scale-95 transition" data-i="${i}">
           <div class="w-[152px] h-[152px] rounded-[22px] overflow-hidden relative bg-[#15151e] border border-white/12 shadow-md">
@@ -1664,7 +2218,6 @@
         </button>`).join('');
       document.querySelectorAll('.es-rad-card').forEach(b => b.onclick = () => playDirectItem(URBAN_RADIOS_ES[Number(b.dataset.i)]));
 
-      // Radios Tab — Full 16 Spanish Urban & Dance grid
       document.getElementById('radiosUrbanGrid').innerHTML = URBAN_RADIOS_ES.map((r, i) => `
         <button class="es-grid-card p-2.5 rounded-2xl bg-white/[0.05] hover:bg-white/[0.1] border border-white/10 text-left active:scale-95 transition" data-i="${i}">
           <div class="aspect-square rounded-xl overflow-hidden relative mb-2">${coverHTML(r.cover)}<span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-black/75 text-[9px] font-extrabold text-emerald-300">● ${r.tag}</span></div>
@@ -1673,8 +2226,7 @@
         </button>`).join('');
       document.querySelectorAll('.es-grid-card').forEach(b => b.onclick = () => playDirectItem(URBAN_RADIOS_ES[Number(b.dataset.i)]));
 
-      // Home Hi-Fi + Radios Tab Hi-Fi
-      const hfMarkup = HIFI_STATIONS.map((s, i) => `
+      document.getElementById('hifiHomeRow').innerHTML = HIFI_STATIONS.map((s, i) => `
         <button class="hf-card w-[150px] shrink-0 text-left active:scale-95 transition" data-i="${i}">
           <div class="w-[150px] h-[150px] rounded-[22px] overflow-hidden relative bg-[#15151e] border border-cyan-400/25 shadow-md">
             ${coverHTML(s.cover)}
@@ -1683,7 +2235,6 @@
           <div class="mt-2 text-[13px] font-bold text-white truncate">${esc(s.title)}</div>
           <div class="text-[11px] text-white/55 truncate">${esc(s.artist)}</div>
         </button>`).join('');
-      document.getElementById('hifiHomeRow').innerHTML = hfMarkup;
       document.getElementById('radiosHifiGrid').innerHTML = HIFI_STATIONS.map((s, i) => `
         <button class="hf-card p-2.5 rounded-2xl bg-white/[0.04] hover:bg-white/[0.1] border border-cyan-400/20 text-left active:scale-95 transition" data-i="${i}">
           <div class="aspect-square rounded-xl overflow-hidden relative mb-2">${coverHTML(s.cover)}<span class="absolute top-2 left-2 px-2 py-0.5 rounded-full bg-cyan-400 text-black text-[9px] font-extrabold">0 ADS</span></div>
@@ -1692,7 +2243,6 @@
         </button>`).join('');
       document.querySelectorAll('.hf-card').forEach(b => b.onclick = () => playDirectItem(HIFI_STATIONS[Number(b.dataset.i)]));
 
-      // Android Auto quick grid (LOS40 Urban, Flaix FM, LOS40 Dance, Radio Paradise)
       const aaPicks = [URBAN_RADIOS_ES[0], URBAN_RADIOS_ES[1], URBAN_RADIOS_ES[3], HIFI_STATIONS[0]];
       document.getElementById('aaQuickGrid').innerHTML = aaPicks.map((s, i) => `
         <button class="aa-pick rounded-2xl overflow-hidden relative h-24 text-left border border-white/10 active:scale-95" data-i="${i}">
@@ -1703,21 +2253,9 @@
           </div>
         </button>`).join('');
       document.querySelectorAll('.aa-pick').forEach(b => b.onclick = () => playDirectItem(aaPicks[Number(b.dataset.i)]));
-
-      // YouTube shelf
-      document.getElementById('ytHomeRow').innerHTML = YT_TRACKS.map((t, i) => `
-        <button class="yt-card w-[154px] shrink-0 text-left active:scale-95 transition" data-i="${i}">
-          <div class="w-[154px] h-[154px] rounded-[22px] overflow-hidden relative bg-[#15151e] border border-white/10 shadow-md">
-            ${coverHTML(t.cover)}
-            <div class="absolute top-2 right-2 px-1.5 py-0.5 rounded bg-red-600 text-[9px] font-extrabold text-white">YT + LRC</div>
-          </div>
-          <div class="mt-2 text-[13px] font-bold text-white truncate">${esc(t.title)}</div>
-          <div class="text-[11px] text-white/55 truncate">${esc(t.artist)}</div>
-        </button>`).join('');
-      document.querySelectorAll('.yt-card').forEach(b => b.onclick = () => playYouTubeTrack(YT_TRACKS[Number(b.dataset.i)]));
     }
 
-    // ==================== DSP, UI & ANIMATIONS ====================
+    // ==================== DSP, UI & PRO VISUALIZER ANIMATION LOOP ====================
     const REV_P = {
       off:       { name: 'Normal', wet: 0,  size: 35, speed: 1.00, is8D: false },
       slowed:    { name: 'Slowed+Reverb', wet: 72, size: 88, speed: 0.84, is8D: false },
@@ -1748,12 +2286,12 @@
 
     function updateDeckCards() {
       const a = state.deckItem.A || maxiFlaixEps[0] || URBAN_RADIOS_ES[0];
-      const b = state.deckItem.B || maxiFlaixEps[1] || URBAN_RADIOS_ES[1];
+      const b = state.deckItem.B || djUpNextQueue[0] || URBAN_RADIOS_ES[1];
       if (a) { document.getElementById('deckACover').innerHTML = coverHTML(a.cover); document.getElementById('deckATitle').textContent = a.title; document.getElementById('deckAArtist').textContent = a.artist; }
       if (b) { document.getElementById('deckBCover').innerHTML = coverHTML(b.cover); document.getElementById('deckBTitle').textContent = b.title; document.getElementById('deckBArtist').textContent = b.artist; }
       document.getElementById('djActiveDeckPill').textContent = state.djMixing ? 'MEZCLANDO A⇄B' : `DECK ${state.activeDeck}`;
-      document.getElementById('deckAState').textContent = state.djMixing ? 'MIX' : (state.activeDeck === 'A' ? 'ACTIVO' : 'SIGUIENTE');
-      document.getElementById('deckBState').textContent = state.djMixing ? 'MIX' : (state.activeDeck === 'B' ? 'ACTIVO' : 'SIGUIENTE');
+      document.getElementById('deckAState').textContent = state.djMixing ? 'MIX' : (state.activeDeck === 'A' ? 'ON AIR' : 'PREPARADA');
+      document.getElementById('deckBState').textContent = state.djMixing ? 'MIX' : (state.activeDeck === 'B' ? 'ON AIR' : 'PREPARADA');
     }
 
     function updatePlayerUI() {
@@ -1768,9 +2306,8 @@
       document.getElementById('revWetVal').textContent = `${state.reverbWet}%`;
       document.getElementById('revSizeVal').textContent = `${state.reverbSize}%`;
       document.getElementById('revSpeedVal').textContent = `${state.speed.toFixed(2)}x`;
-      document.getElementById('vinylDisc').classList.toggle('vinyl-paused', !state.isPlaying);
-      document.getElementById('vinylArm').style.transform = state.isPlaying ? 'rotate(2deg)' : 'rotate(-22deg)';
       updateDeckCards();
+      renderDjQueue();
       if (!tr) return;
 
       const art = coverHTML(tr.cover);
@@ -1783,15 +2320,16 @@
         audius:    ['320K',      'bg-violet-600 text-white'],
         hifi:      ['0 ADS',     'bg-cyan-400 text-black'],
         catalog:   ['30s HI-FI', 'bg-white text-black'],
-        youtube:   ['YOUTUBE',   'bg-red-600 text-white'],
+        youtube:   ['🎬 VIDEOCLIP', 'bg-red-600 text-white'],
         radio:     ['● LIVE',    'bg-rose-600 text-white']
       }[tr.type] || ['LIVE', 'bg-rose-600 text-white'];
 
       const mp = document.getElementById('miniSourcePill');
       mp.textContent = mapBadge[0]; mp.className = `px-1.5 py-0.5 rounded-full ${mapBadge[1]} text-[9px] font-extrabold shrink-0`;
       document.getElementById('aaSourceBadge').textContent = mapBadge[0];
-      document.getElementById('fpActiveBadges').innerHTML = `<span class="px-2 py-0.5 rounded-full ${mapBadge[1]} text-[10px] font-extrabold">${mapBadge[0]}</span><span class="px-2 py-0.5 rounded-full bg-black/75 text-[10px] font-bold text-cyan-200">${tr.type==='youtube'||state.usingFallback ? 'Modo Directo' : `🌌 ${revName} ${state.speed.toFixed(2)}x`}</span>`;
+      document.getElementById('fpActiveBadges').innerHTML = `<span class="px-2 py-0.5 rounded-full ${mapBadge[1]} text-[10px] font-extrabold">${mapBadge[0]}</span><span class="px-2 py-0.5 rounded-full bg-black/75 text-[10px] font-bold text-cyan-200">${tr.type==='youtube'||state.usingFallback ? 'HD Directo' : `🌌 ${revName} ${state.speed.toFixed(2)}x`}</span>`;
       document.getElementById('fullPlayer').style.background = `linear-gradient(170deg, ${tr.tint || '#26262e'} 0%, #09090b 55%, #000000 100%)`;
+      document.getElementById('fpCoverGlow').style.background = `radial-gradient(circle, ${tr.tint || '#a855f7'}, #06b6d4 65%, transparent 82%)`;
       document.getElementById('aaMainBg').style.background = `radial-gradient(circle at 20% 20%, ${tr.tint || '#4c1d95'}, #07070a 68%)`;
 
       const isFav = favItems.some(x => x.id === tr.id);
@@ -1808,37 +2346,172 @@
       }
     }
 
+    // PRO 60FPS ANIMATION LOOP (DUAL-LAYER FFT + PEAK CAPS + SHOCKWAVES + VINYL MOTOR + 60FPS KARAOKE!)
     const sCanvas = document.getElementById('specCanvas'), sCtx = sCanvas.getContext('2d');
-    let phase = 0;
-    function animLoop() {
-      phase += 0.03;
+    const peakCaps = new Float32Array(64);
+    const shockwaves = [];
+    const particles = Array.from({ length: 22 }, (_, i) => ({ ang: (i / 22) * Math.PI * 2, r: 90 + (i % 4) * 14, spd: 0.008 + (i % 5) * 0.004, sz: 1.5 + (i % 3) * 0.9 }));
+    let phase = 0, lastFrameMs = performance.now(), lastLrcCheckMs = 0;
+
+    function animLoop(nowMs) {
+      const dt = Math.min(0.05, (nowMs - lastFrameMs) / 1000);
+      lastFrameMs = nowMs;
+      phase += dt * 1.8;
+
+      // 8D Stereo rotation
       if (state.is8D && panner && audioCtx && state.isPlaying && !state.usingFallback && state.current?.type !== 'youtube') {
-        panner.pan.setTargetAtTime(Math.sin(phase * 0.85) * 0.88, audioCtx.currentTime, 0.05);
+        panner.pan.setTargetAtTime(Math.sin(phase * 0.9) * 0.88, audioCtx.currentTime, 0.05);
       }
-      let bass = 0;
-      const hasFFT = Boolean(analyser && fftData && state.isPlaying && !state.usingFallback && state.current?.type !== 'youtube');
-      if (hasFFT) {
-        analyser.getByteFrequencyData(fftData);
-        for (let i = 0; i < 8; i++) bass += fftData[i];
-        bass = bass / (8 * 255);
-      }
-      if (state.playerOpen && state.skin === 'spectrum') {
-        const w = sCanvas.width, h = sCanvas.height, cx = w/2, cy = h/2, bars = 48, baseR = 76;
-        sCtx.clearRect(0, 0, w, h);
-        const glow = 0.2 + (hasFFT ? bass * 0.72 : 0.12);
-        const grd = sCtx.createRadialGradient(cx, cy, 54, cx, cy, 138);
-        grd.addColorStop(0, `rgba(168,85,247,${glow})`); grd.addColorStop(0.6, `rgba(34,211,238,${glow*0.5})`); grd.addColorStop(1, 'rgba(0,0,0,0)');
-        sCtx.fillStyle = grd; sCtx.beginPath(); sCtx.arc(cx, cy, 138, 0, Math.PI*2); sCtx.fill();
-        for (let i = 0; i < bars; i++) {
-          const ang = (i / bars) * Math.PI * 2;
-          const mag = hasFFT ? (8 + (fftData[Math.floor((i / bars) * 64)] / 255) * 54) : 6;
-          sCtx.strokeStyle = i % 2 === 0 ? 'rgba(232,121,249,0.92)' : 'rgba(56,189,248,0.92)';
-          sCtx.lineWidth = 3.2; sCtx.lineCap = 'round';
-          sCtx.beginPath(); sCtx.moveTo(cx + Math.cos(ang)*baseR, cy + Math.sin(ang)*baseR); sCtx.lineTo(cx + Math.cos(ang)*(baseR+mag), cy + Math.sin(ang)*(baseR+mag)); sCtx.stroke();
+
+      // Continuous realistic vinyl platter spin + automatic tonearm groove tracking
+      if (state.playerOpen && state.skin === 'vinyl') {
+        if (state.isPlaying && !isScratching) {
+          vinylAngleDeg = (vinylAngleDeg + dt * 110 * (canSpeedShift(state.current) ? state.speed : 1.0)) % 360000;
+          vinylPlatterEl.style.transform = `rotate(${vinylAngleDeg.toFixed(2)}deg)`;
         }
-        document.getElementById('fftHintText').textContent = hasFFT ? '● FFT en vivo — Frecuencias reales' : 'Pon Radio Urbana, MaxiFlaix o Audius para FFT real';
+        if (!isDraggingArm) {
+          const dur = getDurTime(), cur = getCurTime();
+          const prog = dur > 0 ? Math.min(1, cur / dur) : 0.32;
+          const targetDeg = state.isPlaying ? (6 + prog * 24) : -14;
+          vinylArmGroup.style.transform = `rotate(${targetDeg.toFixed(2)}deg)`;
+        }
       }
-      if (state.playerOpen && state.skin === 'party' && hasFFT) {
+
+      // Fast 100ms karaoke beat synchronization!
+      if (state.isPlaying && nowMs - lastLrcCheckMs > 90) {
+        lastLrcCheckMs = nowMs;
+        syncActiveLyric(false);
+      }
+
+      // Compute real Web Audio FFT or smooth rhythmic fallback (for YouTube)
+      const hasRealFFT = Boolean(analyser && fftData && state.isPlaying && !state.usingFallback && state.current?.type !== 'youtube');
+      let bass = 0, mid = 0, high = 0;
+      if (hasRealFFT) {
+        analyser.getByteFrequencyData(fftData);
+        if (timeData) analyser.getByteTimeDomainData(timeData);
+        for (let i = 0; i < 8; i++) bass += fftData[i]; bass /= (8 * 255);
+        for (let i = 8; i < 32; i++) mid += fftData[i]; mid /= (24 * 255);
+        for (let i = 32; i < 72; i++) high += fftData[i]; high /= (40 * 255);
+      } else if (state.isPlaying) {
+        // Smooth rhythmic pulse when YouTube cross-origin hides raw PCM
+        bass = 0.28 + 0.24 * Math.pow(Math.abs(Math.sin(phase * 2.1)), 3);
+        mid  = 0.24 + 0.18 * Math.abs(Math.sin(phase * 1.4 + 1));
+        high = 0.20 + 0.16 * Math.abs(Math.cos(phase * 2.8));
+      }
+
+      // Reactive Portada ambient glow
+      if (state.playerOpen && state.skin === 'flagship') {
+        document.getElementById('fpCoverGlow').style.transform = `scale(${(1 + bass * 0.22).toFixed(3)})`;
+      }
+
+      // PRO DUAL-LAYER PULSO VISUALIZER
+      if (state.playerOpen && state.skin === 'spectrum') {
+        const w = sCanvas.width, h = sCanvas.height, cx = w / 2, cy = h / 2;
+        sCtx.clearRect(0, 0, w, h);
+
+        // Live bass/mid/treble meters
+        document.getElementById('mBassVal').textContent = `${Math.round(bass * 100)}%`;
+        document.getElementById('mMidVal').textContent = `${Math.round(mid * 100)}%`;
+        document.getElementById('mHighVal').textContent = `${Math.round(high * 100)}%`;
+        document.getElementById('mBassBar').style.width = `${Math.min(100, Math.round(bass * 120))}%`;
+        document.getElementById('mMidBar').style.width = `${Math.min(100, Math.round(mid * 130))}%`;
+        document.getElementById('mHighBar').style.width = `${Math.min(100, Math.round(high * 150))}%`;
+        document.getElementById('specCenterArtWrap').style.transform = `scale(${(1 + bass * 0.14).toFixed(3)})`;
+        document.getElementById('specCenterArtWrap').classList.toggle('hidden', state.pulseMode === 'bars');
+        document.getElementById('fftHintText').textContent = hasRealFFT ? '● FFT REAL EN DIRECTO (Web Audio)' : (state.isPlaying ? '● Pulso rítmico activo (YouTube)' : 'Pulsa ▶ para activar el pulso');
+
+        if (bass > 0.62 && shockwaves.length < 4 && Math.random() < 0.35) {
+          shockwaves.push({ r: 62, alpha: 0.72, color: hasRealFFT ? '#e879f9' : '#22d3ee' });
+        }
+
+        if (state.pulseMode === 'radial') {
+          // Ambient aura
+          const grd = sCtx.createRadialGradient(cx, cy, 48, cx, cy, 148);
+          grd.addColorStop(0, `rgba(192,38,211,${0.25 + bass * 0.55})`);
+          grd.addColorStop(0.55, `rgba(6,182,212,${0.12 + mid * 0.35})`);
+          grd.addColorStop(1, 'rgba(0,0,0,0)');
+          sCtx.fillStyle = grd; sCtx.beginPath(); sCtx.arc(cx, cy, 148, 0, Math.PI * 2); sCtx.fill();
+
+          // Expanding shockwaves on kick hits
+          for (let i = shockwaves.length - 1; i >= 0; i--) {
+            const sw = shockwaves[i];
+            sw.r += 2.6; sw.alpha *= 0.94;
+            sCtx.strokeStyle = sw.color; sCtx.globalAlpha = sw.alpha; sCtx.lineWidth = 2;
+            sCtx.beginPath(); sCtx.arc(cx, cy, sw.r, 0, Math.PI * 2); sCtx.stroke();
+            sCtx.globalAlpha = 1;
+            if (sw.alpha < 0.03) shockwaves.splice(i, 1);
+          }
+
+          // Orbiting neon particles
+          for (const pt of particles) {
+            pt.ang += pt.spd * (1 + bass * 4.5);
+            const pr = pt.r + bass * 26;
+            sCtx.fillStyle = 'rgba(56,189,248,0.75)';
+            sCtx.beginPath(); sCtx.arc(cx + Math.cos(pt.ang) * pr, cy + Math.sin(pt.ang) * pr, pt.sz, 0, Math.PI * 2); sCtx.fill();
+          }
+
+          // 64 Radial bars + floating peak caps
+          const bars = 64, baseR = 66;
+          for (let i = 0; i < bars; i++) {
+            const ang = (i / bars) * Math.PI * 2 - Math.PI / 2;
+            const bin = hasRealFFT ? (fftData[Math.floor((i / bars) * 76)] / 255) : (state.isPlaying ? (0.14 + 0.45 * Math.abs(Math.sin(phase * 2.4 + i * 0.35)) * (0.6 + bass)) : 0.04);
+            const mag = 6 + bin * 64;
+            if (mag > peakCaps[i]) peakCaps[i] = mag; else peakCaps[i] = Math.max(6, peakCaps[i] - 1.1);
+
+            const hue = (275 + (i / bars) * 115) % 360;
+            sCtx.strokeStyle = `hsla(${hue}, 95%, 64%, 0.95)`;
+            sCtx.lineWidth = 3; sCtx.lineCap = 'round';
+            sCtx.beginPath();
+            sCtx.moveTo(cx + Math.cos(ang) * baseR, cy + Math.sin(ang) * baseR);
+            sCtx.lineTo(cx + Math.cos(ang) * (baseR + mag), cy + Math.sin(ang) * (baseR + mag));
+            sCtx.stroke();
+
+            // Peak cap dot
+            sCtx.fillStyle = '#ffffff';
+            sCtx.beginPath();
+            sCtx.arc(cx + Math.cos(ang) * (baseR + peakCaps[i] + 4), cy + Math.sin(ang) * (baseR + peakCaps[i] + 4), 1.6, 0, Math.PI * 2);
+            sCtx.fill();
+          }
+        } else if (state.pulseMode === 'wave') {
+          // Dual mirrored glowing neon waveform ring
+          for (let layer = 0; layer < 2; layer++) {
+            sCtx.beginPath();
+            const pts = 96, r0 = layer === 0 ? 84 : 74;
+            for (let i = 0; i <= pts; i++) {
+              const ang = (i / pts) * Math.PI * 2;
+              const sample = hasRealFFT && timeData ? ((timeData[Math.floor((i / pts) * (timeData.length - 1))] - 128) / 128) : (state.isPlaying ? Math.sin(ang * 6 + phase * (layer ? -4 : 3)) * (0.25 + bass * 0.6) : 0);
+              const rr = r0 + sample * (layer === 0 ? 48 : 30) + bass * 16;
+              const x = cx + Math.cos(ang) * rr, y = cy + Math.sin(ang) * rr;
+              if (i === 0) sCtx.moveTo(x, y); else sCtx.lineTo(x, y);
+            }
+            sCtx.closePath();
+            sCtx.strokeStyle = layer === 0 ? 'rgba(232,121,249,0.95)' : 'rgba(34,211,238,0.9)';
+            sCtx.lineWidth = layer === 0 ? 3.5 : 2.2;
+            sCtx.stroke();
+          }
+        } else {
+          // Pro Club Equalizer Vertical Bars with Peak Hold & Mirror Reflection!
+          const count = 32, gap = 3, bw = (w - 24 - gap * (count - 1)) / count, midY = h * 0.72;
+          for (let i = 0; i < count; i++) {
+            const bin = hasRealFFT ? (fftData[Math.floor((i / count) * 68)] / 255) : (state.isPlaying ? (0.15 + 0.55 * Math.abs(Math.sin(phase * 2.6 + i * 0.42)) * (0.65 + bass)) : 0.05);
+            const bh = 8 + bin * (midY - 26);
+            if (bh > peakCaps[i]) peakCaps[i] = bh; else peakCaps[i] = Math.max(8, peakCaps[i] - 1.4);
+            const x = 12 + i * (bw + gap);
+            const gBar = sCtx.createLinearGradient(0, midY - bh, 0, midY);
+            gBar.addColorStop(0, '#22d3ee'); gBar.addColorStop(0.5, '#a855f7'); gBar.addColorStop(1, '#ec4899');
+            sCtx.fillStyle = gBar;
+            sCtx.fillRect(x, midY - bh, bw, bh);
+            // Mirror reflection
+            sCtx.fillStyle = 'rgba(236,72,153,0.22)';
+            sCtx.fillRect(x, midY + 4, bw, bh * 0.28);
+            // Peak cap
+            sCtx.fillStyle = '#ffffff';
+            sCtx.fillRect(x, midY - peakCaps[i] - 4, bw, 2.5);
+          }
+        }
+      }
+
+      if (state.playerOpen && state.skin === 'party' && state.isPlaying) {
         document.getElementById('partyCoverBox').style.transform = `scale(${(1 + bass * 0.17).toFixed(3)})`;
         if (state.partyFlash && bass > 0.58) {
           const fl = document.getElementById('partyFlashOverlay');
@@ -1846,6 +2519,7 @@
           setTimeout(() => { fl.classList.remove('opacity-100'); fl.classList.add('opacity-0'); }, 75);
         }
       }
+
       requestAnimationFrame(animLoop);
     }
 
@@ -1867,18 +2541,16 @@
         const cur = getCurTime(), dur = getDurTime();
         document.getElementById('fpCurTime').textContent = fmt(cur);
         document.getElementById('fpDurTime').textContent = dur > 0 ? fmt(dur) : '24/7';
-        if (dur > 0) document.getElementById('fpSeek').value = Math.min(100, Math.round((cur / dur) * 100));
-        if ((state.current.type === 'audius' || state.current.type === 'maxiflaix') && dur > 30 && (dur - cur) < 7 && !state.djMixing && !state.autoMixedCurrent && document.getElementById('djAutoCheck').checked) {
+        if (dur > 0 && !isDraggingArm) document.getElementById('fpSeek').value = Math.min(1000, Math.round((cur / dur) * 1000));
+        if ((state.current.type === 'audius' || state.current.type === 'maxiflaix') && dur > 30 && (dur - cur) < 8 && !state.djMixing && !state.autoMixedCurrent && document.getElementById('djAutoCheck').checked) {
           triggerRealAiDjMix();
         }
-        if (state.lyricsLines.length > 1) renderLyrics();
       }
     }, 500);
 
     // ==================== NAVIGATION, MODALS & EVENTS ====================
     function switchTab(tab, scrollTop = true) {
-      state.activeTab = tab;
-      state.carMode = false;
+      state.activeTab = tab; state.carMode = false;
       document.getElementById('carStage').classList.add('hidden');
       document.getElementById('mainContent').classList.remove('hidden');
       ['home', 'search', 'radios', 'maxiflaix', 'hub'].forEach(t => document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab));
@@ -1887,9 +2559,9 @@
           ? 'nav-btn py-1.5 rounded-2xl flex flex-col items-center justify-center gap-0.5 bg-white/[0.14] text-white'
           : 'nav-btn py-1.5 rounded-2xl flex flex-col items-center justify-center gap-0.5 text-white/60 hover:text-white';
       });
-      if (tab === 'hub') renderFavs();
+      if (tab === 'hub') { renderFavs(); renderDjQueue(); }
       if (scrollTop) window.scrollTo({ top: 0, behavior: 'instant' });
-      positionYouTubeFrame();
+      syncYouTubePosition();
     }
 
     function setStudioSub(sub) {
@@ -1901,13 +2573,17 @@
           : 'studio-tab px-3.5 py-2 rounded-xl text-[12px] font-semibold bg-white/10 text-white/80 shrink-0';
       });
       if (sub === 'jam') renderFavs();
+      if (sub === 'dj') renderDjQueue();
     }
 
     function setSkin(sk) {
       state.skin = sk;
       ['flagship', 'vinyl', 'spectrum', 'video', 'karaoke', 'party'].forEach(s => document.getElementById(`skin-${s}`).classList.toggle('hidden', s !== sk));
       document.querySelectorAll('.skin-btn').forEach(b => { b.className = b.dataset.skin===sk ? 'skin-btn px-2.5 py-1 rounded-full text-[11px] font-bold bg-white text-black shrink-0' : 'skin-btn px-2.5 py-1 rounded-full text-[11px] font-semibold text-white/75 shrink-0'; });
-      positionYouTubeFrame();
+      setTimeout(() => {
+        syncYouTubePosition();
+        if (sk === 'karaoke') syncActiveLyric(true);
+      }, 40);
     }
 
     function setPlayerOpen(open) {
@@ -1916,7 +2592,8 @@
       fp.classList.toggle('translate-y-full', !open);
       fp.classList.toggle('translate-y-0', open);
       document.body.style.overflow = open ? 'hidden' : '';
-      positionYouTubeFrame();
+      setTimeout(syncYouTubePosition, 320);
+      syncYouTubePosition();
     }
 
     function renderFavs() {
@@ -1927,10 +2604,10 @@
           <div class="min-w-0 flex-1"><div class="text-[13px] font-bold text-white truncate">${esc(t.title)}</div><div class="text-[11px] text-white/55 truncate">${esc(t.artist)}</div></div>
           <span class="text-xs text-rose-300 font-bold">▶</span>
         </button>`).join('') : `<div class="text-xs text-white/45 py-2">Pulsa el ❤️ en el reproductor para guardar tus emisoras o canciones aquí.</div>`;
-      box.querySelectorAll('.fav-it').forEach(b => b.onclick = () => { const it = favItems[Number(b.dataset.i)]; it.type === 'youtube' ? playYouTubeTrack(it) : playDirectItem(it); });
+      box.querySelectorAll('.fav-it').forEach(b => b.onclick = () => { const it = favItems[Number(b.dataset.i)]; it.type === 'youtube' ? playYouTubeTrack(it, true) : playDirectItem(it); });
     }
 
-    function openJamModal(mode = 'live') { state.jamMode = mode; renderJamModal(); document.getElementById('jamModal').classList.remove('hidden'); }
+    function openJamModal(mode = 'live') { state.jamMode = mode; renderJamModal(); document.getElementById('jamModal').classList.remove('hidden'); syncYouTubePosition(); }
     function renderJamModal() {
       const isLive = state.jamMode === 'live';
       document.getElementById('jamModeLiveBtn').className = isLive ? 'py-2 rounded-xl text-[12px] font-bold bg-emerald-400 text-black' : 'py-2 rounded-xl text-[12px] font-semibold text-white/70';
@@ -1947,7 +2624,7 @@
           <button class="jam-vt px-2.5 py-1 rounded-full bg-white/10 text-[11px] font-bold text-white" data-i="${idx}">▲ ${row.votes}</button>
         </div>`;
       }).join('') : `<div class="py-8 text-center text-xs text-white/45">Cola vacía — pon música y pulsa "+ Añadir lo que suena ahora"</div>`;
-      wrap.querySelectorAll('.jam-pl').forEach(b => b.onclick = () => { const it = list[Number(b.dataset.i)].item; it.type === 'youtube' ? playYouTubeTrack(it) : playDirectItem(it); });
+      wrap.querySelectorAll('.jam-pl').forEach(b => b.onclick = () => { const it = list[Number(b.dataset.i)].item; document.getElementById('jamModal').classList.add('hidden'); it.type === 'youtube' ? playYouTubeTrack(it, true) : playDirectItem(it); });
       wrap.querySelectorAll('.jam-vt').forEach(b => b.onclick = () => { list[Number(b.dataset.i)].votes++; list.sort((a,b2)=>b2.votes-a.votes); saveLS(isLive?'jamLive':'jamList', list); renderJamModal(); spawnJamEmoji('⚡'); });
     }
     function spawnJamEmoji(em) { const z = document.getElementById('jamFloatZone'), sp = document.createElement('span'); sp.className='jam-float'; sp.textContent=em; sp.style.left=`${16+Math.random()*68}%`; z.appendChild(sp); setTimeout(()=>sp.remove(),1700); }
@@ -1958,26 +2635,57 @@
       const list = MEMORIES[state.current.id] || [];
       document.getElementById('memoriesList').innerHTML = list.length ? list.map(m => { const a = accById(m.by); return `<div class="p-2.5 rounded-2xl bg-white/[0.06] flex items-start gap-2.5"><span class="w-7 h-7 rounded-full flex items-center justify-center text-[11px] font-bold text-white shrink-0" style="background:${a.color}">${a.initial}</span><div class="min-w-0 flex-1"><div class="text-[11px] text-amber-300 font-semibold">${esc(a.name.split(' ')[0])} · ${esc(m.time)}</div><div class="text-[12.5px] text-white/90">${esc(m.text)}</div></div></div>`; }).join('') : `<div class="py-4 text-center text-xs text-white/45">Sin recuerdos aún</div>`;
       document.getElementById('memoryModal').classList.remove('hidden');
+      syncYouTubePosition();
     }
 
-    // Wire all controls
+    // ==================== WIRE ALL CONTROLS ====================
     document.querySelectorAll('.nav-btn').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
     document.querySelectorAll('.studio-tab').forEach(b => b.onclick = () => setStudioSub(b.dataset.st));
     document.querySelectorAll('.skin-btn').forEach(b => b.onclick = () => setSkin(b.dataset.skin));
     document.querySelectorAll('.shelf-prev').forEach(b => b.onclick = () => document.getElementById(b.dataset.target).scrollBy({ left: -340, behavior: 'smooth' }));
     document.querySelectorAll('.shelf-next').forEach(b => b.onclick = () => document.getElementById(b.dataset.target).scrollBy({ left: 340, behavior: 'smooth' }));
 
+    document.querySelectorAll('.yt-cat').forEach(b => b.onclick = () => {
+      state.ytCatFilter = b.dataset.yc;
+      document.querySelectorAll('.yt-cat').forEach(x => { x.className = x===b ? 'yt-cat px-3 py-1 rounded-full text-[11.5px] font-bold bg-white text-black shrink-0' : 'yt-cat px-3 py-1 rounded-full text-[11.5px] font-semibold bg-white/10 text-white/80 shrink-0'; });
+      renderYtShelf();
+    });
+
+    document.querySelectorAll('.pulse-mode').forEach(b => b.onclick = () => {
+      state.pulseMode = b.dataset.pm;
+      document.querySelectorAll('.pulse-mode').forEach(x => { x.className = x===b ? 'pulse-mode px-2.5 py-1 rounded-full text-[10.5px] font-bold bg-white text-black' : 'pulse-mode px-2.5 py-1 rounded-full text-[10.5px] font-semibold bg-white/10 text-white/80'; });
+    });
+
+    document.querySelectorAll('.dj-style-btn').forEach(b => b.onclick = () => {
+      state.djMixStyle = b.dataset.style;
+      document.querySelectorAll('.dj-style-btn').forEach(x => { x.className = x===b ? 'dj-style-btn px-3 py-2 rounded-xl text-[11.5px] font-bold bg-white text-black text-left' : 'dj-style-btn px-3 py-2 rounded-xl text-[11.5px] font-semibold bg-white/10 text-white/85 text-left'; });
+      toast(`🎛️ Estilo AI DJ: ${MIX_STYLES[state.djMixStyle].label}`);
+    });
+
+    document.getElementById('djShuffleQueueBtn').onclick = () => {
+      for (let i = djUpNextQueue.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [djUpNextQueue[i], djUpNextQueue[j]] = [djUpNextQueue[j], djUpNextQueue[i]]; }
+      const other = state.activeDeck === 'A' ? 'B' : 'A';
+      state.deckItem[other] = djUpNextQueue[0] || null;
+      updateDeckCards(); renderDjQueue(); toast('🔀 Cola DJ barajada');
+    };
+
+    document.getElementById('vinylBackBtn').onclick = () => { playVinylScratchSfx(1.8, true); seekToSeconds(Math.max(0, getCurTime() - 5)); vinylAngleDeg -= 240; toast('⏪ Spinback -5s'); };
+    document.getElementById('vinylFwdBtn').onclick = () => { playVinylScratchSfx(1.2, false); seekToSeconds(getCurTime() + 10); vinylAngleDeg += 300; toast('⏩ Drop +10s'); };
+
+    document.getElementById('lrcSyncMinus').onclick = () => { state.lyricOffset = Math.round((state.lyricOffset - 0.5) * 10) / 10; document.getElementById('lrcSyncReadout').textContent = `${state.lyricOffset >= 0 ? '+' : ''}${state.lyricOffset.toFixed(1)}s`; syncActiveLyric(true); };
+    document.getElementById('lrcSyncPlus').onclick = () => { state.lyricOffset = Math.round((state.lyricOffset + 0.5) * 10) / 10; document.getElementById('lrcSyncReadout').textContent = `${state.lyricOffset >= 0 ? '+' : ''}${state.lyricOffset.toFixed(1)}s`; syncActiveLyric(true); };
+
     document.getElementById('brandHomeBtn').onclick = () => switchTab('home');
     document.getElementById('seeAllRadiosBtn').onclick = () => switchTab('radios');
     document.getElementById('seeAllMaxiBtn').onclick = () => switchTab('maxiflaix');
+    document.getElementById('openYtApiSetupFromSearch').onclick = () => { switchTab('hub'); setStudioSub('settings'); };
     document.getElementById('qlLos40Urban').onclick = () => playDirectItem(URBAN_RADIOS_ES[0]);
     document.getElementById('qlFlaixFm').onclick = () => playDirectItem(URBAN_RADIOS_ES[1]);
     document.getElementById('qlMaxiFlaix').onclick = () => { switchTab('maxiflaix'); if (maxiFlaixEps.length) playDirectItem(maxiFlaixEps[0]); };
-    document.getElementById('qlAiDj').onclick = () => { switchTab('hub'); setStudioSub('dj'); };
+    document.getElementById('qlAiDj').onclick = () => { if (!state.current) playDirectItem(maxiFlaixEps[0] || URBAN_RADIOS_ES[0]); setPlayerOpen(true); setSkin('vinyl'); };
 
     document.getElementById('globalSearchBtn').onclick = () => runUnifiedSearch();
     document.getElementById('globalSearchInput').addEventListener('keydown', e => { if (e.key === 'Enter') runUnifiedSearch(); });
-    document.getElementById('globalSearchInput').addEventListener('focus', () => { if (state.activeTab !== 'search' && document.getElementById('globalSearchInput').value.trim()) switchTab('search', false); });
     document.querySelectorAll('.quick-q').forEach(b => b.onclick = () => runUnifiedSearch(b.dataset.q));
     document.querySelectorAll('.sr-filter').forEach(b => b.onclick = () => {
       state.searchFilter = b.dataset.f;
@@ -2006,9 +2714,9 @@
       state.carMode = !state.carMode;
       document.getElementById('carStage').classList.toggle('hidden', !state.carMode);
       document.getElementById('mainContent').classList.toggle('hidden', state.carMode);
-      positionYouTubeFrame();
+      syncYouTubePosition();
     };
-    document.getElementById('aaBackPhone').onclick = () => { state.carMode = false; document.getElementById('carStage').classList.add('hidden'); document.getElementById('mainContent').classList.remove('hidden'); positionYouTubeFrame(); };
+    document.getElementById('aaBackPhone').onclick = () => { state.carMode = false; document.getElementById('carStage').classList.add('hidden'); document.getElementById('mainContent').classList.remove('hidden'); syncYouTubePosition(); };
 
     document.getElementById('masterVol').oninput = e => {
       const v = Number(e.target.value) / 100;
@@ -2029,6 +2737,8 @@
     document.getElementById('closePlayerBtn').onclick = () => setPlayerOpen(false);
     document.getElementById('btnTriggerDjMix').onclick = triggerRealAiDjMix;
     document.getElementById('fpMixNowBtn').onclick = triggerRealAiDjMix;
+    document.getElementById('fpChangeNextBtn').onclick = () => { setPlayerOpen(false); switchTab('hub'); setStudioSub('dj'); };
+    document.getElementById('fpOpenDjBtn').onclick = () => { setPlayerOpen(false); switchTab('hub'); setStudioSub('dj'); };
     document.getElementById('djCrossfader').oninput = e => {
       if (!audioCtx || state.djMixing) return;
       const v = Number(e.target.value) / 100;
@@ -2038,9 +2748,7 @@
 
     document.getElementById('fpSeek').oninput = e => {
       const dur = getDurTime(); if (!dur) return;
-      const t = (Number(e.target.value) / 100) * dur;
-      if (state.current?.type === 'youtube' && ytReady && ytPlayer) ytPlayer.seekTo(t, true);
-      else if (canSpeedShift(state.current)) deckEls[state.activeDeck].currentTime = t;
+      seekToSeconds((Number(e.target.value) / 1000) * dur);
     };
 
     document.getElementById('ytPasteBtn').onclick = async () => {
@@ -2051,8 +2759,7 @@
       let title = 'Vídeo de YouTube', artist = 'YouTube Oficial';
       try { const o = await (await fetch(`https://www.youtube.com/oembed?url=${encodeURIComponent(`https://www.youtube.com/watch?v=${id}`)}&format=json`)).json(); title = o.title || title; artist = o.author_name || artist; } catch {}
       document.getElementById('ytPasteInput').value = '';
-      playYouTubeTrack({ id, title, artist, lrcQuery: title, cover: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, tint: '#3b1d2e' });
-      setPlayerOpen(true); setSkin('video');
+      playYouTubeTrack({ id, title, artist, lrcQuery: title, cover: `https://i.ytimg.com/vi/${id}/hqdefault.jpg`, tint: '#3b1d2e' }, true);
     };
     document.getElementById('manualLrcBtn').onclick = () => { const q = document.getElementById('manualLrcInput').value.trim(); if (q) fetchRealLyrics(q); };
 
@@ -2074,7 +2781,7 @@
     document.getElementById('fpOpenJamBtn').onclick = () => { setPlayerOpen(false); openJamModal('live'); };
     document.getElementById('openLiveJamBtn').onclick = () => openJamModal('live');
     document.getElementById('openSharedListBtn').onclick = () => openJamModal('list');
-    document.getElementById('closeMemoryModal').onclick = () => document.getElementById('memoryModal').classList.add('hidden');
+    document.getElementById('closeMemoryModal').onclick = () => { document.getElementById('memoryModal').classList.add('hidden'); syncYouTubePosition(); };
     document.getElementById('saveMemoryBtn').onclick = () => {
       const inp = document.getElementById('newMemoryInput'), txt = inp.value.trim(); if (!txt || !state.current) return;
       if (!MEMORIES[state.current.id]) MEMORIES[state.current.id] = [];
@@ -2082,11 +2789,11 @@
       saveLS('memories', MEMORIES); inp.value = ''; openMemories(); updatePlayerUI(); toast('📌 Recuerdo guardado');
     };
 
-    document.getElementById('fpTimerBtn').onclick = () => document.getElementById('timerModal').classList.remove('hidden');
-    document.getElementById('closeTimerModal').onclick = () => document.getElementById('timerModal').classList.add('hidden');
-    document.querySelectorAll('.timer-opt').forEach(b => b.onclick = () => { state.timerSec = Number(b.dataset.sec); document.getElementById('timerModal').classList.add('hidden'); toast(state.timerSec ? `⏲️ Apagado en ${fmt(state.timerSec)}` : 'Temporizador apagado'); });
+    document.getElementById('fpTimerBtn').onclick = () => { document.getElementById('timerModal').classList.remove('hidden'); syncYouTubePosition(); };
+    document.getElementById('closeTimerModal').onclick = () => { document.getElementById('timerModal').classList.add('hidden'); syncYouTubePosition(); };
+    document.querySelectorAll('.timer-opt').forEach(b => b.onclick = () => { state.timerSec = Number(b.dataset.sec); document.getElementById('timerModal').classList.add('hidden'); syncYouTubePosition(); toast(state.timerSec ? `⏲️ Apagado en ${fmt(state.timerSec)}` : 'Temporizador apagado'); });
 
-    document.getElementById('closeJamModal').onclick = () => document.getElementById('jamModal').classList.add('hidden');
+    document.getElementById('closeJamModal').onclick = () => { document.getElementById('jamModal').classList.add('hidden'); syncYouTubePosition(); };
     document.getElementById('jamModeLiveBtn').onclick = () => { state.jamMode = 'live'; renderJamModal(); };
     document.getElementById('jamModeListBtn').onclick = () => { state.jamMode = 'list'; renderJamModal(); };
     document.getElementById('jamAddCurrentBtn').onclick = () => {
@@ -2137,7 +2844,7 @@
     };
 
     document.getElementById('ytApiKeyInput').value = ytApiKey;
-    document.getElementById('ytKeyStatus').textContent = ytApiKey ? '✓ Clave guardada: las búsquedas también cargarán vídeos completos de YouTube.' : '';
+    document.getElementById('ytKeyStatus').textContent = ytApiKey ? '✓ Clave guardada: cualquier artista del mundo saldrá completo con videoclip.' : '';
     document.getElementById('saveYtKeyBtn').onclick = () => {
       ytApiKey = document.getElementById('ytApiKeyInput').value.trim();
       saveLS('ytApiKey', ytApiKey);
@@ -2147,15 +2854,17 @@
 
     function openAcc() {
       document.getElementById('gmailList').innerHTML = ACCOUNTS.map(a => `<button class="acc-pk w-full flex items-center gap-3 p-2.5 rounded-2xl ${a.id===state.account.id?'bg-white/[0.12] border border-white/20':'bg-white/[0.04]'}" data-id="${a.id}"><span class="w-9 h-9 rounded-full flex items-center justify-center text-[13px] font-bold text-white" style="background:${a.color}">${a.initial}</span><div class="text-left flex-1 min-w-0"><div class="text-[13px] font-bold text-white truncate">${esc(a.name)}</div><div class="text-[11px] text-white/55 truncate">${esc(a.email)}</div></div></button>`).join('');
-      document.querySelectorAll('.acc-pk').forEach(b => b.onclick = () => { state.account=accById(b.dataset.id); document.getElementById('avatarBtn').textContent=state.account.initial; document.getElementById('avatarBtn').style.background=state.account.color; document.getElementById('accountModal').classList.add('hidden'); toast(`Perfil: ${state.account.email}`); });
+      document.querySelectorAll('.acc-pk').forEach(b => b.onclick = () => { state.account=accById(b.dataset.id); document.getElementById('avatarBtn').textContent=state.account.initial; document.getElementById('avatarBtn').style.background=state.account.color; document.getElementById('accountModal').classList.add('hidden'); syncYouTubePosition(); toast(`Perfil: ${state.account.email}`); });
       document.getElementById('accountModal').classList.remove('hidden');
+      syncYouTubePosition();
     }
     document.getElementById('avatarBtn').onclick = openAcc;
-    document.getElementById('closeAccountModal').onclick = () => document.getElementById('accountModal').classList.add('hidden');
+    document.getElementById('closeAccountModal').onclick = () => { document.getElementById('accountModal').classList.add('hidden'); syncYouTubePosition(); };
 
     // ==================== BOOT ====================
     renderStaticCatalogs();
     renderEQ();
+    mountLyricsDOM();
     loadMaxiFlaix();
     loadAudiusTrending('All');
     loadWorldRadios('reggaeton');

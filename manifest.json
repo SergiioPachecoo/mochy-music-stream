@@ -1,15 +1,15 @@
 {
-  "name": "Mochy Stream — Música 0 Anuncios + AI DJ",
-  "short_name": "Mochy Stream",
-  "description": "Streaming de música en directo sin anuncios (Audius 320k, Radio Paradise 320k, SomaFM 256k, Radio-Browser 60k+) + YouTube Oficial + Karaoke LRCLIB + AI DJ Dual-Deck.",
+  "name": "SONA",
+  "short_name": "SONA",
+  "description": "Streaming musical limpio, álbumes oficiales, tocadiscos DJ analógico, radios en directo y sesiones MaxiFlaix.",
   "start_url": "./",
   "display": "standalone",
-  "orientation": "portrait",
-  "background_color": "#000000",
-  "theme_color": "#000000",
+  "background_color": "#08080b",
+  "theme_color": "#08080b",
+  "orientation": "portrait-primary",
   "icons": [
     {
-      "src": "icon.svg",
+      "src": "./icon.svg",
       "sizes": "any",
       "type": "image/svg+xml",
       "purpose": "any maskable"

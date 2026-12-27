@@ -469,6 +469,85 @@
     html.is-mobile-preview::-webkit-scrollbar, html.is-mobile-preview body::-webkit-scrollbar {
       display: none;
     }
+
+    /* ==================== PORTADA VIVA 2.5D (GHOST-FREE 3D PERSPECTIVE & VOLUMETRIC LIGHT) ==================== */
+    .living-stage {
+      position: relative;
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #0d0e14;
+      perspective: 920px;
+      transform: translateZ(0);
+    }
+    .living-stage .lv-art {
+      position: absolute;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      will-change: transform, filter;
+      transform-origin: 50% 45%;
+    }
+    .living-stage .lv-art img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      display: block;
+      pointer-events: none;
+      user-select: none;
+    }
+    /* Volumetric studio key-light sculpting highlights & shadows gently across portraits & artwork */
+    .living-stage .lv-light {
+      position: absolute;
+      inset: -42%;
+      pointer-events: none;
+      mix-blend-mode: soft-light;
+      opacity: 0.78;
+      will-change: transform, opacity;
+      background: radial-gradient(ellipse 46% 62% at 50% 44%, rgba(255, 246, 232, 0.64) 0%, rgba(223, 217, 250, 0.24) 44%, transparent 74%);
+      transition: opacity 0.45s ease, background 0.8s ease;
+    }
+    /* Counter-parallax Fresnel specular glass sheen (creates true 3D depth with zero image ghosting!) */
+    .living-stage .lv-glint {
+      position: absolute;
+      inset: -26%;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      opacity: 0.16;
+      will-change: transform, opacity;
+      background: linear-gradient(118deg, transparent 34%, rgba(255, 252, 246, 0.36) 49%, rgba(223, 217, 250, 0.22) 53%, transparent 66%);
+      transition: opacity 0.45s ease;
+    }
+    /* Soft atmospheric vignette that breathes subtly around the edges */
+    .living-stage .lv-vignette {
+      position: absolute;
+      inset: 0;
+      pointer-events: none;
+      background: radial-gradient(ellipse 76% 76% at 50% 46%, transparent 56%, rgba(6, 7, 12, 0.34) 100%);
+      transition: opacity 0.45s ease;
+    }
+    /* Out-of-focus foreground depth bokeh motes drifting in counter-parallax */
+    .living-stage .lv-mote {
+      position: absolute;
+      border-radius: 9999px;
+      pointer-events: none;
+      mix-blend-mode: screen;
+      filter: blur(16px);
+      will-change: transform, opacity;
+      transition: opacity 0.45s ease;
+    }
+    /* Clean static mode when user disables Portada Viva */
+    .living-stage.is-static .lv-art {
+      transform: none !important;
+      filter: none !important;
+      transition: transform 0.45s ease, filter 0.45s ease;
+    }
+    .living-stage.is-static .lv-light,
+    .living-stage.is-static .lv-glint,
+    .living-stage.is-static .lv-vignette,
+    .living-stage.is-static .lv-mote {
+      opacity: 0 !important;
+    }
   </style>
 </head>
 <body class="bg-[#17171f] text-white/95 selection:bg-[#dfd9fa]/30">
@@ -1314,12 +1393,16 @@
           <button class="car-tab px-3 sm:px-4 py-1.5 rounded-full text-[11.5px] sm:text-[12px] font-medium text-white/70 hover:text-white transition" data-ct="search">Buscar</button>
         </div>
 
-        <!-- Right: SONA DJ Ring + EQ Coche + Exit -->
+        <!-- Right: SONA DJ Ring + Viva 2.5D + Cabina + Exit -->
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
           <button id="aaDjBtn" title="SONA DJ" class="sona-dj-ring w-8 h-8 rounded-full flex items-center justify-center shrink-0">
             <span class="w-4 h-4 rounded-full bg-[#10182b]/75 flex items-center justify-center">
               <span class="w-1.5 h-1.5 rounded-full bg-white"></span>
             </span>
+          </button>
+          <button id="aaLivingBtn" title="Portada Viva 2.5D (Activar / Desactivar)" class="living-toggle-btn px-2.5 sm:px-3 py-1.5 rounded-full bg-ice-soft border text-[11px] sm:text-[11.5px] font-semibold flex items-center gap-1 transition">
+            <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.1 6.4L20.5 10.5l-6.4 2.1L12 19l-2.1-6.4L3.5 10.5l6.4-2.1L12 2z"/></svg>
+            <span class="hidden sm:inline">Viva</span>
           </button>
           <button id="aaAudioProfileBtn" title="Perfil acústico Cabina Coche" class="hidden sm:inline-flex px-3 py-1.5 rounded-full glass-pill text-[11.5px] font-semibold text-ice transition">Cabina</button>
           <button id="aaBackPhone" class="px-3 sm:px-3.5 py-1.5 rounded-full glass-pill hover:bg-white/[0.18] text-[11.5px] sm:text-[12px] font-semibold text-white/90 transition">Salir</button>
@@ -1670,12 +1753,18 @@
         <!-- LEFT / TOP: VISUAL STAGE (PORTADA/LETRA/VÍDEO · VINILO · ANALÓGICO) -->
         <div class="flex-1 min-h-0 lg:h-full flex flex-col items-center justify-center w-full overflow-hidden">
 
-          <!-- 1. UNIFIED PORTADA (CANCIÓN <-> VÍDEO TOGGLE) + DOUBLE-TAP 3D FLIP TO SYNCED LYRICS -->
+          <!-- 1. UNIFIED PORTADA (CANCIÓN <-> VÍDEO TOGGLE) + PORTADA VIVA 2.5D TOGGLE + DOUBLE-TAP 3D FLIP TO SYNCED LYRICS -->
           <div id="skin-flagship" class="w-full h-full flex flex-col items-center justify-center gap-1.5 sm:gap-2.5 min-h-0">
-            <!-- Unified Song / Video Toggle Pill -->
-            <div class="inline-flex items-center gap-1 p-0.5 sm:p-1 rounded-full glass-pill shrink-0">
-              <button id="fpMediaAudioBtn" class="px-3.5 sm:px-4 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-[11.5px] btn-ice transition">Canción</button>
-              <button id="fpMediaVideoBtn" class="px-3.5 sm:px-4 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-[11.5px] font-medium text-white/70 hover:text-white transition">Vídeo</button>
+            <!-- Unified Song / Video Toggle + Discreet Portada Viva 2.5D Pill -->
+            <div class="flex items-center justify-center gap-2 shrink-0">
+              <div class="inline-flex items-center gap-1 p-0.5 sm:p-1 rounded-full glass-pill">
+                <button id="fpMediaAudioBtn" class="px-3.5 sm:px-4 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-[11.5px] btn-ice transition">Canción</button>
+                <button id="fpMediaVideoBtn" class="px-3.5 sm:px-4 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-[11.5px] font-medium text-white/70 hover:text-white transition">Vídeo</button>
+              </div>
+              <button id="fpLivingBtn" title="Portada Viva 2.5D (Activar / Desactivar)" class="living-toggle-btn px-2.5 py-1 sm:py-1.5 rounded-full bg-ice-soft border text-[10.5px] sm:text-[11px] font-semibold flex items-center gap-1 transition">
+                <svg class="w-3 h-3 shrink-0" viewBox="0 0 24 24" fill="currentColor"><path d="M12 2l2.1 6.4L20.5 10.5l-6.4 2.1L12 19l-2.1-6.4L3.5 10.5l6.4-2.1L12 2z"/></svg>
+                <span>Viva</span>
+              </button>
             </div>
 
             <!-- AUDIO STAGE: LIVING COVER WITH DOUBLE-TAP 3D FLIP TO LYRICS + TRACK-CHANGE 3D MORPH -->
@@ -2404,6 +2493,18 @@
     const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
     const fmt = s => { const n = Math.max(0, Math.floor(s || 0)); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; };
     const coverHTML = url => `<img src="${esc(url || FALLBACK_ART)}" class="w-full h-full object-cover" loading="lazy" onerror="this.src='${FALLBACK_ART}'" />`;
+    const livingCoverHTML = url => {
+      const safe = esc(url || FALLBACK_ART);
+      const staticCls = (typeof state !== 'undefined' && state.livingCover === false) ? ' is-static' : '';
+      return `<div class="living-stage${staticCls}">
+        <div class="lv-art"><img src="${safe}" alt="" onerror="this.src='${FALLBACK_ART}'" /></div>
+        <div class="lv-light"></div>
+        <div class="lv-glint"></div>
+        <div class="lv-vignette"></div>
+        <div class="lv-mote lv-m1" style="width:42%;height:42%;top:6%;left:8%;background:radial-gradient(circle,rgba(255,244,226,0.22),transparent 70%);opacity:0.18;"></div>
+        <div class="lv-mote lv-m2" style="width:36%;height:36%;bottom:8%;right:6%;background:radial-gradient(circle,rgba(223,217,250,0.24),transparent 70%);opacity:0.15;"></div>
+      </div>`;
+    };
     const loadLS = (k, d) => { try { const v = localStorage.getItem('sona_' + k); return v ? JSON.parse(v) : d; } catch { return d; } };
     const saveLS = (k, v) => { try { localStorage.setItem('sona_' + k, JSON.stringify(v)); } catch {} };
     const accById = id => ACCOUNTS.find(a => a.id === id) || ACCOUNTS[0];
@@ -2539,6 +2640,7 @@
       activeDeck: 'A', usingFallback: false, deckItem: { A: null, B: null }, djMixStyle: 'bassswap',
       current: null, isPlaying: false, djMixing: false, autoMixedCurrent: false,
       playerOpen: false, skin: 'flagship', mediaMode: 'audio', coverFlipped: false,
+      livingCover: loadLS('livingCover', true),
       pulseMode: 'vu', floatingLyrics: false,
       shuffle: false, repeatMode: 'autoplay', // 'autoplay' | 'all' | 'one' | 'off'
       reverbPreset: 'off', reverbWet: 0, reverbSize: 40, speed: 1.0, is8D: false,
@@ -4346,6 +4448,11 @@
         drawDriveStage(bass, mid, high);
       }
 
+      // Portada Viva 2.5D Optical Depth & Volumetric Lighting Engine (Full Player + SONA Drive)
+      if (typeof updateLivingCovers === 'function') {
+        updateLivingCovers(dt, bass, mid, high);
+      }
+
       // Analog Hardware Studio Meters Canvas (376x294 Retina)
       if (state.playerOpen && state.skin === 'spectrum') {
         const dpr = Math.min(window.devicePixelRatio || 1, 2);
@@ -4499,6 +4606,8 @@
       const nx = (px / 50) - 1, ny = (py / 50) - 1;
       coverSheen.style.setProperty('--sx', `${px.toFixed(1)}%`);
       coverSheen.style.setProperty('--sy', `${py.toFixed(1)}%`);
+      livingInput.tx = Math.max(-1, Math.min(1, nx));
+      livingInput.ty = Math.max(-1, Math.min(1, ny));
       if (covDragging) {
         const dx = e.clientX - covStartX;
         if (Math.abs(dx) > 12) {
@@ -4506,7 +4615,7 @@
           return;
         }
       }
-      coverTilt.style.transform = `perspective(800px) rotateY(${(nx * 7).toFixed(1)}deg) rotateX(${(-ny * 7).toFixed(1)}deg) scale(1.015)`;
+      coverTilt.style.transform = `perspective(800px) rotateY(${(nx * 6).toFixed(1)}deg) rotateX(${(-ny * 6).toFixed(1)}deg) scale(1.012)`;
     });
     flipFront.addEventListener('pointerup', e => {
       if (!covDragging) return;
@@ -4532,8 +4641,171 @@
     });
     flipFront.addEventListener('pointerleave', () => {
       covDragging = false;
+      livingInput.tx = 0;
+      livingInput.ty = 0;
       coverTilt.style.transform = 'perspective(800px) rotateY(0deg) rotateX(0deg) scale(1)';
     });
+
+    // ==================== PORTADA VIVA 2.5D ENGINE (ADAPTIVE DEPTH, VOLUMETRIC LIGHT & GYRO) ====================
+    const livingInput = { tx: 0, ty: 0, cx: 0, cy: 0, baseBeta: null, baseGamma: null, gyroAttached: false };
+    let livingPhase = 0;
+    let lastLivingLightMode = '';
+
+    const LIVING_LIGHT_STYLES = {
+      intimate: 'radial-gradient(ellipse 46% 62% at 50% 44%, rgba(255, 243, 224, 0.58) 0%, rgba(223, 217, 250, 0.20) 44%, transparent 74%)',
+      kinetic:  'radial-gradient(ellipse 48% 60% at 50% 44%, rgba(223, 217, 250, 0.58) 0%, rgba(56, 189, 248, 0.24) 48%, transparent 74%)',
+      ethereal: 'radial-gradient(ellipse 48% 64% at 50% 45%, rgba(165, 224, 255, 0.54) 0%, rgba(223, 217, 250, 0.26) 46%, transparent 74%)'
+    };
+
+    function getLivingProfile() {
+      const tr = state.current;
+      if (state.is8D || state.reverbPreset === 'stadium' || (tr?.id && tr.id.startsWith('fip_'))) {
+        return { mode: 'ethereal', speed: 0.95, breathAmt: 0.025, driftAmt: 1.15, bassReact: 0.024 };
+      }
+      const isKinetic = Boolean(
+        tr?.type === 'maxiflaix' ||
+        (tr?.id && ['es_flaix', 'es_los40_urban', 'es_los40_dance', 'es_loca', 'es_megastar', 'es_hit'].includes(tr.id)) ||
+        state.reverbPreset === 'nightcore' ||
+        (state.eqEnabled && state.eqValues[0] >= 4)
+      );
+      if (isKinetic) {
+        return { mode: 'kinetic', speed: 1.25, breathAmt: 0.022, driftAmt: 1.0, bassReact: 0.038 };
+      }
+      return { mode: 'intimate', speed: 0.78, breathAmt: 0.028, driftAmt: 0.92, bassReact: 0.016 };
+    }
+
+    function attachGyroParallax() {
+      if (livingInput.gyroAttached || !('DeviceOrientationEvent' in window)) return;
+      const onOrient = e => {
+        if (!state.livingCover || e.beta === null || e.gamma === null) return;
+        if (livingInput.baseBeta === null) { livingInput.baseBeta = e.beta; livingInput.baseGamma = e.gamma; }
+        const db = Math.max(-22, Math.min(22, e.beta - livingInput.baseBeta));
+        const dg = Math.max(-22, Math.min(22, e.gamma - livingInput.baseGamma));
+        livingInput.tx = dg / 20;
+        livingInput.ty = db / 20;
+      };
+      if (typeof DeviceOrientationEvent.requestPermission === 'function') {
+        DeviceOrientationEvent.requestPermission().then(res => {
+          if (res === 'granted') { window.addEventListener('deviceorientation', onOrient, true); livingInput.gyroAttached = true; }
+        }).catch(() => {});
+      } else {
+        window.addEventListener('deviceorientation', onOrient, true);
+        livingInput.gyroAttached = true;
+      }
+    }
+
+    function syncLivingCoverButtons() {
+      const on = Boolean(state.livingCover);
+      const fpBtn = document.getElementById('fpLivingBtn');
+      const aaBtn = document.getElementById('aaLivingBtn');
+      if (fpBtn) fpBtn.className = on
+        ? 'living-toggle-btn px-2.5 py-1 sm:py-1.5 rounded-full bg-ice-soft border text-[10.5px] sm:text-[11px] font-semibold flex items-center gap-1 transition'
+        : 'living-toggle-btn px-2.5 py-1 sm:py-1.5 rounded-full glass-pill text-[10.5px] sm:text-[11px] font-medium text-white/55 hover:text-white flex items-center gap-1 transition';
+      if (aaBtn) aaBtn.className = on
+        ? 'living-toggle-btn px-2.5 sm:px-3 py-1.5 rounded-full bg-ice-soft border text-[11px] sm:text-[11.5px] font-semibold flex items-center gap-1 transition'
+        : 'living-toggle-btn px-2.5 sm:px-3 py-1.5 rounded-full glass-pill text-[11px] sm:text-[11.5px] font-medium text-white/55 hover:text-white flex items-center gap-1 transition';
+      document.querySelectorAll('.living-stage').forEach(st => st.classList.toggle('is-static', !on));
+    }
+
+    function setLivingCoverEnabled(enabled, showMsg = true) {
+      state.livingCover = Boolean(enabled);
+      saveLS('livingCover', state.livingCover);
+      syncLivingCoverButtons();
+      if (state.livingCover) {
+        livingInput.baseBeta = null;
+        attachGyroParallax();
+      }
+      if (showMsg) toast(state.livingCover ? 'Portada Viva 2.5D activada' : 'Portada estática activada');
+    }
+
+    function mountLivingCover(containerId, url) {
+      const el = document.getElementById(containerId);
+      if (!el) return;
+      const targetUrl = url || FALLBACK_ART;
+      if (el.dataset.coverUrl === targetUrl && el.querySelector('.living-stage')) {
+        el.querySelector('.living-stage').classList.toggle('is-static', !state.livingCover);
+        return;
+      }
+      el.dataset.coverUrl = targetUrl;
+      el.innerHTML = livingCoverHTML(targetUrl);
+      lastLivingLightMode = '';
+    }
+
+    function updateLivingCovers(dt, bass, mid, high) {
+      if (!state.livingCover) return;
+      const fpVisible = state.playerOpen && state.skin === 'flagship' && state.mediaMode === 'audio' && !state.coverFlipped;
+      const aaVisible = state.carMode && state.carTab === 'now';
+      if (!fpVisible && !aaVisible) return;
+
+      const prof = getLivingProfile();
+      const playMul = state.isPlaying ? 1.0 : 0.48;
+      livingPhase += dt * prof.speed * playMul;
+
+      // Silky spring interpolation for pointer / mobile gyroscope tilt
+      livingInput.cx += (livingInput.tx - livingInput.cx) * Math.min(1, dt * 4.5);
+      livingInput.cy += (livingInput.ty - livingInput.cy) * Math.min(1, dt * 4.5);
+
+      const breath = Math.sin(livingPhase * 0.56);
+      const orbitX = prof.mode === 'ethereal'
+        ? Math.sin(livingPhase * 0.85) * 0.92
+        : (Math.sin(livingPhase * 0.39) * 0.62 + Math.cos(livingPhase * 0.22) * 0.38);
+      const orbitY = Math.cos(livingPhase * 0.31) * 0.58 + Math.sin(livingPhase * 0.18) * 0.42;
+
+      // Single razor-sharp 3D perspective artwork plane (ZERO ghosting, ZERO exposed edges on any screen size)
+      const artX = (orbitX * 1.15 * prof.driftAmt - livingInput.cx * 1.1).toFixed(3);
+      const artY = (orbitY * 0.95 * prof.driftAmt - livingInput.cy * 0.95 - breath * 0.35).toFixed(3);
+      const artScale = (1.088 + breath * (prof.breathAmt * 0.82) + bass * prof.bassReact).toFixed(4);
+      const artRotY = (orbitX * 2.6 + livingInput.cx * 3.2).toFixed(2);
+      const artRotX = (-orbitY * 2.1 - livingInput.cy * 2.6 + breath * 0.85).toFixed(2);
+      const artRotZ = (Math.sin(livingPhase * 0.24) * 0.42).toFixed(3);
+      const artBright = (1.0 + breath * 0.028 + bass * 0.032).toFixed(3);
+      const artSat = (1.03 + bass * 0.08 + mid * 0.04).toFixed(3);
+
+      // Counter-parallax volumetric studio key-light & Fresnel glass sheen (creates true 3D physical depth!)
+      const lX = (-orbitX * 26 + livingInput.cx * 22).toFixed(1);
+      const lY = (-orbitY * 20 + livingInput.cy * 18).toFixed(1);
+      const lOp = Math.min(0.92, 0.54 + bass * 0.32 + mid * 0.14).toFixed(3);
+
+      const gPhase = (livingPhase * 0.13) % 1;
+      const gX = ((gPhase * 220) - 110 + livingInput.cx * 28).toFixed(1);
+      const gOp = (Math.sin(gPhase * Math.PI) * (0.14 + high * 0.14)).toFixed(3);
+
+      const m1X = (Math.sin(livingPhase * 0.48) * 16 + livingInput.cx * 14).toFixed(1);
+      const m1Y = (Math.cos(livingPhase * 0.39) * 14 + livingInput.cy * 12).toFixed(1);
+      const m2X = (Math.cos(livingPhase * 0.43 + 1.4) * 16 - livingInput.cx * 12).toFixed(1);
+      const m2Y = (Math.sin(livingPhase * 0.35 + 1.1) * 14 - livingInput.cy * 10).toFixed(1);
+
+      const targets = [];
+      if (fpVisible) { const s = document.querySelector('#fpArt .living-stage'); if (s) targets.push(s); }
+      if (aaVisible) { const s = document.querySelector('#aaCover .living-stage'); if (s) targets.push(s); }
+
+      const lightBg = LIVING_LIGHT_STYLES[prof.mode] || LIVING_LIGHT_STYLES.intimate;
+      const modeChanged = prof.mode !== lastLivingLightMode;
+      if (modeChanged) lastLivingLightMode = prof.mode;
+
+      for (const st of targets) {
+        const art = st.querySelector('.lv-art');
+        const light = st.querySelector('.lv-light');
+        const glint = st.querySelector('.lv-glint');
+        const m1 = st.querySelector('.lv-m1');
+        const m2 = st.querySelector('.lv-m2');
+        if (art) {
+          art.style.transform = `translate3d(${artX}%, ${artY}%, 0) scale(${artScale}) rotateY(${artRotY}deg) rotateX(${artRotX}deg) rotateZ(${artRotZ}deg)`;
+          art.style.filter = `brightness(${artBright}) saturate(${artSat})`;
+        }
+        if (light) {
+          if (modeChanged) light.style.background = lightBg;
+          light.style.transform = `translate3d(${lX}%, ${lY}%, 0)`;
+          light.style.opacity = lOp;
+        }
+        if (glint) {
+          glint.style.transform = `translate3d(${gX}%, 0, 0)`;
+          glint.style.opacity = gOp;
+        }
+        if (m1) m1.style.transform = `translate3d(${m1X}px, ${m1Y}px, 0)`;
+        if (m2) m2.style.transform = `translate3d(${m2X}px, ${m2Y}px, 0)`;
+      }
+    }
 
     // Double-tap back face (Lyrics) to flip cleanly back to Cover!
     let backLastTapMs = 0, backStartX = 0, backStartY = 0;
@@ -5578,10 +5850,15 @@
       }
 
       const art = coverHTML(tr.cover);
-      ['miniCover', 'dockCover', 'fpArt', 'aaCover', 'aaCoverReflect'].forEach(id => {
+      ['miniCover', 'dockCover', 'aaCoverReflect'].forEach(id => {
         const el = document.getElementById(id);
-        if (el) el.innerHTML = art;
+        if (el && el.dataset.coverUrl !== (tr.cover || FALLBACK_ART)) {
+          el.dataset.coverUrl = tr.cover || FALLBACK_ART;
+          el.innerHTML = art;
+        }
       });
+      mountLivingCover('fpArt', tr.cover);
+      mountLivingCover('aaCover', tr.cover);
       ['miniTitle', 'dockTitle', 'fpTitle', 'aaTitle'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.textContent = tr.title;
@@ -5724,6 +6001,7 @@
       const isVid = state.mediaMode === 'video';
       document.getElementById('fpAudioStage').classList.toggle('hidden', isVid);
       document.getElementById('fpVideoStage').classList.toggle('hidden', !isVid);
+      document.getElementById('fpLivingBtn')?.classList.toggle('hidden', isVid);
       document.getElementById('fpMediaAudioBtn').className = !isVid
         ? 'px-3.5 sm:px-4 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-[11.5px] btn-ice transition'
         : 'px-3.5 sm:px-4 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-[11.5px] font-medium text-white/70 hover:text-white transition';
@@ -6366,7 +6644,7 @@
         const nextDemo = HIFI_STATIONS[0];
         const hc = document.getElementById('aaCover');
         const hr = document.getElementById('aaCoverReflect');
-        if (hc && !hc.innerHTML.trim()) hc.innerHTML = coverHTML(showcase.cover);
+        if (hc && !hc.querySelector('.living-stage')) mountLivingCover('aaCover', showcase.cover);
         if (hr && !hr.innerHTML.trim()) hr.innerHTML = coverHTML(showcase.cover);
         const pc = document.getElementById('aaPrevCoverImg');
         const nc = document.getElementById('aaNextCoverImg');
@@ -6929,6 +7207,15 @@
           flashTap();
         }
       });
+      hero.addEventListener('pointermove', e => {
+        const r = hero.getBoundingClientRect();
+        if (!r.width || !r.height) return;
+        const nx = (((e.clientX - r.left) / r.width) * 2) - 1;
+        const ny = (((e.clientY - r.top) / r.height) * 2) - 1;
+        livingInput.tx = Math.max(-1, Math.min(1, nx));
+        livingInput.ty = Math.max(-1, Math.min(1, ny));
+      });
+      hero.addEventListener('pointerleave', () => { dragging = false; livingInput.tx = 0; livingInput.ty = 0; });
       hero.addEventListener('pointercancel', () => { dragging = false; });
     })();
 
@@ -7728,6 +8015,20 @@
         setSonaDjReply('Portada girada a letra sincronizada.', '<p>Doble toque en cualquier momento para volver a la carátula.</p>', [], 'Letra LRCLIB');
         return;
       }
+      if (/(portada viva|portada animada|efecto portada|portada 2 5d|portada fija|quitar portada viva|desactivar portada viva)/.test(q)) {
+        state.djThinking = false;
+        const turnOff = /(fija|quitar|desactivar|apagar|sin efecto|normal|estatica)/.test(q);
+        setLivingCoverEnabled(!turnOff, false);
+        setSonaDjReply(
+          !turnOff ? 'Portada Viva 2.5D activada.' : 'Portada estática activada.',
+          !turnOff
+            ? '<p>Profundidad óptica en doble plano, respiración suave e iluminación volumétrica adaptativa activas en el Reproductor y en SONA Drive.</p>'
+            : '<p>La portada permanecerá completamente fija. Puedes reactivarla en cualquier momento con el botón <strong>✦ Viva</strong>.</p>',
+          [{ label: !turnOff ? 'Dejar portada fija' : 'Activar Portada Viva', run: () => setLivingCoverEnabled(turnOff) }],
+          !turnOff ? 'Portada Viva 2.5D activa' : 'Portada fija'
+        );
+        return;
+      }
       if (/(ver video|pon el video|sona cinema|videoclip)/.test(q)) {
         state.djThinking = false;
         setPlayerOpen(true); setSkin('flagship'); setMediaMode('video');
@@ -8007,6 +8308,14 @@
       document.getElementById('sideMobilePreviewBtn')?.classList.add('hidden');
       document.getElementById('quickMobilePreviewBtn')?.classList.add('hidden');
     }
+    document.getElementById('fpLivingBtn').onclick = () => setLivingCoverEnabled(!state.livingCover, true);
+    document.getElementById('aaLivingBtn').onclick = () => setLivingCoverEnabled(!state.livingCover, true);
+    if (state.livingCover && !window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      if (typeof DeviceOrientationEvent !== 'undefined' && typeof DeviceOrientationEvent.requestPermission !== 'function') {
+        attachGyroParallax();
+      }
+    }
+    syncLivingCoverButtons();
     updateHomeGreeting();
     syncDjSuggestLabel();
     renderStaticCatalogs();

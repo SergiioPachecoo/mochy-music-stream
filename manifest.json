@@ -4,8 +4,8 @@
   "description": "Streaming musical limpio, álbumes oficiales, tocadiscos DJ analógico, radios en directo y sesiones MaxiFlaix.",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#08080b",
-  "theme_color": "#08080b",
+  "background_color": "#16161d",
+  "theme_color": "#16161d",
   "orientation": "portrait-primary",
   "icons": [
     {

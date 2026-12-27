@@ -3,13 +3,13 @@
   "station": "Flaix FM Oficial",
   "cover": "https://is1-ssl.mzstatic.com/image/thumb/Podcasts221/v4/21/c0/2e/21c02e0d-284a-398a-9f8f-330b73549ed0/mza_4335890106129085698.jpeg/600x600bb.jpg",
   "schedule": "Automático cada domingo a las 20:00h (España)",
-  "updatedAt": "26/12/2026 20:12 CET",
-  "count": 120,
+  "updatedAt": "27/12/2026 20:29 CET",
+  "count": 122,
   "weeks": [
     {
       "key": "2026-W52",
       "label": "Finde 25–27 Dic 2026",
-      "count": 14
+      "count": 16
     },
     {
       "key": "2026-W51",
@@ -88,6 +88,32 @@
     }
   ],
   "episodes": [
+    {
+      "id": "mf_6b305540568359ffc27849f5",
+      "title": "00:00 - 01:00 Maxi Flaix amb Héctor Ortega",
+      "date": "27/12/2026",
+      "dayLabel": "Dom 27/12/2026",
+      "hour": "00:00",
+      "timestamp": 1798326000,
+      "weekKey": "2026-W52",
+      "weekLabel": "Finde 25–27 Dic 2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b305540568359ffc27849f5.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
+    {
+      "id": "mf_6b30472e5683594bf6777895",
+      "title": "23:00 - 00:00 Maxi Flaix amb Héctor Ortega",
+      "date": "26/12/2026",
+      "dayLabel": "Sáb 26/12/2026",
+      "hour": "23:00",
+      "timestamp": 1798322400,
+      "weekKey": "2026-W52",
+      "weekLabel": "Finde 25–27 Dic 2026",
+      "duration": 3600,
+      "streamUrl": "https://mdstrm.com/audio/6b30472e5683594bf6777895.m4a?property=itunes",
+      "cover": "https://crop-platform-static.cdn.mdstrm.com/show/images/65afe021932b88086588cb4c_65e3275f7bca2d086a5cccd8_1767870239056.png?w=1600&h=1600&fit=crop&crop=focalpoint"
+    },
     {
       "id": "mf_6b2f4a0f568359865268c04c",
       "title": "05:00 - 06:00 Maxi Flaix",

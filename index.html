@@ -1620,238 +1620,243 @@
     </div>
   </div>
 
-  <!-- ==================== FULL PLAYER OVERLAY (VIDEO 4.MP4 ATMOSPHERIC FULL-BLEED) ==================== -->
-  <div id="fullPlayer" class="fixed inset-0 z-50 translate-y-full transition-transform duration-300 ease-out overflow-y-auto no-scrollbar bg-[#171720]">
+  <!-- ==================== FULL PLAYER OVERLAY (100dvh ZERO-SCROLL ADAPTIVE STAGE) ==================== -->
+  <div id="fullPlayer" class="fixed inset-0 z-50 h-dvh w-full overflow-hidden translate-y-full transition-transform duration-300 ease-out bg-[#171720]">
     <!-- Dedicated Dual-Layer Blurred Cover Backdrop -->
-    <div class="fixed inset-0 pointer-events-none overflow-hidden z-0">
+    <div class="absolute inset-0 pointer-events-none overflow-hidden z-0">
       <img id="fpAmbA" alt="" class="ambient-layer-fp opacity-0" />
       <img id="fpAmbB" alt="" class="ambient-layer-fp opacity-0" />
-      <div class="absolute inset-0" style="background: radial-gradient(circle at 50% 42%, rgba(20,20,28,0.16) 0%, rgba(14,14,22,0.62) 72%, rgba(10,10,16,0.82) 100%);"></div>
+      <div class="absolute inset-0" style="background: radial-gradient(circle at 50% 42%, rgba(20,20,28,0.16) 0%, rgba(14,14,22,0.62) 72%, rgba(10,10,16,0.84) 100%);"></div>
     </div>
 
-    <div class="relative z-10 max-w-2xl mx-auto min-h-full px-5 pt-[max(14px,env(safe-area-inset-top))] pb-[max(24px,env(safe-area-inset-bottom))] flex flex-col justify-between gap-3.5">
+    <div class="relative z-10 w-full max-w-xl lg:max-w-5xl mx-auto h-full px-4 sm:px-6 pt-[max(10px,env(safe-area-inset-top))] pb-[max(10px,env(safe-area-inset-bottom))] flex flex-col justify-between gap-2 lg:gap-4 overflow-hidden">
 
-      <!-- Minimal Top Bar (Chevron + Context Source on Left, Clean View Switcher + Actions on Right) -->
-      <div class="space-y-2.5 shrink-0">
+      <!-- Minimal Top Bar -->
+      <div class="relative shrink-0">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2 min-w-0">
-            <button id="closePlayerBtn" class="w-9 h-9 rounded-full glass-pill flex items-center justify-center text-white shrink-0 transition" title="Cerrar">
-              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
+            <button id="closePlayerBtn" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full glass-pill flex items-center justify-center text-white shrink-0 transition" title="Cerrar">
+              <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
             </button>
-            <span id="fpTopSource" class="hidden sm:inline text-[13px] font-medium text-white/75 truncate max-w-[140px]">SONA</span>
+            <span id="fpTopSource" class="hidden sm:inline text-[12.5px] font-medium text-white/75 truncate max-w-[160px]">SONA</span>
           </div>
 
-          <div class="flex items-center gap-1 glass-pill rounded-full p-1">
-            <button class="skin-btn px-3.5 py-1.5 rounded-full text-[11.5px] btn-ice shrink-0 transition" data-skin="flagship">Portada</button>
-            <button class="skin-btn px-3.5 py-1.5 rounded-full text-[11.5px] font-medium text-white/70 hover:text-white shrink-0 transition" data-skin="vinyl">Vinilo</button>
-            <button class="skin-btn px-3.5 py-1.5 rounded-full text-[11.5px] font-medium text-white/70 hover:text-white shrink-0 transition" data-skin="spectrum">Analógico</button>
+          <div class="flex items-center gap-0.5 sm:gap-1 glass-pill rounded-full p-0.5 sm:p-1">
+            <button class="skin-btn px-3 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-[11.5px] btn-ice shrink-0 transition" data-skin="flagship">Portada</button>
+            <button class="skin-btn px-3 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-[11.5px] font-medium text-white/70 hover:text-white shrink-0 transition" data-skin="vinyl">Vinilo</button>
+            <button class="skin-btn px-3 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-[11.5px] font-medium text-white/70 hover:text-white shrink-0 transition" data-skin="spectrum">Analógico</button>
           </div>
 
           <div class="flex items-center gap-1.5 shrink-0">
-            <button id="fpTimerBtn" class="w-9 h-9 rounded-full glass-pill flex items-center justify-center text-white/80 hover:text-white transition" title="Temporizador">
+            <button id="fpTimerBtn" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full glass-pill flex items-center justify-center text-white/80 hover:text-white transition" title="Temporizador">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6"/></svg>
             </button>
-            <button id="fpMoreBtn" class="w-9 h-9 rounded-full glass-pill flex items-center justify-center text-white transition" title="Más opciones (12 acciones)">
+            <button id="fpMoreBtn" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full glass-pill flex items-center justify-center text-white transition" title="Más opciones (12 acciones)">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
             </button>
           </div>
         </div>
 
-        <!-- Subtle DJ Mix Banner -->
-        <div id="fpMixOverlay" class="hidden px-3.5 py-2 rounded-2xl glass-bar flex items-center justify-between gap-2 text-[12px]">
+        <!-- Subtle Floating DJ Mix Pill (never shifts 100dvh layout!) -->
+        <div id="fpMixOverlay" class="hidden absolute left-1/2 -translate-x-1/2 top-[44px] z-30 w-[min(90vw,360px)] px-3.5 py-1.5 rounded-full glass-bar flex items-center justify-between gap-2 text-[11.5px] shadow-xl">
           <span id="fpMixText" class="font-medium text-white truncate">Mezclando transición...</span>
-          <span id="fpMixDurBadge" class="text-[11px] font-mono text-ice shrink-0">4.0s</span>
+          <span id="fpMixDurBadge" class="text-[10.5px] font-mono text-ice shrink-0">4.0s</span>
         </div>
       </div>
 
-      <!-- ==================== VISUAL STAGE ==================== -->
-      <div class="flex-1 flex flex-col items-center justify-center min-h-[320px]">
+      <!-- ==================== ADAPTIVE STAGE (STACKED ZERO-SCROLL ON MOBILE · 2-COLUMN CINEMA ON LAPTOP/DESKTOP) ==================== -->
+      <div class="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-[1.06fr_0.94fr] lg:items-center justify-between lg:justify-center gap-2 sm:gap-3 lg:gap-10 overflow-hidden">
 
-        <!-- 1. UNIFIED PORTADA (CANCIÓN <-> VÍDEO TOGGLE) + DOUBLE-TAP 3D FLIP TO SYNCED LYRICS -->
-        <div id="skin-flagship" class="w-full flex flex-col items-center gap-3.5">
-          <!-- Unified Song / Video Toggle Pill -->
-          <div class="inline-flex items-center gap-1 p-1 rounded-full glass-pill">
-            <button id="fpMediaAudioBtn" class="px-4 py-1 rounded-full text-[11.5px] btn-ice transition">Canción</button>
-            <button id="fpMediaVideoBtn" class="px-4 py-1 rounded-full text-[11.5px] font-medium text-white/70 hover:text-white transition">Vídeo</button>
-          </div>
+        <!-- LEFT / TOP: VISUAL STAGE (PORTADA/LETRA/VÍDEO · VINILO · ANALÓGICO) -->
+        <div class="flex-1 min-h-0 lg:h-full flex flex-col items-center justify-center w-full overflow-hidden">
 
-          <!-- AUDIO STAGE: LIVING COVER WITH DOUBLE-TAP 3D FLIP TO LYRICS + TRACK-CHANGE 3D MORPH -->
-          <div id="fpAudioStage" class="w-full flex flex-col items-center gap-2.5">
-            <div id="fpFlipScene" class="flip-scene relative w-[min(86vw,380px)] aspect-square">
-              <!-- Ambient Reactive Halo -->
-              <div id="fpCoverGlow" class="absolute -inset-8 rounded-[52px] opacity-40 blur-3xl transition-transform duration-100 pointer-events-none" style="background:radial-gradient(circle,rgba(223,217,250,0.34),transparent 72%);"></div>
-              <div id="fpFlipInner" class="flip-inner">
-                <!-- FRONT FACE: LIVING INTERACTIVE COVER ART (ZERO BADGES OVER ART) -->
-                <div id="fpFlipFront" class="flip-face touch-pan-y bg-black/40 shadow-[0_34px_95px_rgba(0,0,0,0.68)] border border-white/[0.14] select-none cursor-pointer">
-                  <div id="fpCoverTilt" class="relative w-full h-full transition-transform duration-150">
-                    <div id="fpArt" class="w-full h-full"></div>
-                    <!-- Dynamic specular glass reflection following movement -->
-                    <div id="fpCoverSheen" class="absolute inset-0 pointer-events-none opacity-55"></div>
-                    <!-- Subtle reactive rim level along bottom edge (zero text/badges!) -->
-                    <div class="absolute bottom-0 inset-x-0 h-[3px] bg-black/20 pointer-events-none">
-                      <div id="fpCoverRimBar" class="h-full bg-[#dfd9fa]/85 transition-[width] duration-75 mx-auto" style="width:20%"></div>
+          <!-- 1. UNIFIED PORTADA (CANCIÓN <-> VÍDEO TOGGLE) + DOUBLE-TAP 3D FLIP TO SYNCED LYRICS -->
+          <div id="skin-flagship" class="w-full h-full flex flex-col items-center justify-center gap-1.5 sm:gap-2.5 min-h-0">
+            <!-- Unified Song / Video Toggle Pill -->
+            <div class="inline-flex items-center gap-1 p-0.5 sm:p-1 rounded-full glass-pill shrink-0">
+              <button id="fpMediaAudioBtn" class="px-3.5 sm:px-4 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-[11.5px] btn-ice transition">Canción</button>
+              <button id="fpMediaVideoBtn" class="px-3.5 sm:px-4 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-[11.5px] font-medium text-white/70 hover:text-white transition">Vídeo</button>
+            </div>
+
+            <!-- AUDIO STAGE: LIVING COVER WITH DOUBLE-TAP 3D FLIP TO LYRICS + TRACK-CHANGE 3D MORPH -->
+            <div id="fpAudioStage" class="w-full flex flex-col items-center justify-center gap-1.5 min-h-0">
+              <div id="fpFlipScene" class="flip-scene relative w-[min(78vw,35dvh,320px)] lg:w-[min(42vw,56dvh,430px)] aspect-square shrink-0">
+                <!-- Ambient Reactive Halo -->
+                <div id="fpCoverGlow" class="absolute -inset-6 rounded-[44px] opacity-40 blur-3xl transition-transform duration-100 pointer-events-none" style="background:radial-gradient(circle,rgba(223,217,250,0.34),transparent 72%);"></div>
+                <div id="fpFlipInner" class="flip-inner">
+                  <!-- FRONT FACE: LIVING INTERACTIVE COVER ART (ZERO BADGES OVER ART) -->
+                  <div id="fpFlipFront" class="flip-face touch-pan-y bg-black/40 shadow-[0_26px_80px_rgba(0,0,0,0.68)] border border-white/[0.14] select-none cursor-pointer">
+                    <div id="fpCoverTilt" class="relative w-full h-full transition-transform duration-150">
+                      <div id="fpArt" class="w-full h-full"></div>
+                      <!-- Dynamic specular glass reflection following movement -->
+                      <div id="fpCoverSheen" class="absolute inset-0 pointer-events-none opacity-55"></div>
+                      <!-- Subtle reactive rim level along bottom edge (zero text/badges!) -->
+                      <div class="absolute bottom-0 inset-x-0 h-[3px] bg-black/20 pointer-events-none">
+                        <div id="fpCoverRimBar" class="h-full bg-[#dfd9fa]/85 transition-[width] duration-75 mx-auto" style="width:20%"></div>
+                      </div>
                     </div>
                   </div>
-                </div>
 
-                <!-- BACK FACE: CLEAN FULL-HEIGHT SYNCED LYRICS IN SMOKED GLASS -->
-                <div id="fpFlipBack" class="flip-face flip-back bg-[#151520]/80 backdrop-blur-3xl border border-white/[0.15] shadow-[0_34px_95px_rgba(0,0,0,0.72)] p-4 flex flex-col gap-2">
-                  <div class="flex items-center justify-between gap-2 text-[11px] shrink-0">
-                    <span id="fpLyricsSource" class="text-white/65 truncate">Letra sincronizada</span>
-                    <div class="flex items-center gap-1 shrink-0">
-                      <div id="lrcVersionBtns" class="flex items-center gap-1"></div>
-                      <button id="lrcSyncMinus" class="px-1.5 py-0.5 rounded glass-pill text-white/80 font-mono text-[10px]">-0.5</button>
-                      <span id="lrcSyncReadout" class="font-mono text-white/60 text-[10px] min-w-[30px] text-center">0.0s</span>
-                      <button id="lrcSyncPlus" class="px-1.5 py-0.5 rounded glass-pill text-white/80 font-mono text-[10px]">+0.5</button>
-                      <button id="fpFlipToCoverBtn" class="ml-1 px-2.5 py-0.5 rounded-full btn-ice text-[10px]">Portada</button>
+                  <!-- BACK FACE: CLEAN FULL-HEIGHT SYNCED LYRICS IN SMOKED GLASS -->
+                  <div id="fpFlipBack" class="flip-face flip-back bg-[#151520]/84 backdrop-blur-3xl border border-white/[0.15] shadow-[0_26px_80px_rgba(0,0,0,0.72)] p-3.5 flex flex-col gap-1.5">
+                    <div class="flex items-center justify-between gap-2 text-[10.5px] shrink-0">
+                      <span id="fpLyricsSource" class="text-white/65 truncate">Letra sincronizada</span>
+                      <div class="flex items-center gap-1 shrink-0">
+                        <div id="lrcVersionBtns" class="flex items-center gap-1"></div>
+                        <button id="lrcSyncMinus" class="px-1.5 py-0.5 rounded glass-pill text-white/80 font-mono text-[10px]">-0.5</button>
+                        <span id="lrcSyncReadout" class="font-mono text-white/60 text-[10px] min-w-[28px] text-center">0.0s</span>
+                        <button id="lrcSyncPlus" class="px-1.5 py-0.5 rounded glass-pill text-white/80 font-mono text-[10px]">+0.5</button>
+                        <button id="fpFlipToCoverBtn" class="ml-1 px-2 py-0.5 rounded-full btn-ice text-[10px]">Portada</button>
+                      </div>
                     </div>
+                    <div class="h-[2px] w-full rounded-full bg-white/[0.12] overflow-hidden shrink-0">
+                      <div id="lrcBeatBar" class="h-full bg-[#dfd9fa] transition-[width] duration-75" style="width:0%"></div>
+                    </div>
+                    <div id="fpLyricsList" class="flex-1 overflow-y-auto no-scrollbar space-y-3 py-14 px-1 scroll-smooth"></div>
                   </div>
-                  <div class="h-[2px] w-full rounded-full bg-white/[0.12] overflow-hidden shrink-0">
-                    <div id="lrcBeatBar" class="h-full bg-[#dfd9fa] transition-[width] duration-75" style="width:0%"></div>
-                  </div>
-                  <div id="fpLyricsList" class="flex-1 overflow-y-auto no-scrollbar space-y-3.5 py-20 px-1 scroll-smooth"></div>
                 </div>
               </div>
-            </div>
-            <div class="text-[11px] text-white/50 flex items-center gap-2">
-              <span id="fpFlipHint">Doble toque en la portada para ver la letra · desliza para cambiar</span>
-            </div>
-          </div>
-
-          <!-- VIDEO STAGE: SONA CINEMA CUSTOM FRAME -->
-          <div id="fpVideoStage" class="hidden w-full max-w-xl flex flex-col items-center gap-2.5">
-            <div id="ytVideoAnchor" class="w-full aspect-video rounded-[22px] bg-black/75 border border-white/[0.14] flex items-center justify-center relative overflow-hidden shadow-2xl">
-              <div id="ytVideoPlaceholder" class="p-6 text-center space-y-2">
-                <div class="text-[14px] font-semibold text-white">Emisión solo audio</div>
-                <p class="text-[12px] text-white/55 max-w-xs mx-auto">Esta pista es solo audio. Reproduce cualquier canción buscada o de un álbum para verla en SONA Cinema.</p>
+              <div class="text-[10.5px] text-white/45 text-center truncate max-w-full px-2 shrink-0">
+                <span id="fpFlipHint">Doble toque en la portada para ver la letra · desliza para cambiar</span>
               </div>
             </div>
-            <div class="text-[11px] text-white/50">Toca el vídeo para controles SONA Cinema · cambia a Canción para la portada y letra</div>
+
+            <!-- VIDEO STAGE: SONA CINEMA CUSTOM FRAME -->
+            <div id="fpVideoStage" class="hidden w-full max-w-xl flex flex-col items-center justify-center gap-1.5 min-h-0">
+              <div id="ytVideoAnchor" class="w-full max-w-[min(92vw,56dvh)] lg:max-w-xl aspect-video max-h-[34dvh] lg:max-h-[54dvh] rounded-[20px] bg-black/75 border border-white/[0.14] flex items-center justify-center relative overflow-hidden shadow-2xl">
+                <div id="ytVideoPlaceholder" class="p-4 text-center space-y-1.5">
+                  <div class="text-[13.5px] font-semibold text-white">Emisión solo audio</div>
+                  <p class="text-[11.5px] text-white/55 max-w-xs mx-auto">Esta pista es solo audio. Reproduce cualquier canción buscada o de un álbum para verla en SONA Cinema.</p>
+                </div>
+              </div>
+              <div class="text-[10.5px] text-white/45 text-center truncate max-w-full px-2">Toca el vídeo para controles SONA Cinema · cambia a Canción para portada y letra</div>
+            </div>
+          </div>
+
+          <!-- 2. TOCADISCOS MACRO CLOSE-UP TECHNICS SL-1200 -->
+          <div id="skin-vinyl" class="hidden w-full h-full flex flex-col items-center justify-center gap-2 min-h-0">
+            <div class="relative w-[min(82vw,33dvh,320px)] lg:w-[min(42vw,54dvh,420px)] shrink-0">
+              <canvas id="turntableCanvas" class="w-full aspect-[1.08/1] rounded-[22px] shadow-[0_26px_75px_rgba(0,0,0,0.75)] ring-1 ring-white/15 touch-none select-none cursor-grab active:cursor-grabbing"></canvas>
+            </div>
+            <div class="w-[min(88vw,340px)] lg:w-[min(42vw,420px)] glass-bar rounded-2xl px-3 py-1.5 flex items-center justify-between gap-2.5 shrink-0">
+              <div class="flex items-center gap-1">
+                <button id="vinylBackBtn" class="px-2 py-1 rounded-lg glass-pill text-[10.5px] font-semibold text-white/90 transition">-5s</button>
+                <button id="vinylFwdBtn" class="px-2 py-1 rounded-lg glass-pill text-[10.5px] font-semibold text-white/90 transition">+10s</button>
+              </div>
+              <div class="flex items-center gap-2 flex-1 max-w-[180px]">
+                <span class="text-[9.5px] font-mono text-white/55 uppercase">Pitch</span>
+                <input id="vinylPitchSlider" type="range" min="75" max="125" value="100" class="w-full clean-range" />
+                <button id="vinylPitchVal" title="Toca para volver a 0%" class="text-[10px] font-mono text-ice hover:text-white w-9 text-right shrink-0">0%</button>
+              </div>
+            </div>
+            <p id="vinylPitchNote" class="text-[10px] text-white/50 text-center truncate max-w-full px-2 shrink-0">Gira el vinilo para hacer scratch o arrastra la aguja del brazo · toca % para resetear pitch</p>
+          </div>
+
+          <!-- 3. INSTRUMENTACIÓN ANALÓGICA HI-FI (VU / LED RACK / CRT) -->
+          <div id="skin-spectrum" class="hidden w-full h-full flex flex-col items-center justify-center gap-2 min-h-0">
+            <div class="flex items-center gap-1 glass-pill rounded-full p-0.5 sm:p-1 shrink-0">
+              <button class="pulse-mode px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10.5px] sm:text-[11px] btn-ice transition" data-pm="vu">VU Analógico</button>
+              <button class="pulse-mode px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10.5px] sm:text-[11px] font-medium text-white/70 hover:text-white transition" data-pm="led">Barra LED</button>
+              <button class="pulse-mode px-2.5 sm:px-3 py-0.5 sm:py-1 rounded-full text-[10.5px] sm:text-[11px] font-medium text-white/70 hover:text-white transition" data-pm="crt">CRT Fósforo</button>
+            </div>
+            <div class="relative w-[min(86vw,38dvh,340px)] lg:w-[min(44vw,54dvh,440px)] aspect-[1.28/1] max-h-[30dvh] lg:max-h-[50dvh] rounded-[20px] overflow-hidden border border-white/[0.15] shadow-[0_24px_70px_rgba(0,0,0,0.72)] bg-[#0c0d10] shrink-0">
+              <canvas id="pulseCanvas" class="w-full h-full"></canvas>
+            </div>
+            <div class="w-full max-w-[320px] lg:max-w-[380px] grid grid-cols-3 gap-2.5 text-center shrink-0">
+              <div>
+                <div class="h-1 rounded-full bg-white/[0.12] overflow-hidden"><div id="mBassBar" class="h-full bg-[#dfd9fa] transition-all duration-75" style="width:12%"></div></div>
+                <div class="mt-0.5 flex justify-between text-[9.5px] text-white/55"><span>Graves</span><span id="mBassVal" class="font-mono text-white/85">0%</span></div>
+              </div>
+              <div>
+                <div class="h-1 rounded-full bg-white/[0.12] overflow-hidden"><div id="mMidBar" class="h-full bg-emerald-300 transition-all duration-75" style="width:12%"></div></div>
+                <div class="mt-0.5 flex justify-between text-[9.5px] text-white/55"><span>Medios</span><span id="mMidVal" class="font-mono text-white/85">0%</span></div>
+              </div>
+              <div>
+                <div class="h-1 rounded-full bg-white/[0.12] overflow-hidden"><div id="mHighBar" class="h-full bg-sky-300 transition-all duration-75" style="width:12%"></div></div>
+                <div class="mt-0.5 flex justify-between text-[9.5px] text-white/55"><span>Agudos</span><span id="mHighVal" class="font-mono text-white/85">0%</span></div>
+              </div>
+            </div>
           </div>
         </div>
 
-        <!-- 2. TOCADISCOS MACRO CLOSE-UP TECHNICS SL-1200 -->
-        <div id="skin-vinyl" class="hidden w-full flex flex-col items-center gap-3">
-          <div class="relative w-[min(94vw,390px)]">
-            <canvas id="turntableCanvas" class="w-full aspect-[1.08/1] rounded-[24px] shadow-[0_32px_85px_rgba(0,0,0,0.75)] ring-1 ring-white/15 touch-none select-none cursor-grab active:cursor-grabbing"></canvas>
-          </div>
-          <div class="w-[min(94vw,390px)] glass-bar rounded-2xl px-3.5 py-2.5 flex items-center justify-between gap-3">
-            <div class="flex items-center gap-1.5">
-              <button id="vinylBackBtn" class="px-2.5 py-1.5 rounded-lg glass-pill text-[11px] font-semibold text-white/90 transition">-5s</button>
-              <button id="vinylFwdBtn" class="px-2.5 py-1.5 rounded-lg glass-pill text-[11px] font-semibold text-white/90 transition">+10s</button>
+        <!-- RIGHT / BOTTOM: TRACK METADATA & FLOATING GLASS TRANSPORT CONSOLE -->
+        <div class="glass-bar rounded-[24px] lg:rounded-[28px] p-3 sm:p-4 lg:p-5 space-y-2 sm:space-y-2.5 lg:space-y-3.5 shrink-0 w-full">
+          <!-- Title + Artist + SONA DJ + Flip Lyrics + Favorite -->
+          <div class="flex items-center justify-between gap-2.5">
+            <div class="min-w-0 flex-1">
+              <div id="fpTitle" class="text-[17px] sm:text-[19px] lg:text-[22px] font-bold tracking-[-0.02em] text-white truncate leading-tight">SONA</div>
+              <button id="fpArtist" class="text-[12.5px] sm:text-[13.5px] text-white/65 hover:text-white truncate text-left transition block max-w-full">—</button>
             </div>
-            <div class="flex items-center gap-2 flex-1 max-w-[185px]">
-              <span class="text-[10px] font-mono text-white/55 uppercase">Pitch</span>
-              <input id="vinylPitchSlider" type="range" min="75" max="125" value="100" class="w-full clean-range" />
-              <button id="vinylPitchVal" title="Toca para volver a 0%" class="text-[10.5px] font-mono text-ice hover:text-white w-10 text-right shrink-0">0%</button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="fpOpenSonaDj" title="Abrir SONA DJ" class="sona-dj-ring w-8 h-8 sm:w-9 sm:h-9 flex items-center justify-center shrink-0">
+                <span class="sona-dj-ring-core">
+                  <span class="w-3 h-3 sm:w-3.5 sm:h-3.5 rounded-full border-[1.8px] border-emerald-300/95"></span>
+                </span>
+              </button>
+              <button id="fpFlipBtn" title="Girar portada / Letra" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full glass-pill text-white/80 hover:text-white flex items-center justify-center transition">
+                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h14"/></svg>
+              </button>
+              <button id="fpLikeBtn" title="Favorito" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full glass-pill text-white/85 flex items-center justify-center transition">
+                <svg class="w-3.5 h-3.5 sm:w-4 sm:h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5A5.5 5.5 0 0 1 12 5.09 5.5 5.5 0 0 1 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+              </button>
             </div>
           </div>
-          <p id="vinylPitchNote" class="text-[11px] text-white/55 text-center">Gira el vinilo para hacer scratch o arrastra la aguja del brazo · toca % para resetear pitch</p>
-        </div>
 
-        <!-- 3. INSTRUMENTACIÓN ANALÓGICA HI-FI (VU / LED RACK / CRT) -->
-        <div id="skin-spectrum" class="hidden w-full flex flex-col items-center gap-3.5">
-          <div class="flex items-center gap-1 glass-pill rounded-full p-1">
-            <button class="pulse-mode px-3 py-1 rounded-full text-[11px] btn-ice transition" data-pm="vu">VU Analógico</button>
-            <button class="pulse-mode px-3 py-1 rounded-full text-[11px] font-medium text-white/70 hover:text-white transition" data-pm="led">Barra LED</button>
-            <button class="pulse-mode px-3 py-1 rounded-full text-[11px] font-medium text-white/70 hover:text-white transition" data-pm="crt">CRT Fósforo</button>
-          </div>
-          <div class="relative w-[min(92vw,376px)] aspect-[1.28/1] rounded-[22px] overflow-hidden border border-white/[0.15] shadow-[0_28px_80px_rgba(0,0,0,0.72)] bg-[#0c0d10]">
-            <canvas id="pulseCanvas" class="w-full h-full"></canvas>
-          </div>
-          <div class="w-full max-w-[340px] grid grid-cols-3 gap-3 text-center">
-            <div>
-              <div class="h-1 rounded-full bg-white/[0.12] overflow-hidden"><div id="mBassBar" class="h-full bg-[#dfd9fa] transition-all duration-75" style="width:12%"></div></div>
-              <div class="mt-1 flex justify-between text-[10px] text-white/55"><span>Graves</span><span id="mBassVal" class="font-mono text-white/85">0%</span></div>
-            </div>
-            <div>
-              <div class="h-1 rounded-full bg-white/[0.12] overflow-hidden"><div id="mMidBar" class="h-full bg-emerald-300 transition-all duration-75" style="width:12%"></div></div>
-              <div class="mt-1 flex justify-between text-[10px] text-white/55"><span>Medios</span><span id="mMidVal" class="font-mono text-white/85">0%</span></div>
-            </div>
-            <div>
-              <div class="h-1 rounded-full bg-white/[0.12] overflow-hidden"><div id="mHighBar" class="h-full bg-sky-300 transition-all duration-75" style="width:12%"></div></div>
-              <div class="mt-1 flex justify-between text-[10px] text-white/55"><span>Agudos</span><span id="mHighVal" class="font-mono text-white/85">0%</span></div>
+          <!-- Scrubber -->
+          <div>
+            <input id="fpSeek" type="range" min="0" max="1000" value="0" class="w-full clean-range" />
+            <div class="flex justify-between text-[10px] font-mono tabular-nums text-white/55 mt-0.5">
+              <span id="fpCurTime">0:00</span>
+              <span id="fpTimerMini" class="text-ice"></span>
+              <span id="fpDurTime">0:00</span>
             </div>
           </div>
-        </div>
-      </div>
 
-      <!-- ==================== TRACK METADATA & FLOATING GLASS TRANSPORT CONSOLE ==================== -->
-      <div class="glass-bar rounded-[26px] p-4 sm:p-5 space-y-3.5 shrink-0">
-        <!-- Title + Artist + Flip Lyrics + Favorite -->
-        <div class="flex items-center justify-between gap-3">
-          <div class="min-w-0 flex-1">
-            <div id="fpTitle" class="text-[19px] sm:text-[21px] font-bold tracking-[-0.02em] text-white truncate">SONA</div>
-            <button id="fpArtist" class="text-[13.5px] text-white/65 hover:text-white truncate text-left transition">—</button>
-          </div>
-          <div class="flex items-center gap-1.5 shrink-0">
-            <button id="fpOpenSonaDj" title="Abrir SONA DJ" class="sona-dj-ring w-9 h-9 flex items-center justify-center shrink-0">
-              <span class="sona-dj-ring-core">
-                <span class="w-3.5 h-3.5 rounded-full border-[1.8px] border-emerald-300/95"></span>
-              </span>
+          <!-- Full Playback Transport: Shuffle | Prev | Play (Lavender-Ice!) | Next | Repeat -->
+          <div class="flex items-center justify-between px-1 sm:px-3">
+            <button id="fpShuffleBtn" title="Aleatorio" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full text-white/60 hover:text-white flex items-center justify-center transition relative">
+              <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
             </button>
-            <button id="fpFlipBtn" title="Girar portada / Letra" class="w-9 h-9 rounded-full glass-pill text-white/80 hover:text-white flex items-center justify-center transition">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h14"/></svg>
+            <button id="fpPrev" class="w-10 h-10 sm:w-11 sm:h-11 rounded-full text-white hover:bg-white/[0.1] flex items-center justify-center transition">
+              <svg class="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
             </button>
-            <button id="fpLikeBtn" title="Favorito" class="w-9 h-9 rounded-full glass-pill text-white/85 flex items-center justify-center transition">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5A5.5 5.5 0 0 1 12 5.09 5.5 5.5 0 0 1 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            <button id="fpPlayBtn" class="w-[50px] h-[50px] sm:w-[56px] sm:h-[56px] rounded-full btn-ice flex items-center justify-center shadow-2xl hover:scale-105 active:scale-95 transition">
+              <svg id="fpPlaySvg" class="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            </button>
+            <button id="fpNext" class="w-10 h-10 sm:w-11 sm:h-11 rounded-full text-white hover:bg-white/[0.1] flex items-center justify-center transition">
+              <svg class="w-5 h-5 sm:w-6 sm:h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
+            </button>
+            <button id="fpRepeatBtn" title="Modo de repetición / sugerencias" class="w-9 h-9 sm:w-10 sm:h-10 rounded-full text-ice hover:text-white flex flex-col items-center justify-center transition relative">
+              <svg class="w-[17px] h-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+              <span id="fpRepeatBadge" class="text-[8px] font-bold uppercase tracking-tight leading-none mt-0.5">Auto</span>
             </button>
           </div>
-        </div>
 
-        <!-- Scrubber -->
-        <div>
-          <input id="fpSeek" type="range" min="0" max="1000" value="0" class="w-full clean-range" />
-          <div class="flex justify-between text-[10.5px] font-mono tabular-nums text-white/55 mt-1">
-            <span id="fpCurTime">0:00</span>
-            <span id="fpTimerMini" class="text-ice"></span>
-            <span id="fpDurTime">0:00</span>
+          <!-- Compact Studio Strip: Reverb, EQ, Notes -->
+          <div class="grid grid-cols-3 gap-1.5 sm:gap-2">
+            <button id="fpOpenReverb" class="py-1.5 rounded-xl glass-pill text-[10.5px] sm:text-[11px] font-medium text-white/80 hover:text-white flex items-center justify-center transition">
+              <span>Reverb · 8D</span>
+            </button>
+            <button id="fpOpenEq" class="py-1.5 rounded-xl glass-pill text-[10.5px] sm:text-[11px] font-medium text-white/80 hover:text-white flex items-center justify-center transition">
+              <span>Ecualizador</span>
+            </button>
+            <button id="fpMemoryBtn" class="py-1.5 rounded-xl glass-pill text-[10.5px] sm:text-[11px] font-medium text-white/80 hover:text-white flex items-center justify-center transition">
+              <span>Notas grupo</span>
+            </button>
+          </div>
+
+          <!-- Clean Up-Next Bar (Always visible next track!) -->
+          <div class="flex items-center gap-2.5 px-2.5 py-1.5 sm:py-2 rounded-2xl bg-black/25 border border-white/[0.1]">
+            <div id="fpNextCover" class="w-8 h-8 sm:w-9 sm:h-9 rounded-lg overflow-hidden shrink-0 bg-black/40"></div>
+            <div class="min-w-0 flex-1">
+              <div class="text-[9.5px] font-semibold uppercase tracking-wider text-white/45 leading-none">Siguiente</div>
+              <div id="fpNextTitle" class="text-[12px] font-medium text-white/90 truncate mt-0.5">—</div>
+            </div>
+            <button id="fpChangeNextBtn" class="px-2.5 py-1 rounded-lg glass-pill text-[10.5px] font-medium text-white/85 shrink-0 transition">Cola</button>
+            <button id="fpMixNowBtn" class="px-2.5 py-1 rounded-lg btn-ice text-[10.5px] font-bold shrink-0">Mezclar</button>
           </div>
         </div>
 
-        <!-- Full Playback Transport: Shuffle | Prev | Play (Lavender-Ice!) | Next | Repeat -->
-        <div class="flex items-center justify-between px-1 sm:px-4">
-          <button id="fpShuffleBtn" title="Aleatorio" class="w-10 h-10 rounded-full text-white/60 hover:text-white flex items-center justify-center transition relative">
-            <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
-          </button>
-          <button id="fpPrev" class="w-11 h-11 rounded-full text-white hover:bg-white/[0.1] flex items-center justify-center transition">
-            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
-          </button>
-          <button id="fpPlayBtn" class="w-[58px] h-[58px] rounded-full btn-ice flex items-center justify-center shadow-2xl hover:scale-105 active:scale-95 transition">
-            <svg id="fpPlaySvg" class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-          </button>
-          <button id="fpNext" class="w-11 h-11 rounded-full text-white hover:bg-white/[0.1] flex items-center justify-center transition">
-            <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
-          </button>
-          <button id="fpRepeatBtn" title="Modo de repetición / sugerencias" class="w-10 h-10 rounded-full text-ice hover:text-white flex flex-col items-center justify-center transition relative">
-            <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-            <span id="fpRepeatBadge" class="text-[8.5px] font-bold uppercase tracking-tight leading-none mt-0.5">Auto</span>
-          </button>
-        </div>
-
-        <!-- Compact Studio Strip: Reverb, EQ, Notes -->
-        <div class="grid grid-cols-3 gap-2">
-          <button id="fpOpenReverb" class="py-1.5 rounded-xl glass-pill text-[11px] font-medium text-white/80 hover:text-white flex items-center justify-center gap-1.5 transition">
-            <span>Reverb · 8D</span>
-          </button>
-          <button id="fpOpenEq" class="py-1.5 rounded-xl glass-pill text-[11px] font-medium text-white/80 hover:text-white flex items-center justify-center gap-1.5 transition">
-            <span>Ecualizador</span>
-          </button>
-          <button id="fpMemoryBtn" class="py-1.5 rounded-xl glass-pill text-[11px] font-medium text-white/80 hover:text-white flex items-center justify-center gap-1.5 transition">
-            <span>Notas grupo</span>
-          </button>
-        </div>
-
-        <!-- Clean Up-Next Bar (Always visible next track!) -->
-        <div class="flex items-center gap-3 px-3 py-2 rounded-2xl bg-black/25 border border-white/[0.1]">
-          <div id="fpNextCover" class="w-9 h-9 rounded-lg overflow-hidden shrink-0 bg-black/40"></div>
-          <div class="min-w-0 flex-1">
-            <div class="text-[10px] font-semibold uppercase tracking-wider text-white/45">Siguiente</div>
-            <div id="fpNextTitle" class="text-[12.5px] font-medium text-white/90 truncate">—</div>
-          </div>
-          <button id="fpChangeNextBtn" class="px-2.5 py-1.5 rounded-lg glass-pill text-[11px] font-medium text-white/85 shrink-0 transition">Cola</button>
-          <button id="fpMixNowBtn" class="px-3 py-1.5 rounded-lg btn-ice text-[11px] font-bold shrink-0">Mezclar</button>
-        </div>
       </div>
     </div>
   </div>
@@ -2019,66 +2024,70 @@
     </div>
   </div>
 
-  <!-- 3-DOTS TRACK ACTION SHEET (ALL 12 ACTIONS PRESERVED!) -->
+  <!-- 3-DOTS TRACK ACTION SHEET (ALL 12 ACTIONS · ZERO-SCROLL FIT!) -->
   <div id="trackMenuSheet" class="hidden fixed inset-0 z-[56] bg-black/60 backdrop-blur-md flex items-end sm:items-center justify-center p-0 sm:p-4">
-    <div class="sheet-slide w-full max-w-md rounded-t-[28px] sm:rounded-[28px] glass-modal p-4 pb-[max(20px,env(safe-area-inset-bottom))] space-y-2 max-h-[88vh] overflow-y-auto no-scrollbar">
-      <div class="flex items-center gap-3 pb-3 border-b border-white/[0.1]">
-        <div id="tmCover" class="w-12 h-12 rounded-xl overflow-hidden bg-black/40 shrink-0 ring-1 ring-white/10"></div>
+    <div class="sheet-slide w-full max-w-md rounded-t-[28px] sm:rounded-[28px] glass-modal p-4 pb-[max(16px,env(safe-area-inset-bottom))] space-y-2.5 max-h-[92dvh] overflow-hidden">
+      <div class="flex items-center gap-3 pb-2.5 border-b border-white/[0.1]">
+        <div id="tmCover" class="w-11 h-11 rounded-xl overflow-hidden bg-black/40 shrink-0 ring-1 ring-white/10"></div>
         <div class="min-w-0 flex-1">
-          <div id="tmTitle" class="text-[14.5px] font-bold text-white truncate">Canción</div>
-          <div id="tmSub" class="text-[12px] text-white/60 truncate">Artista</div>
+          <div id="tmTitle" class="text-[14px] font-bold text-white truncate">Canción</div>
+          <div id="tmSub" class="text-[11.5px] text-white/60 truncate">Artista</div>
         </div>
         <button id="tmCloseBtn" class="w-8 h-8 rounded-full glass-pill text-white/80 text-xs shrink-0">✕</button>
       </div>
-      <div class="space-y-0.5 text-[13.5px]">
-        <button id="tmPlayNext" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/[0.1] flex items-center gap-3 text-left text-white transition">
-          <svg class="w-4 h-4 text-white/60 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4l10 8-10 8V4zM19 5v14"/></svg>
-          <span>Reproducir a continuación</span>
+
+      <!-- Top 4 Quick Actions (1-tap icon tiles) -->
+      <div class="grid grid-cols-4 gap-1.5 text-center">
+        <button id="tmPlayNext" class="p-2 rounded-2xl glass-card-quick flex flex-col items-center justify-center gap-1 text-white transition">
+          <svg class="w-4 h-4 text-ice shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M5 4l10 8-10 8V4zM19 5v14"/></svg>
+          <span class="text-[10px] font-semibold leading-tight truncate max-w-full">Siguiente</span>
         </button>
-        <button id="tmAddQueue" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/[0.1] flex items-center gap-3 text-left text-white transition">
-          <svg class="w-4 h-4 text-white/60 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h10M18 12v6M15 15h6"/></svg>
-          <span>Añadir a la cola</span>
+        <button id="tmAddQueue" class="p-2 rounded-2xl glass-card-quick flex flex-col items-center justify-center gap-1 text-white transition">
+          <svg class="w-4 h-4 text-white/80 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 6h16M4 12h10M4 18h10M18 12v6M15 15h6"/></svg>
+          <span class="text-[10px] font-semibold leading-tight truncate max-w-full">A la cola</span>
         </button>
-        <button id="tmStartMix" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/[0.1] flex items-center gap-3 text-left text-white transition">
+        <button id="tmStartMix" class="p-2 rounded-2xl glass-card-quick flex flex-col items-center justify-center gap-1 text-white transition">
           <svg class="w-4 h-4 text-ice shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4.9 19.1C1 15.2 1 8.8 4.9 4.9M19.1 4.9c3.9 3.9 3.9 10.2 0 14.1"/><circle cx="12" cy="12" r="2.5"/></svg>
-          <span>Iniciar Mix</span>
+          <span class="text-[10px] font-semibold leading-tight truncate max-w-full">Iniciar Mix</span>
         </button>
-        <button id="tmAddPl" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/[0.1] flex items-center gap-3 text-left text-white transition">
-          <svg class="w-4 h-4 text-white/60 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
-          <span>Añadir a una playlist</span>
+        <button id="tmAddPl" class="p-2 rounded-2xl glass-card-quick flex flex-col items-center justify-center gap-1 text-white transition">
+          <svg class="w-4 h-4 text-white/80 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 5v14M5 12h14"/></svg>
+          <span class="text-[10px] font-semibold leading-tight truncate max-w-full">Playlist</span>
         </button>
-        <button id="tmRemovePl" class="hidden w-full px-3 py-2.5 rounded-xl hover:bg-rose-500/20 flex items-center gap-3 text-left text-rose-300 transition">
-          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
+      </div>
+
+      <!-- Remaining Actions in Clean 2-Column Grid (Zero Vertical Scroll!) -->
+      <div class="grid grid-cols-2 gap-1.5 text-[12px]">
+        <button id="tmPinQuick" class="px-3 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.07] flex items-center gap-2 text-left text-white transition">
+          <svg class="w-3.5 h-3.5 text-white/65 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76z"/></svg>
+          <span id="tmPinLbl" class="truncate">Fijar en acceso rápido</span>
+        </button>
+        <button id="tmOffline" class="px-3 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.07] flex items-center gap-2 text-left text-white transition">
+          <svg class="w-3.5 h-3.5 text-white/65 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
+          <span id="tmOfflineLbl" class="truncate">Guardar offline</span>
+        </button>
+        <button id="tmGoAlbum" class="px-3 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.07] flex items-center gap-2 text-left text-white transition">
+          <svg class="w-3.5 h-3.5 text-white/65 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>
+          <span class="truncate">Ir al álbum</span>
+        </button>
+        <button id="tmGoArtist" class="px-3 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.07] flex items-center gap-2 text-left text-white transition">
+          <svg class="w-3.5 h-3.5 text-white/65 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>
+          <span class="truncate">Ir al artista</span>
+        </button>
+        <button id="tmCredits" class="px-3 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.07] flex items-center gap-2 text-left text-white transition">
+          <svg class="w-3.5 h-3.5 text-white/65 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
+          <span class="truncate">Ver créditos</span>
+        </button>
+        <button id="tmShare" class="px-3 py-2.5 rounded-xl bg-white/[0.05] hover:bg-white/[0.11] border border-white/[0.07] flex items-center gap-2 text-left text-white transition">
+          <svg class="w-3.5 h-3.5 text-white/65 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
+          <span class="truncate">Compartir</span>
+        </button>
+        <button id="tmRemovePl" class="hidden col-span-2 px-3 py-2 rounded-xl bg-rose-500/12 hover:bg-rose-500/22 border border-rose-400/20 flex items-center justify-center gap-2 text-rose-300 font-medium transition">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
           <span>Quitar de esta playlist</span>
         </button>
-        <button id="tmPinQuick" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/[0.1] flex items-center gap-3 text-left text-white transition">
-          <svg class="w-4 h-4 text-white/60 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 17v5M9 10.76a2 2 0 0 1-1.11 1.79l-1.78.9A2 2 0 0 0 5 15.24V17h14v-1.76a2 2 0 0 0-1.11-1.79l-1.78-.9A2 2 0 0 1 15 10.76V6h1a2 2 0 0 0 0-4H8a2 2 0 0 0 0 4h1v4.76z"/></svg>
-          <span id="tmPinLbl">Fijar en acceso rápido</span>
-        </button>
-        <button id="tmOffline" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/[0.1] flex items-center gap-3 text-left text-white transition">
-          <svg class="w-4 h-4 text-white/60 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4M7 10l5 5 5-5M12 15V3"/></svg>
-          <span id="tmOfflineLbl">Descargar para escuchar offline</span>
-        </button>
-        <div class="h-px bg-white/[0.1] my-1"></div>
-        <button id="tmGoAlbum" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/[0.1] flex items-center gap-3 text-left text-white transition">
-          <svg class="w-4 h-4 text-white/60 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="12" r="2.5"/></svg>
-          <span>Ir al álbum</span>
-        </button>
-        <button id="tmGoArtist" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/[0.1] flex items-center gap-3 text-left text-white transition">
-          <svg class="w-4 h-4 text-white/60 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 20c1.5-4 5-6 8-6s6.5 2 8 6"/></svg>
-          <span>Ir al artista</span>
-        </button>
-        <button id="tmCredits" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/[0.1] flex items-center gap-3 text-left text-white transition">
-          <svg class="w-4 h-4 text-white/60 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M12 16v-4M12 8h.01"/></svg>
-          <span>Ver créditos de la canción</span>
-        </button>
-        <button id="tmShare" class="w-full px-3 py-2.5 rounded-xl hover:bg-white/[0.1] flex items-center gap-3 text-left text-white transition">
-          <svg class="w-4 h-4 text-white/60 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
-          <span>Compartir con gente</span>
-        </button>
-        <div class="h-px bg-white/[0.1] my-1"></div>
-        <button id="tmClearQueue" class="w-full px-3 py-2.5 rounded-xl hover:bg-rose-500/20 flex items-center gap-3 text-left text-rose-300 transition">
-          <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
+        <button id="tmClearQueue" class="col-span-2 px-3 py-2 rounded-xl bg-rose-500/10 hover:bg-rose-500/20 border border-rose-400/15 flex items-center justify-center gap-2 text-rose-300 font-medium transition">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M18 6L6 18M6 6l12 12"/></svg>
           <span>Cerrar cola</span>
         </button>
       </div>
@@ -2959,7 +2968,24 @@
       img.src = url;
     }
 
-    async function playDirectItem(item, preserveQueue = false) {
+    let playBackStack = [];
+    let lastPrevTapMs = 0;
+    function sameTrackRef(a, b) {
+      if (!a || !b) return false;
+      if (a.id && b.id && a.id === b.id) return true;
+      return norm(`${a.artist || ''}_${cleanTrackTitle(a.title || '')}`) === norm(`${b.artist || ''}_${cleanTrackTitle(b.title || '')}`);
+    }
+    function pushTrackHistory(outgoing, incoming) {
+      if (!outgoing || sameTrackRef(outgoing, incoming)) return;
+      const top = playBackStack[playBackStack.length - 1];
+      if (top && sameTrackRef(top, outgoing)) return;
+      playBackStack.push({ ...outgoing });
+      if (playBackStack.length > 60) playBackStack.shift();
+    }
+
+    async function playDirectItem(item, preserveQueue = false, skipHistory = false) {
+      const outgoing = state.current;
+      if (!skipHistory) pushTrackHistory(outgoing, item);
       stopAll();
       // IMPORTANT: Initialize & resume AudioContext synchronously inside user gesture before .play()!
       ensureWebAudio();
@@ -2974,7 +3000,7 @@
 
       if (!preserveQueue) rebuildDjQueueFrom(item);
       else {
-        djUpNextQueue = djUpNextQueue.filter(x => x.id !== item.id);
+        if (djUpNextQueue.length && sameTrackRef(djUpNextQueue[0], item)) djUpNextQueue.shift();
         state.deckItem.B = djUpNextQueue[0] || (state.repeatMode === 'all' ? activeQueueOrigin[0] : null);
         renderDjQueue();
       }
@@ -3032,17 +3058,26 @@
       }
     }
 
-    function playYouTubeTrack(tr, openPlayer = false, customQueue = null) {
+    function playYouTubeTrack(tr, openPlayer = false, customQueue = null, preserveQueue = false, skipHistory = false) {
+      const outgoing = state.current;
+      const nextObj = { ...tr, type: 'youtube' };
+      if (!skipHistory) pushTrackHistory(outgoing, nextObj);
       stopAll();
-      state.current = { ...tr, type: 'youtube' };
+      state.current = nextObj;
       state.deckItem.A = state.current;
       state.autoMixedCurrent = false;
       state.lyricOffset = 0;
       document.getElementById('lrcSyncReadout').textContent = '0.0s';
       loadTurntableLabel(tr.cover);
       recordRecent(state.current);
-      if (customQueue && customQueue.length) activeAlbumQueue = customQueue;
-      rebuildDjQueueFrom(state.current, customQueue || (activeAlbumQueue.length ? activeAlbumQueue : null));
+      if (!preserveQueue) {
+        if (customQueue && customQueue.length) activeAlbumQueue = customQueue;
+        rebuildDjQueueFrom(state.current, customQueue || (activeAlbumQueue.length ? activeAlbumQueue : null));
+      } else {
+        if (djUpNextQueue.length && sameTrackRef(djUpNextQueue[0], state.current)) djUpNextQueue.shift();
+        state.deckItem.B = djUpNextQueue[0] || (state.repeatMode === 'all' ? activeQueueOrigin[0] : null);
+        renderDjQueue();
+      }
       if (openPlayer) setPlayerOpen(true);
       updatePlayerUI();
       syncYouTubePosition();
@@ -3115,14 +3150,15 @@
     }
 
     // Play ANY track from ANY artist/album in the world (100% FULL — NEVER 30s!)
-    async function playAlbumTrack(artist, title, album, cover, durationSec, tint, albumQueue = null) {
+    async function playAlbumTrack(artist, title, album, cover, durationSec, tint, albumQueue = null, preserveQueue = false, skipHistory = false) {
       const cleanT = cleanTrackTitle(title);
       const key = norm(`${artist} ${cleanT}`);
-      if (albumQueue && albumQueue.length) activeAlbumQueue = albumQueue;
+      if (!preserveQueue && albumQueue && albumQueue.length) activeAlbumQueue = albumQueue;
+      const qArg = preserveQueue ? null : (albumQueue || activeAlbumQueue);
 
       // 1. Check permanent local ID cache (0 quota!)
       if (ytResolvedCache[key]) {
-        return playYouTubeTrack({ id: ytResolvedCache[key], title, artist, album, duration: durationSec, cover, tint: tint || '#1e1e26' }, false, albumQueue || activeAlbumQueue);
+        return playYouTubeTrack({ id: ytResolvedCache[key], title, artist, album, duration: durationSec, cover, tint: tint || '#1e1e26' }, false, qArg, preserveQueue, skipHistory);
       }
 
       // 2. If playing from an official album, resolve the WHOLE album playlist in 101 units (caches 10-25 tracks at once!)
@@ -3133,7 +3169,7 @@
           if (batchRes === -1) return; // quota exceeded already notified
           if (ytResolvedCache[key]) {
             if (batchRes > 1) toast(`Álbum completo en caché (${batchRes} temas)`);
-            return playYouTubeTrack({ id: ytResolvedCache[key], title, artist, album, duration: durationSec, cover, tint: tint || '#1e1e26' }, false, albumQueue || activeAlbumQueue);
+            return playYouTubeTrack({ id: ytResolvedCache[key], title, artist, album, duration: durationSec, cover, tint: tint || '#1e1e26' }, false, qArg, preserveQueue, skipHistory);
           }
         }
 
@@ -3154,7 +3190,7 @@
             const vid = res?.items?.[0]?.id?.videoId;
             if (vid) {
               cacheResolvedVideo(key, vid);
-              return playYouTubeTrack({ id: vid, title, artist, album, duration: durationSec, cover, tint: tint || '#1e1e26' }, false, albumQueue || activeAlbumQueue);
+              return playYouTubeTrack({ id: vid, title, artist, album, duration: durationSec, cover, tint: tint || '#1e1e26' }, false, qArg, preserveQueue, skipHistory);
             }
           }
         } catch {
@@ -3168,7 +3204,7 @@
         const exactAud = (aud.data || []).find(t => t.is_streamable !== false && t.duration > 60 && norm(t.title).includes(norm(cleanT)) && norm(t.user?.name || '').includes(norm(artist).split(' ')[0]));
         if (exactAud) {
           recordRecent(mapAudius(exactAud));
-          return playDirectItem(mapAudius(exactAud));
+          return playDirectItem(mapAudius(exactAud), preserveQueue, skipHistory);
         }
       } catch {}
 
@@ -3229,15 +3265,15 @@
         }
         if (myMix !== mixSessionId) return;
 
-        // 2. Switch to next track while starting low volume
+        // 2. Switch to next track while starting low volume (preserving queue & recording history)
         inSmoothMixSwitch = true;
         try {
           if (nextTrack.type === 'albumTrack') {
-            await playAlbumTrack(nextTrack.artist, nextTrack.title, nextTrack.album, nextTrack.cover, nextTrack.duration, nextTrack.tint, activeAlbumQueue);
+            await playAlbumTrack(nextTrack.artist, nextTrack.title, nextTrack.album, nextTrack.cover, nextTrack.duration, nextTrack.tint, null, true, false);
           } else if (nextTrack.type === 'youtube') {
-            playYouTubeTrack(nextTrack, false);
+            playYouTubeTrack(nextTrack, false, null, true, false);
           } else {
-            await playDirectItem(nextTrack, true);
+            await playDirectItem(nextTrack, true, false);
           }
         } finally {
           inSmoothMixSwitch = false;
@@ -3332,9 +3368,10 @@
             deckBass[toKey].gain.setValueAtTime(0, audioCtx.currentTime);
             if (style.echoTail) { state.reverbWet = prevWet; syncDSP(); }
             if (style.slowBlend) applyPlaybackRate(toEl, null, nextTrack);
+            pushTrackHistory(state.current, nextTrack);
             state.activeDeck = toKey; state.current = nextTrack;
             loadTurntableLabel(nextTrack.cover);
-            djUpNextQueue = djUpNextQueue.filter(x => x.id !== nextTrack.id);
+            djUpNextQueue = djUpNextQueue.filter(x => !sameTrackRef(x, nextTrack));
             if (!djUpNextQueue.length) rebuildDjQueueFrom(nextTrack);
             else { state.deckItem[fromKey] = djUpNextQueue[0] || null; renderDjQueue(); }
             state.djMixing = false; state.autoMixedCurrent = false;
@@ -3369,11 +3406,11 @@
       updatePlayerUI();
     }
 
-    function playAnyItem(it, customQueue = null, preserveQueue = false) {
+    function playAnyItem(it, customQueue = null, preserveQueue = false, skipHistory = false) {
       if (!it) return;
-      if (it.type === 'albumTrack') return playAlbumTrack(it.artist, it.title, it.album, it.cover, it.duration, it.tint, customQueue || activeAlbumQueue);
-      if (it.type === 'youtube') return playYouTubeTrack(it, false, customQueue);
-      return playDirectItem(it, preserveQueue);
+      if (it.type === 'albumTrack') return playAlbumTrack(it.artist, it.title, it.album, it.cover, it.duration, it.tint, preserveQueue ? null : (customQueue || activeAlbumQueue), preserveQueue, skipHistory);
+      if (it.type === 'youtube') return playYouTubeTrack(it, false, preserveQueue ? null : customQueue, preserveQueue, skipHistory);
+      return playDirectItem(it, preserveQueue, skipHistory);
     }
 
     async function fetchAutoplaySuggestions(seed) {
@@ -3469,7 +3506,7 @@
       if (state.shuffle && djUpNextQueue.length > 1) {
         djUpNextQueue = shuffleArray(djUpNextQueue);
       } else if (!state.shuffle && activeQueueOrigin.length && state.current) {
-        const idx = activeQueueOrigin.findIndex(x => x.id === state.current.id || norm(`${x.artist}_${x.title}`) === norm(`${state.current.artist}_${state.current.title}`));
+        const idx = activeQueueOrigin.findIndex(x => sameTrackRef(x, state.current));
         djUpNextQueue = idx >= 0 ? activeQueueOrigin.slice(idx + 1) : [...activeQueueOrigin];
       }
       state.deckItem[state.activeDeck === 'A' ? 'B' : 'A'] = djUpNextQueue[0] || null;
@@ -3498,6 +3535,7 @@
       djUpNextQueue = [];
       activeQueueOrigin = [];
       activeAlbumQueue = [];
+      playBackStack = [];
       state.deckItem.B = null;
       renderDjQueue();
       updatePlayerUI();
@@ -3526,27 +3564,48 @@
       const other = state.activeDeck === 'A' ? 'B' : 'A';
       state.deckItem[other] = djUpNextQueue[0] || null;
 
-      if (next.type === 'albumTrack') return playAlbumTrack(next.artist, next.title, next.album, next.cover, next.duration, next.tint, [next, ...djUpNextQueue]);
-      if (next.type === 'youtube') return playYouTubeTrack(next, false, [next, ...djUpNextQueue]);
-      if (document.getElementById('djAutoCheck').checked && state.isPlaying && !state.usingFallback && state.current && state.current.type !== 'youtube') {
+      // Auto-mix only on automatic track end (manual Next skips immediately & cleanly records history!)
+      if (fromEnded && document.getElementById('djAutoCheck').checked && state.isPlaying && !state.usingFallback && state.current && state.current.type !== 'youtube' && next.type !== 'youtube' && next.type !== 'albumTrack') {
         djUpNextQueue.unshift(next);
         state.deckItem[other] = next;
         return triggerRealAiDjMix();
       }
-      playDirectItem(next, true);
+      return playAnyItem(next, null, true, false);
     }
 
     function prevItem() {
       if (!state.current) return;
-      if (canSeekTrack(state.current) && getCurTime() > 4) {
+      const nowMs = performance.now();
+      // If deep into a seekable song (>8s) and not double-tapping, restart track once; otherwise go straight to exact previous track!
+      if (canSeekTrack(state.current) && getCurTime() > 8 && (nowMs - lastPrevTapMs > 3500)) {
+        lastPrevTapMs = nowMs;
         seekToSeconds(0);
+        const backTarget = playBackStack[playBackStack.length - 1];
+        toast(backTarget ? `Inicio · pulsa otra vez para volver a ${backTarget.title}` : 'Inicio de la canción');
         return;
       }
-      const pool = activeQueueOrigin.length ? activeQueueOrigin : (activeAlbumQueue.length && state.current.type === 'youtube' ? activeAlbumQueue : getPoolFor(state.current));
-      const i = pool.findIndex(x => x.id === state.current.id || norm(`${x.artist}_${x.title}`) === norm(`${state.current.artist}_${state.current.title}`));
-      const prev = pool[(i - 1 + pool.length) % pool.length];
+      lastPrevTapMs = 0;
+
+      const outgoing = { ...state.current };
+      let prev = null;
+      while (playBackStack.length) {
+        const cand = playBackStack.pop();
+        if (!sameTrackRef(cand, outgoing)) { prev = cand; break; }
+      }
+      if (!prev) {
+        const pool = activeQueueOrigin.length ? activeQueueOrigin : (activeAlbumQueue.length && outgoing.type === 'youtube' ? activeAlbumQueue : getPoolFor(outgoing));
+        const i = pool.findIndex(x => sameTrackRef(x, outgoing));
+        prev = pool[(i - 1 + pool.length) % pool.length];
+      }
       if (!prev) return;
-      playAnyItem(prev, pool, false);
+
+      // Keep outgoing track right at the front of Up-Next so clicking Siguiente returns straight to it!
+      if (!djUpNextQueue.length || !sameTrackRef(djUpNextQueue[0], outgoing)) {
+        djUpNextQueue.unshift(outgoing);
+      }
+      const other = state.activeDeck === 'A' ? 'B' : 'A';
+      state.deckItem[other] = djUpNextQueue[0] || null;
+      playAnyItem(prev, null, true, true);
     }
 
     function getCurTime() {
@@ -5616,6 +5675,7 @@
 
       const wasMobileTab = state.activeTab === 'mobile';
       state.activeTab = tab; state.carMode = false;
+      if (typeof syncRootScrollLock === 'function') syncRootScrollLock();
       if (tab !== 'playlist') activePlaylistCtx = null;
       document.getElementById('carStage').classList.add('hidden');
       document.getElementById('mainContent').classList.remove('hidden');
@@ -5665,11 +5725,11 @@
       document.getElementById('fpAudioStage').classList.toggle('hidden', isVid);
       document.getElementById('fpVideoStage').classList.toggle('hidden', !isVid);
       document.getElementById('fpMediaAudioBtn').className = !isVid
-        ? 'px-4 py-1 rounded-full text-[11.5px] btn-ice transition'
-        : 'px-4 py-1 rounded-full text-[11.5px] font-medium text-white/70 hover:text-white transition';
+        ? 'px-3.5 sm:px-4 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-[11.5px] btn-ice transition'
+        : 'px-3.5 sm:px-4 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-[11.5px] font-medium text-white/70 hover:text-white transition';
       document.getElementById('fpMediaVideoBtn').className = isVid
-        ? 'px-4 py-1 rounded-full text-[11.5px] btn-ice transition'
-        : 'px-4 py-1 rounded-full text-[11.5px] font-medium text-white/70 hover:text-white transition';
+        ? 'px-3.5 sm:px-4 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-[11.5px] btn-ice transition'
+        : 'px-3.5 sm:px-4 py-0.5 sm:py-1 rounded-full text-[11px] sm:text-[11.5px] font-medium text-white/70 hover:text-white transition';
       setTimeout(() => {
         syncYouTubePosition();
         if (isVid && state.current?.type === 'youtube') showSonaVidHud(true);
@@ -5681,8 +5741,8 @@
       ['flagship', 'vinyl', 'spectrum'].forEach(s => document.getElementById(`skin-${s}`).classList.toggle('hidden', s !== sk));
       document.querySelectorAll('.skin-btn').forEach(b => {
         b.className = b.dataset.skin === sk
-          ? 'skin-btn px-3.5 py-1.5 rounded-full text-[11.5px] btn-ice shrink-0 transition'
-          : 'skin-btn px-3.5 py-1.5 rounded-full text-[11.5px] font-medium text-white/70 hover:text-white shrink-0 transition';
+          ? 'skin-btn px-3 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-[11.5px] btn-ice shrink-0 transition'
+          : 'skin-btn px-3 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[11px] sm:text-[11.5px] font-medium text-white/70 hover:text-white shrink-0 transition';
       });
       setTimeout(() => {
         syncYouTubePosition();
@@ -5691,12 +5751,18 @@
       }, 45);
     }
 
+    function syncRootScrollLock() {
+      const locked = Boolean(state.playerOpen || state.carMode);
+      document.documentElement.style.overflow = locked ? 'hidden' : '';
+      document.body.style.overflow = locked ? 'hidden' : '';
+    }
+
     function setPlayerOpen(open) {
       state.playerOpen = open;
       const fp = document.getElementById('fullPlayer');
       fp.classList.toggle('translate-y-full', !open);
       fp.classList.toggle('translate-y-0', open);
-      document.body.style.overflow = open ? 'hidden' : '';
+      syncRootScrollLock();
       setTimeout(syncYouTubePosition, 320);
       syncYouTubePosition();
     }
@@ -6026,10 +6092,10 @@
       if (containerPl) menuPlaylistId = containerPl.id;
 
       const isPinned = pinnedItems.some(x => x.id === item.id);
-      document.getElementById('tmPinLbl').textContent = isPinned ? 'Desfijar de acceso rápido' : 'Fijar en acceso rápido';
+      document.getElementById('tmPinLbl').textContent = isPinned ? 'Desfijar acceso' : 'Fijar acceso';
 
       const isOff = Boolean(offlineMap[item.id]);
-      document.getElementById('tmOfflineLbl').textContent = isOff ? 'Quitar descarga offline' : 'Descargar para escuchar offline';
+      document.getElementById('tmOfflineLbl').textContent = isOff ? 'Quitar offline' : 'Guardar offline';
 
       document.getElementById('trackMenuSheet').classList.remove('hidden');
       syncYouTubePosition();
@@ -6324,8 +6390,11 @@
         }
       }
 
-      // Left Flank (Previous track from history or pool)
-      const prevCandidate = recentHistory.find(x => x.id !== tr.id) || URBAN_RADIOS_ES.find(x => x.id !== tr.id) || URBAN_RADIOS_ES[0];
+      // Left Flank (Exact previous track from playBackStack, or history/pool fallback)
+      const prevCandidate = (playBackStack.length ? playBackStack[playBackStack.length - 1] : null)
+        || recentHistory.find(x => !sameTrackRef(x, tr))
+        || URBAN_RADIOS_ES.find(x => !sameTrackRef(x, tr))
+        || URBAN_RADIOS_ES[0];
       const pc = document.getElementById('aaPrevCoverImg');
       const pl = document.getElementById('aaPrevLabel');
       if (pc && prevCandidate) pc.innerHTML = coverHTML(prevCandidate.cover);
@@ -6803,6 +6872,7 @@
         updatePlayerUI();
         updateDriveStageCovers();
       }
+      syncRootScrollLock();
       syncYouTubePosition();
     }
     document.getElementById('quickCarBtn').onclick = () => openCarMode();
@@ -7369,6 +7439,10 @@
       const next = typeof force === 'boolean' ? force : pop.classList.contains('hidden');
       state.djPopoverOpen = next;
       pop.classList.toggle('hidden', !next);
+      // When opened over Full Player or SONA Drive on mobile, anchor near bottom edge so full card stays comfortably inside 100dvh
+      const inOverlay = Boolean(state.playerOpen || state.carMode);
+      pop.style.bottom = (window.innerWidth < 1024 && inOverlay) ? 'max(14px, env(safe-area-inset-bottom))' : '';
+      pop.style.maxHeight = (window.innerWidth < 1024 && inOverlay) ? 'calc(100dvh - 28px)' : '';
       ['dockDjBtn', 'miniDjBtn', 'fpOpenSonaDj'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.classList.toggle('is-active', next);

@@ -1,0 +1,348 @@
+package com.sona.music
+
+import android.Manifest
+import android.annotation.SuppressLint
+import android.content.Intent
+import android.content.pm.PackageManager
+import android.graphics.Color
+import android.net.Uri
+import android.os.Build
+import android.os.Bundle
+import android.view.View
+import android.view.ViewGroup
+import android.view.WindowManager
+import android.webkit.CookieManager
+import android.webkit.JavascriptInterface
+import android.webkit.WebChromeClient
+import android.webkit.WebResourceError
+import android.webkit.WebResourceRequest
+import android.webkit.WebSettings
+import android.webkit.WebView
+import android.webkit.WebViewClient
+import android.widget.FrameLayout
+import android.widget.Toast
+import androidx.activity.OnBackPressedCallback
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.appcompat.app.AppCompatActivity
+import androidx.core.content.ContextCompat
+import androidx.core.view.WindowCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+
+class MainActivity : AppCompatActivity() {
+
+    companion object {
+        private const val SONA_WEB_BASE = "https://sergiiopachecoo.github.io/mochy-music-stream/"
+    }
+
+    private lateinit var rootContainer: FrameLayout
+    private lateinit var webView: SonaWebView
+    private var customFullscreenView: View? = null
+    private var customFullscreenCallback: WebChromeClient.CustomViewCallback? = null
+    private var initialUpdateChecked = false
+    private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+
+    private val notifPermLauncher = registerForActivityResult(
+        ActivityResultContracts.RequestPermission()
+    ) { /* Permission result handled gracefully */ }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    override fun onCreate(savedInstanceState: Bundle?) {
+        super.onCreate(savedInstanceState)
+
+        WindowCompat.setDecorFitsSystemWindows(window, true)
+        window.statusBarColor = Color.parseColor("#08090F")
+        window.navigationBarColor = Color.parseColor("#08090F")
+
+        rootContainer = FrameLayout(this).apply {
+            setBackgroundColor(Color.parseColor("#08090F"))
+            layoutParams = ViewGroup.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT,
+                ViewGroup.LayoutParams.MATCH_PARENT
+            )
+        }
+
+        webView = SonaWebView(this).apply {
+            setBackgroundColor(Color.parseColor("#08090F"))
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        }
+        rootContainer.addView(webView)
+        setContentView(rootContainer)
+
+        requestNotificationsIfNeeded()
+        startMediaService()
+        configureWebView()
+        setupBackNavigation()
+
+        SonaBridgeBus.attachWebDispatcher { jsCall ->
+            runOnUiThread {
+                webView.evaluateJavascript(jsCall, null)
+            }
+        }
+
+        loadFreshSonaApp()
+    }
+
+    private fun startMediaService() {
+        try {
+            val svcIntent = Intent(this, SonaMediaService::class.java)
+            startService(svcIntent)
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun requestNotificationsIfNeeded() {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+            if (ContextCompat.checkSelfPermission(this, Manifest.permission.POST_NOTIFICATIONS)
+                != PackageManager.PERMISSION_GRANTED
+            ) {
+                notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
+        }
+    }
+
+    @SuppressLint("SetJavaScriptEnabled")
+    private fun configureWebView() {
+        WebView.setWebContentsDebuggingEnabled(BuildConfig.DEBUG)
+
+        val settings = webView.settings
+        settings.javaScriptEnabled = true
+        settings.domStorageEnabled = true
+        settings.databaseEnabled = true
+        settings.mediaPlaybackRequiresUserGesture = false
+        settings.allowContentAccess = true
+        settings.allowFileAccess = false
+        settings.loadWithOverviewMode = true
+        settings.useWideViewPort = true
+        settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
+        settings.cacheMode = WebSettings.LOAD_DEFAULT
+        settings.javaScriptCanOpenWindowsAutomatically = true
+        // Standard modern mobile Chrome UA so YouTube IFrame and streams work reliably
+        settings.userAgentString = settings.userAgentString.replace("; wv)", ")")
+
+        CookieManager.getInstance().setAcceptCookie(true)
+        CookieManager.getInstance().setAcceptThirdPartyCookies(webView, true)
+
+        webView.addJavascriptInterface(SonaJsInterface(), "SonaAndroid")
+
+        webView.webViewClient = object : WebViewClient() {
+            override fun onPageFinished(view: WebView?, url: String?) {
+                super.onPageFinished(view, url)
+                if (!initialUpdateChecked && url?.startsWith(SONA_WEB_BASE) == true) {
+                    initialUpdateChecked = true
+                    checkApkUpdate(manual = false)
+                }
+            }
+
+            override fun shouldOverrideUrlLoading(view: WebView?, request: WebResourceRequest?): Boolean {
+                val uri = request?.url ?: return false
+                val host = uri.host?.lowercase() ?: return false
+                val keepInside = host.endsWith("github.io") ||
+                    host.endsWith("youtube.com") ||
+                    host.endsWith("youtube-nocookie.com") ||
+                    host.endsWith("youtu.be") ||
+                    host.endsWith("google.com")
+                if (keepInside) return false
+
+                return try {
+                    startActivity(Intent(Intent.ACTION_VIEW, uri))
+                    true
+                } catch (_: Exception) {
+                    false
+                }
+            }
+
+            override fun onReceivedError(
+                view: WebView?,
+                request: WebResourceRequest?,
+                error: WebResourceError?
+            ) {
+                if (request?.isForMainFrame == true) {
+                    val retryHtml = """
+                        <!DOCTYPE html>
+                        <html lang="es">
+                        <head><meta name="viewport" content="width=device-width,initial-scale=1"/></head>
+                        <body style="margin:0;height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;background:#08090f;color:#fff;font-family:system-ui,sans-serif;text-align:center;padding:24px;">
+                          <div style="font-size:28px;font-weight:800;letter-spacing:0.12em;margin-bottom:10px;">SONA</div>
+                          <p style="color:#a1a1b5;font-size:14px;max-width:290px;margin:0 0 24px;">Sin conexión a internet para cargar el catálogo. Comprueba tu red e inténtalo de nuevo.</p>
+                          <button onclick="location.href='$SONA_WEB_BASE?app=android'" style="background:#dfd9fa;color:#111119;border:0;border-radius:999px;padding:12px 28px;font-weight:700;font-size:14px;">Reintentar</button>
+                        </body>
+                        </html>
+                    """.trimIndent()
+                    view?.loadDataWithBaseURL(SONA_WEB_BASE, retryHtml, "text/html", "UTF-8", null)
+                }
+            }
+        }
+
+        webView.webChromeClient = object : WebChromeClient() {
+            override fun onShowCustomView(view: View?, callback: CustomViewCallback?) {
+                if (view == null) return
+                customFullscreenView?.let { rootContainer.removeView(it) }
+                customFullscreenView = view
+                customFullscreenCallback = callback
+                rootContainer.addView(
+                    view,
+                    FrameLayout.LayoutParams(
+                        FrameLayout.LayoutParams.MATCH_PARENT,
+                        FrameLayout.LayoutParams.MATCH_PARENT
+                    )
+                )
+                setImmersiveSystemBars(true)
+            }
+
+            override fun onHideCustomView() {
+                customFullscreenView?.let { rootContainer.removeView(it) }
+                customFullscreenView = null
+                customFullscreenCallback?.onCustomViewHidden()
+                customFullscreenCallback = null
+                setImmersiveSystemBars(false)
+            }
+        }
+    }
+
+    private fun loadFreshSonaApp() {
+        // Clear HTTP cache only (preserves localStorage: playlists, favorites, history, YT API key!)
+        // so every update pushed to GitHub Pages appears automatically on app launch.
+        webView.clearCache(true)
+        val cacheBust = System.currentTimeMillis() / 15000L
+        val carParam = if (intent?.getBooleanExtra("open_drive", false) == true) "&car=1" else ""
+        webView.loadUrl("${SONA_WEB_BASE}?app=android&v=${cacheBust}${carParam}")
+    }
+
+    private fun setupBackNavigation() {
+        onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
+            override fun handleOnBackPressed() {
+                if (customFullscreenView != null) {
+                    webView.webChromeClient?.onHideCustomView()
+                    return
+                }
+                webView.evaluateJavascript(
+                    "(window.SonaWebBridge && window.SonaWebBridge.handleBack()) ? '1' : '0'"
+                ) { res ->
+                    if (res != "\"1\"" && res != "1") {
+                        if (SonaBridgeBus.isPlaying) {
+                            moveTaskToBack(true)
+                        } else {
+                            isEnabled = false
+                            onBackPressedDispatcher.onBackPressed()
+                        }
+                    }
+                }
+            }
+        })
+    }
+
+    private fun setImmersiveSystemBars(immersive: Boolean) {
+        val controller = WindowInsetsControllerCompat(window, rootContainer)
+        if (immersive) {
+            controller.hide(WindowInsetsCompat.Type.systemBars())
+            controller.systemBarsBehavior =
+                WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+        } else {
+            controller.show(WindowInsetsCompat.Type.systemBars())
+        }
+    }
+
+    private fun checkApkUpdate(manual: Boolean) {
+        uiScope.launch {
+            val rel = AppUpdater.checkLatestRelease()
+            if (rel != null) {
+                val verJs = JSONObject.quote(rel.version)
+                val urlJs = JSONObject.quote(rel.downloadUrl)
+                val notesJs = JSONObject.quote(rel.notes)
+                webView.evaluateJavascript(
+                    "window.SonaWebBridge && window.SonaWebBridge.onUpdateAvailable($verJs, $urlJs, $notesJs)",
+                    null
+                )
+            } else if (manual) {
+                Toast.makeText(
+                    this@MainActivity,
+                    "SONA v${BuildConfig.VERSION_NAME} ya está al día",
+                    Toast.LENGTH_SHORT
+                ).show()
+            }
+        }
+    }
+
+    override fun onDestroy() {
+        SonaBridgeBus.attachWebDispatcher(null)
+        uiScope.cancel()
+        super.onDestroy()
+    }
+
+    inner class SonaJsInterface {
+        @JavascriptInterface
+        fun getAppVersion(): String = BuildConfig.VERSION_NAME
+
+        @JavascriptInterface
+        fun syncPlayback(jsonStr: String) {
+            SonaBridgeBus.updatePlaybackFromJson(jsonStr)
+        }
+
+        @JavascriptInterface
+        fun syncLibrary(jsonStr: String) {
+            SonaBridgeBus.updateLibraryFromJson(applicationContext, jsonStr)
+        }
+
+        @JavascriptInterface
+        fun setDriveMode(enabled: Boolean) {
+            runOnUiThread {
+                if (enabled) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    setImmersiveSystemBars(true)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    setImmersiveSystemBars(false)
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun checkForUpdate(manual: Boolean) {
+            checkApkUpdate(manual)
+        }
+
+        @JavascriptInterface
+        fun downloadAndInstallUpdate(downloadUrl: String) {
+            uiScope.launch {
+                AppUpdater.downloadAndInstall(
+                    context = this@MainActivity,
+                    downloadUrl = downloadUrl,
+                    onProgress = { pct ->
+                        webView.evaluateJavascript(
+                            "window.SonaWebBridge && window.SonaWebBridge.onUpdateProgress($pct)",
+                            null
+                        )
+                    },
+                    onNeedsPermission = {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "Activa 'Permitir desde esta fuente' para SONA y vuelve a pulsar Actualizar",
+                            Toast.LENGTH_LONG
+                        ).show()
+                        webView.evaluateJavascript(
+                            "window.SonaWebBridge && window.SonaWebBridge.onUpdateError('Activa instalar apps desconocidas y pulsa Actualizar')",
+                            null
+                        )
+                    },
+                    onError = { msg ->
+                        val msgJs = JSONObject.quote(msg)
+                        webView.evaluateJavascript(
+                            "window.SonaWebBridge && window.SonaWebBridge.onUpdateError($msgJs)",
+                            null
+                        )
+                    }
+                )
+            }
+        }
+    }
+}

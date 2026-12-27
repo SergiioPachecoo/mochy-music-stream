@@ -1,0 +1,93 @@
+name: Build & Release SONA Android APK
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'android/**'
+      - '.github/workflows/build-apk.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-apk:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '17'
+
+      - name: Set up Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '8.9'
+
+      - name: Read APK version
+        id: ver
+        run: |
+          source android/version.properties
+          echo "code=${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+          echo "name=${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+          echo "tag=v${VERSION_NAME}" >> "$GITHUB_OUTPUT"
+
+      - name: Decode permanent signing keystore
+        env:
+          SONA_KEYSTORE_B64: ${{ secrets.SONA_KEYSTORE_B64 }}
+        run: |
+          if [ -z "$SONA_KEYSTORE_B64" ]; then
+            echo "ERROR: Missing SONA_KEYSTORE_B64 secret" >&2
+            exit 1
+          fi
+          echo "$SONA_KEYSTORE_B64" | base64 -d > "${RUNNER_TEMP}/sona-release.jks"
+
+      - name: Build signed Release APK
+        env:
+          SONA_KEYSTORE_PATH: ${{ runner.temp }}/sona-release.jks
+          SONA_KEYSTORE_PASS: ${{ secrets.SONA_KEYSTORE_PASS }}
+          SONA_KEY_ALIAS: ${{ secrets.SONA_KEY_ALIAS }}
+          SONA_KEY_PASS: ${{ secrets.SONA_KEY_PASS }}
+        run: |
+          gradle -p android assembleRelease \
+            -PsonaVersionCode=${{ steps.ver.outputs.code }} \
+            -PsonaVersionName=${{ steps.ver.outputs.name }} \
+            --no-daemon
+
+      - name: Verify APK signature and stage SONA.apk
+        run: |
+          APK_IN="android/app/build/outputs/apk/release/app-release.apk"
+          cp "$APK_IN" "${RUNNER_TEMP}/SONA.apk"
+          APKSIGNER=$(find "$ANDROID_HOME/build-tools" -name apksigner | sort -V | tail -n 1)
+          "$APKSIGNER" verify --print-certs "${RUNNER_TEMP}/SONA.apk"
+          ls -lh "${RUNNER_TEMP}/SONA.apk"
+
+      - name: Publish SONA.apk to GitHub Releases
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="${{ steps.ver.outputs.tag }}"
+          TITLE="SONA Android ${TAG}"
+          NOTES="APK oficial firmada de **SONA** (${TAG}).
+
+          - Actualizaciones de diseño, radios, MaxiFlaix y funciones web **automáticas al abrir la app**.
+          - Actualizaciones nativas de la APK descargables e instalables en 1 toque desde la propia app.
+          - Audio en segundo plano, controles de volante Bluetooth y soporte multimedia para Android Auto."
+
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "${RUNNER_TEMP}/SONA.apk" --clobber
+          else
+            gh release create "$TAG" "${RUNNER_TEMP}/SONA.apk" \
+              --title "$TITLE" \
+              --notes "$NOTES" \
+              --latest
+          fi
+
+      - name: Clean temporary keystore
+        if: always()
+        run: rm -f "${RUNNER_TEMP}/sona-release.jks"

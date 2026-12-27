@@ -295,65 +295,80 @@
       opacity: 1;
     }
 
-    /* ==================== FULL PLAYER — SEAMLESS FULL-BLEED DISSOLVE CANVAS ==================== */
-    .fp-bleed-wrap {
+    /* ==================== FULL PLAYER — OPCIÓN 3: GALERÍA REFLEJO (B&O / SONOS) ==================== */
+    :root {
+      --mesh-c1: 164, 146, 232;
+      --mesh-c2: 96, 152, 224;
+      --mesh-c3: 223, 217, 250;
+    }
+    @keyframes sonaMeshDriftA {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1); }
+      50% { transform: translate3d(26px, -18px, 0) scale(1.08); }
+    }
+    @keyframes sonaMeshDriftB {
+      0%, 100% { transform: translate3d(0, 0, 0) scale(1.05); }
+      50% { transform: translate3d(-26px, 20px, 0) scale(0.95); }
+    }
+    .sona-mesh-orb-a {
       position: absolute;
-      inset: 0;
+      top: -18%;
+      left: 10%;
+      width: min(76vw, 560px);
+      height: min(76vw, 560px);
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(var(--mesh-c1), 0.56) 0%, rgba(var(--mesh-c1), 0.14) 50%, transparent 74%);
+      filter: blur(88px);
+      animation: sonaMeshDriftA 14s ease-in-out infinite;
+      transition: background 1.1s ease;
+    }
+    .sona-mesh-orb-b {
+      position: absolute;
+      bottom: -24%;
+      right: 6%;
+      width: min(82vw, 620px);
+      height: min(82vw, 620px);
+      border-radius: 9999px;
+      background: radial-gradient(circle, rgba(var(--mesh-c2), 0.48) 0%, rgba(var(--mesh-c2), 0.12) 52%, transparent 76%);
+      filter: blur(104px);
+      animation: sonaMeshDriftB 16s ease-in-out infinite;
+      transition: background 1.1s ease;
+    }
+    /* Soft colored halo strictly behind crisp 1:1 album cover (never zooms or degrades cover pixels!) */
+    .fp-cover-glow {
+      position: absolute;
+      inset: -26px;
+      border-radius: 36px;
+      background: radial-gradient(circle, rgba(var(--mesh-c1), 0.52) 0%, rgba(var(--mesh-c2), 0.24) 48%, transparent 74%);
+      filter: blur(44px);
+      opacity: 0.72;
       pointer-events: none;
-      overflow: hidden;
-      transition: opacity 0.55s cubic-bezier(.22, 1, .36, 1), filter 0.55s ease, transform 0.65s cubic-bezier(.22, 1, .36, 1);
+      transition: background 0.9s ease, opacity 0.45s ease;
     }
-    /* Mobile (< lg): Edge-to-edge full-bleed top artwork (near 1:1 uncropped) melting seamlessly down into the living color field */
-    .fp-bleed-art {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: min(100vw, 56dvh);
-      overflow: hidden;
-      mask-image: linear-gradient(180deg, rgba(0,0,0,0.88) 0%, #000 10%, #000 62%, rgba(0,0,0,0.46) 82%, transparent 100%);
-      -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0.88) 0%, #000 10%, #000 62%, rgba(0,0,0,0.46) 82%, transparent 100%);
+    .fp-cover-frame {
+      box-shadow: 0 28px 72px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(255, 255, 255, 0.10);
+      transition: transform 0.35s cubic-bezier(.22, 1, .36, 1), box-shadow 0.45s ease;
     }
-    /* Desktop (lg+): Full-height left editorial canvas (near 1:1) dissolving seamlessly across the screen into the right side */
+    .fp-cover-reflection {
+      transform: scaleY(-1);
+      mask-image: linear-gradient(180deg, transparent 44%, rgba(0,0,0,0.34) 100%);
+      -webkit-mask-image: linear-gradient(180deg, transparent 44%, rgba(0,0,0,0.34) 100%);
+      filter: blur(6px) saturate(1.18);
+      opacity: 0.46;
+      pointer-events: none;
+    }
     @media (min-width: 1024px) {
-      .fp-bleed-art {
-        top: 0;
-        left: 0;
-        width: 58vw;
-        height: 100%;
-        mask-image:
-          linear-gradient(90deg, #000 0%, #000 54%, rgba(0,0,0,0.68) 72%, rgba(0,0,0,0.18) 88%, transparent 100%);
-        -webkit-mask-image:
-          linear-gradient(90deg, #000 0%, #000 54%, rgba(0,0,0,0.68) 72%, rgba(0,0,0,0.18) 88%, transparent 100%);
+      .fp-horizon-console {
+        background: rgba(14, 15, 22, 0.46);
+        border: 1px solid rgba(255, 255, 255, 0.11);
+        backdrop-filter: blur(26px) saturate(145%);
+        -webkit-backdrop-filter: blur(26px) saturate(145%);
+        box-shadow: 0 20px 56px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.12);
       }
-    }
-    .fp-bleed-art img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: center 28%;
-      display: block;
-      transition: transform 0.65s cubic-bezier(.22, 1, .36, 1), opacity 0.45s ease;
     }
     /* Soft radial dissolve so Atmósfera medallion melts into the full-viewport fluid field with zero hard border */
     .atmo-medallion-dissolve {
       mask-image: radial-gradient(circle closest-side, #000 38%, rgba(0,0,0,0.72) 64%, rgba(0,0,0,0.16) 86%, transparent 100%);
       -webkit-mask-image: radial-gradient(circle closest-side, #000 38%, rgba(0,0,0,0.72) 64%, rgba(0,0,0,0.16) 86%, transparent 100%);
-    }
-    /* Soften full-bleed art gracefully when user switches to Letra, Atmósfera or Vídeo */
-    #fullPlayer[data-mode="lyrics"] .fp-bleed-wrap {
-      opacity: 0.24;
-      filter: blur(22px) saturate(1.25);
-      transform: scale(1.06);
-    }
-    #fullPlayer[data-mode="atmosphere"] .fp-bleed-wrap {
-      opacity: 0.14;
-      filter: blur(34px) saturate(1.35);
-      transform: scale(1.12);
-    }
-    #fullPlayer[data-mode="video"] .fp-bleed-wrap {
-      opacity: 0.16;
-      filter: blur(28px) saturate(1.2);
     }
     #fullPlayer[data-mode="atmosphere"] #fpAtmoCanvas {
       opacity: 1;
@@ -361,13 +376,13 @@
     @media (max-width: 1023px) {
       #fullPlayer[data-mode="lyrics"] .fp-extra-row { display: none; }
     }
-    /* Subtle cinematic crossfade on track change */
+    /* Subtle cinematic reveal on track change */
     @keyframes fpArtReveal {
-      0% { opacity: 0.35; transform: scale(1.045); }
+      0% { opacity: 0.45; transform: scale(0.965); }
       100% { opacity: 1; transform: scale(1); }
     }
     .fp-art-reveal {
-      animation: fpArtReveal 0.55s cubic-bezier(.22, 1, .36, 1);
+      animation: fpArtReveal 0.42s cubic-bezier(.22, 1, .36, 1);
     }
     /* Hairline interactive pill for borderless controls directly over living canvas */
     .fp-ghost-btn {
@@ -403,7 +418,7 @@
       .glass-card-quick { backdrop-filter: blur(12px) saturate(135%); -webkit-backdrop-filter: blur(12px) saturate(135%); }
     }
 
-    /* ==================== SONA DRIVE — PANORAMIC IMMERSIVE COCKPIT ==================== */
+    /* ==================== SONA DRIVE — OPCIÓN C: HORIZONTE + CARRIL DE PORTADAS ==================== */
     #carStage {
       --drive-led: #dfd9fa;
       --drive-led-rgb: 223, 217, 250;
@@ -417,43 +432,12 @@
       box-shadow: 0 0 20px 1px rgba(var(--drive-led-rgb), 0.45);
       transition: background 0.6s ease, box-shadow 0.6s ease;
     }
-    /* Full-bleed panoramic cover dissolving across the left/top of the car cockpit */
-    .drive-bleed-wrap {
-      position: absolute;
-      inset: 0;
-      pointer-events: none;
-      overflow: hidden;
-      transition: opacity 0.45s ease, filter 0.45s ease;
-    }
-    .drive-bleed-art {
-      position: absolute;
-      top: 0;
-      left: 0;
-      width: 100%;
-      height: 60%;
-      overflow: hidden;
-      mask-image: linear-gradient(180deg, rgba(0,0,0,0.88) 0%, #000 18%, #000 54%, rgba(0,0,0,0.45) 78%, transparent 100%);
-      -webkit-mask-image: linear-gradient(180deg, rgba(0,0,0,0.88) 0%, #000 18%, #000 54%, rgba(0,0,0,0.45) 78%, transparent 100%);
-    }
-    @media (min-width: 640px) {
-      .drive-bleed-art {
-        width: 58%;
-        height: 100%;
-        mask-image: linear-gradient(100deg, #000 0%, #000 52%, rgba(0,0,0,0.68) 72%, rgba(0,0,0,0.18) 89%, transparent 100%);
-        -webkit-mask-image: linear-gradient(100deg, #000 0%, #000 52%, rgba(0,0,0,0.68) 72%, rgba(0,0,0,0.18) 89%, transparent 100%);
-      }
-    }
-    .drive-bleed-art img {
-      width: 100%;
-      height: 100%;
-      object-fit: cover;
-      object-position: center 25%;
-      display: block;
-      transition: transform 0.55s cubic-bezier(.22, 1, .36, 1), opacity 0.45s ease;
-    }
-    #carStage[data-ctab]:not([data-ctab="now"]) .drive-bleed-wrap {
-      opacity: 0.14;
-      filter: blur(26px) saturate(1.2);
+    .drive-rail-dock {
+      background: rgba(10, 11, 18, 0.54);
+      border: 1px solid rgba(255, 255, 255, 0.11);
+      backdrop-filter: blur(24px) saturate(140%);
+      -webkit-backdrop-filter: blur(24px) saturate(140%);
+      box-shadow: 0 18px 46px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.10);
     }
     @keyframes driveSlideFromRight {
       0%   { opacity: 0.35; transform: translateX(28px) scale(1.03); }
@@ -1307,6 +1291,22 @@
           <div class="text-[13px] font-medium text-white">Volumen general</div>
           <input id="masterVol" type="range" min="0" max="100" value="88" class="w-44 clean-range" />
         </div>
+
+        <div class="surface rounded-[24px] p-5 space-y-3">
+          <div class="flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-[14px] font-bold text-white">App Android (SONA APK)</h3>
+              <p id="apkStatusSub" class="text-[12px] text-white/60 mt-0.5">Instala SONA en Android con controles en segundo plano, coche y actualizaciones automáticas.</p>
+            </div>
+            <span id="apkVersionBadge" class="px-2.5 py-1 rounded-full bg-white/[0.08] border border-white/[0.12] text-[11px] font-mono text-ice shrink-0">APK · Auto-update</span>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <a id="apkDirectDownloadLink" href="https://github.com/SergiioPachecoo/mochy-music-stream/releases/latest/download/SONA.apk" target="_blank" rel="noopener" class="px-4 py-2 rounded-full btn-ice text-[12px] font-bold inline-flex items-center gap-2 transition">
+              <span>Descargar SONA.apk</span>
+            </a>
+            <button id="apkCheckUpdateBtn" class="hidden px-4 py-2 rounded-full btn-ice text-[12px] font-bold transition">Comprobar actualización APK</button>
+          </div>
+        </div>
       </div>
     </section>
 
@@ -1352,18 +1352,14 @@
   <!-- ==================== SONA DRIVE — PANORAMIC IMMERSIVE COCKPIT (ANDROID AUTO / CARPLAY) ==================== -->
   <section id="carStage" data-ctab="now" class="hidden fixed inset-0 z-[48] bg-[#0b0c12] flex flex-col overflow-hidden select-none">
     <!-- Full-bleed chromatic wash + dissolved panoramic artwork + silky subtle audio bloom -->
-    <div id="aaMainBg" class="absolute inset-0 overflow-hidden pointer-events-none" style="background:radial-gradient(circle at 28% 45%, rgba(88,78,142,0.42), #0a0b11 76%);">
-      <img id="aaAmbImg" alt="" class="ambient-layer opacity-0" style="filter:blur(76px) saturate(1.75) brightness(0.58);" />
-      <img id="aaAmbImgB" alt="" class="ambient-layer opacity-0" style="filter:blur(76px) saturate(1.75) brightness(0.58);" />
-      <div id="aaBleedWrap" class="drive-bleed-wrap">
-        <div class="drive-bleed-art">
-          <img id="aaBleedImg" alt="" class="w-full h-full object-cover" />
-        </div>
-      </div>
-      <canvas id="aaAmbientCanvas" class="absolute inset-0 w-full h-full"></canvas>
-      <!-- Subtle directional readability veil (preserves full-bleed art on left/top while guaranteeing crisp text on right/bottom) -->
-      <div class="hidden sm:block absolute inset-0" style="background:linear-gradient(95deg, rgba(8,9,14,0.06) 0%, rgba(8,9,14,0.14) 36%, rgba(8,9,14,0.68) 64%, rgba(8,9,14,0.88) 100%);"></div>
-      <div class="sm:hidden absolute inset-0" style="background:linear-gradient(180deg, rgba(8,9,14,0.34) 0%, rgba(8,9,14,0.08) 28%, rgba(8,9,14,0.74) 60%, rgba(8,9,14,0.94) 100%);"></div>
+    <!-- Living Chromatic Mesh Backdrop (color ONLY — never stretches or pixelates the cover!) -->
+    <div id="aaMainBg" class="absolute inset-0 overflow-hidden pointer-events-none" style="background:radial-gradient(circle at 28% 35%, rgba(88,78,142,0.36), #08090f 76%);">
+      <img id="aaAmbImg" alt="" class="ambient-layer opacity-0" style="filter:blur(90px) saturate(1.75) brightness(0.38);" />
+      <img id="aaAmbImgB" alt="" class="ambient-layer opacity-0" style="filter:blur(90px) saturate(1.75) brightness(0.38);" />
+      <div class="sona-mesh-orb-a"></div>
+      <div class="sona-mesh-orb-b"></div>
+      <canvas id="aaAmbientCanvas" class="absolute inset-0 w-full h-full opacity-55"></canvas>
+      <div class="absolute inset-0" style="background:radial-gradient(circle at 30% 40%, transparent 0%, rgba(7,8,14,0.45) 62%, rgba(6,7,12,0.92) 100%);"></div>
     </div>
 
     <!-- Top Luxury Cabin Ambient LED Light-Strip -->
@@ -1405,94 +1401,96 @@
         </div>
       </div>
 
-      <!-- ============== CAR TAB 1: PANORAMIC FULL-BLEED NOW PLAYING ============== -->
-      <div id="car-now" class="flex-1 flex flex-col sm:grid sm:grid-cols-[1.04fr_0.96fr] gap-2 sm:gap-7 min-h-0">
+      <!-- ============== CAR TAB 1 — OPCIÓN C: HORIZONTE + CARRIL DE PORTADAS ============== -->
+      <div id="car-now" class="flex-1 flex flex-col justify-between gap-2.5 sm:gap-4 min-h-0">
 
-        <!-- LEFT / TOP: PURE OPEN INTERACTIVE GESTURE CANVAS OVER FULL-BLEED ARTWORK (Tap=Play/Pause · Swipe=Prev/Next) -->
-        <div id="aaHeroTouch" class="relative flex-1 min-h-[26dvh] sm:min-h-0 flex flex-col justify-end p-2 sm:p-4 cursor-pointer select-none overflow-hidden rounded-[24px]" title="Toca para pausar · desliza para cambiar">
-          <!-- Ephemeral crossfade light sweep during DJ mix -->
-          <div id="aaMixSweep" class="pointer-events-none absolute inset-0 opacity-0" style="background:linear-gradient(105deg, transparent 20%, rgba(223,217,250,0.45) 50%, transparent 80%);"></div>
-          <!-- Ephemeral Play/Pause tap feedback (fades out in 360ms, never blocks art) -->
-          <div id="aaTapFeedback" class="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-200">
-            <div class="w-16 h-16 rounded-full bg-black/50 backdrop-blur-2xl border border-white/25 flex items-center justify-center text-white shadow-2xl">
-              <svg id="aaTapSvg" class="w-7 h-7" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        <!-- UPPER HERO: CRISP 1:1 NATIVE COVER + ULTRA-LEGIBLE EDITORIAL TYPOGRAPHY + INLINE TRANSPORT -->
+        <div class="flex-1 flex flex-col sm:flex-row items-center justify-center sm:justify-start gap-3.5 sm:gap-7 px-1 sm:px-3 min-h-0">
+
+          <!-- Left: Sharp 1:1 Uncropped Cover (Tap=Play/Pause · Swipe=Prev/Next) -->
+          <div id="aaHeroTouch" class="relative w-[min(46vw,23dvh,190px)] sm:w-[min(39dvh,206px)] lg:w-[min(41dvh,224px)] aspect-square shrink-0 cursor-pointer select-none" title="Toca para pausar · desliza para cambiar">
+            <div class="fp-cover-glow"></div>
+            <div class="relative z-10 w-full h-full rounded-[20px] overflow-hidden fp-cover-frame bg-black/40">
+              <img id="aaHeroImg" alt="" class="w-full h-full object-cover block" />
+              <!-- Ephemeral crossfade light sweep during DJ mix -->
+              <div id="aaMixSweep" class="pointer-events-none absolute inset-0 opacity-0" style="background:linear-gradient(105deg, transparent 20%, rgba(223,217,250,0.45) 50%, transparent 80%);"></div>
+              <!-- Ephemeral Play/Pause tap feedback -->
+              <div id="aaTapFeedback" class="pointer-events-none absolute inset-0 flex items-center justify-center opacity-0 transition-opacity duration-200">
+                <div class="w-14 h-14 rounded-full bg-black/55 backdrop-blur-2xl border border-white/25 flex items-center justify-center text-white shadow-2xl">
+                  <svg id="aaTapSvg" class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Right: Bold Driving Typography + Inline Transport + Scrubber + DSP Row -->
+          <div class="flex-1 min-w-0 w-full flex flex-col justify-center gap-2.5 sm:gap-3.5 text-center sm:text-left">
+            <div class="min-w-0">
+              <div id="aaTitle" class="text-[22px] sm:text-[28px] lg:text-[34px] font-bold tracking-[-0.03em] text-white truncate leading-[1.12] drop-shadow-[0_4px_18px_rgba(0,0,0,0.45)]">SONA</div>
+              <div id="aaArtist" class="text-[13px] sm:text-[15.5px] font-medium text-white/68 truncate mt-0.5">Elige en el carril inferior, Recientes o MaxiFlaix</div>
+              <div id="aaLyricWhisper" class="hidden text-[12px] sm:text-[13.5px] font-medium text-ice truncate mt-1.5 transition-opacity duration-300"></div>
+            </div>
+
+            <!-- Inline Controls + Scrubber (effortless glance while driving) -->
+            <div class="flex flex-col sm:flex-row items-center gap-2.5 sm:gap-4">
+              <div class="flex items-center justify-center sm:justify-start gap-2.5 sm:gap-3 shrink-0">
+                <button id="aaShuffle" title="Aleatorio" class="w-8 h-8 rounded-full text-white/55 hover:text-white hover:bg-white/[0.1] flex items-center justify-center transition">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+                </button>
+                <button id="aaPrev" title="Anterior" class="w-10 h-10 sm:w-11 sm:h-11 rounded-full fp-ghost-btn text-white/95 hover:text-white flex items-center justify-center">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+                </button>
+                <button id="aaPlay" title="Reproducir / Pausar" class="w-12 h-12 sm:w-[54px] sm:h-[54px] rounded-full btn-ice flex items-center justify-center shadow-[0_14px_38px_rgba(223,217,250,0.34)] hover:scale-[1.04] active:scale-95 transition">
+                  <svg id="aaPlaySvg" class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+                </button>
+                <button id="aaNext" title="Siguiente" class="w-10 h-10 sm:w-11 sm:h-11 rounded-full fp-ghost-btn text-white/95 hover:text-white flex items-center justify-center">
+                  <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
+                </button>
+                <button id="aaRepeat" title="Modo repetición" class="h-8 px-2 rounded-full text-white/60 hover:text-white hover:bg-white/[0.1] flex items-center gap-1 transition">
+                  <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+                  <span id="aaRepeatLbl" class="text-[9.5px] font-bold uppercase tracking-wider">Auto</span>
+                </button>
+              </div>
+
+              <div class="w-full sm:flex-1 flex items-center gap-2 min-w-0">
+                <span id="aaCurTime" class="text-[10.5px] font-mono tabular-nums text-white/55 w-9 text-right shrink-0">0:00</span>
+                <input id="aaSeek" type="range" min="0" max="1000" value="0" class="flex-1 clean-range min-w-0" />
+                <span id="aaDurTime" class="text-[10.5px] font-mono tabular-nums text-white/55 w-9 shrink-0">LIVE</span>
+              </div>
+            </div>
+
+            <!-- Compact Single-Row Acoustic Atmosphere & Mix Chips -->
+            <div class="flex items-center justify-center sm:justify-start gap-1.5 overflow-x-auto no-scrollbar py-0.5">
+              <button class="aa-fx-btn drive-fx-pill is-on px-2.5 py-1 rounded-full text-[11px] font-semibold text-white/85 flex items-center gap-1.5 shrink-0" data-fx="off">
+                <span class="w-1.5 h-1.5 rounded-full bg-[#dfd9fa]"></span><span>Original</span>
+              </button>
+              <button id="aaBtnReverb" class="aa-fx-btn drive-fx-pill px-2.5 py-1 rounded-full text-[11px] font-semibold text-white/75 flex items-center gap-1.5 shrink-0" data-fx="car">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span><span>Cabina</span>
+              </button>
+              <button class="aa-fx-btn drive-fx-pill px-2.5 py-1 rounded-full text-[11px] font-semibold text-white/75 flex items-center gap-1.5 shrink-0" data-fx="slowed">
+                <span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span><span>Slowed</span>
+              </button>
+              <button class="aa-fx-btn drive-fx-pill px-2.5 py-1 rounded-full text-[11px] font-semibold text-white/75 flex items-center gap-1.5 shrink-0" data-fx="8d">
+                <span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span><span>8D</span>
+              </button>
+              <button class="aa-fx-btn drive-fx-pill px-2.5 py-1 rounded-full text-[11px] font-semibold text-white/75 flex items-center gap-1.5 shrink-0" data-fx="stadium">
+                <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span><span>Estadio</span>
+              </button>
+              <button class="aa-fx-btn drive-fx-pill px-2.5 py-1 rounded-full text-[11px] font-semibold text-white/75 flex items-center gap-1.5 shrink-0" data-fx="club">
+                <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>Club</span>
+              </button>
+              <button id="aaBtnDj" class="drive-fx-pill px-2.5 py-1 rounded-full text-[11px] font-semibold text-ice flex items-center gap-1.5 shrink-0" title="Transición DJ a la siguiente pista">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 3l4 4-4 4"/><path d="M4 7h16"/><path d="M8 21l-4-4 4-4"/><path d="M20 17H4"/></svg>
+                <span>Mezclar</span>
+              </button>
             </div>
           </div>
         </div>
 
-        <!-- RIGHT / BOTTOM: BORDERLESS LUXURY EDITORIAL COCKPIT CONTROLS -->
-        <div class="flex flex-col justify-center gap-2.5 sm:gap-3.5 min-h-0 shrink-0 sm:shrink sm:py-2 px-1 sm:pr-2">
-          <!-- Title, Artist & Live Lyric Whisper -->
-          <div class="min-w-0">
-            <div id="aaTitle" class="text-[22px] sm:text-[30px] lg:text-[34px] font-bold tracking-[-0.03em] text-white truncate leading-[1.12] drop-shadow-[0_4px_20px_rgba(0,0,0,0.45)]">SONA</div>
-            <div id="aaArtist" class="text-[13.5px] sm:text-[15.5px] font-medium text-white/70 truncate mt-0.5">Toca la portada o elige en Recientes / MaxiFlaix</div>
-            <div id="aaLyricWhisper" class="hidden text-[12.5px] sm:text-[13.5px] font-medium text-ice truncate mt-1.5 transition-opacity duration-300"></div>
-          </div>
-
-          <!-- Hairline Scrubber -->
-          <div class="w-full flex items-center gap-2.5">
-            <span id="aaCurTime" class="text-[10.5px] font-mono tabular-nums text-white/55 w-9 text-right shrink-0">0:00</span>
-            <input id="aaSeek" type="range" min="0" max="1000" value="0" class="flex-1 clean-range" />
-            <span id="aaDurTime" class="text-[10.5px] font-mono tabular-nums text-white/55 w-9 shrink-0">LIVE</span>
-          </div>
-
-          <!-- Sculpted Minimal Transport (Borderless & Spacious) -->
-          <div class="flex items-center justify-between sm:justify-start sm:gap-4 py-0.5">
-            <button id="aaShuffle" title="Aleatorio" class="w-9 h-9 rounded-full text-white/55 hover:text-white hover:bg-white/[0.1] flex items-center justify-center transition">
-              <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
-            </button>
-            <button id="aaPrev" title="Anterior" class="w-11 h-11 rounded-full fp-ghost-btn text-white/95 hover:text-white flex items-center justify-center">
-              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
-            </button>
-            <button id="aaPlay" title="Reproducir / Pausar" class="w-14 h-14 sm:w-[60px] sm:h-[60px] rounded-full btn-ice flex items-center justify-center shadow-[0_14px_40px_rgba(223,217,250,0.34)] hover:scale-[1.04] active:scale-95 transition">
-              <svg id="aaPlaySvg" class="w-6 h-6 sm:w-7 sm:h-7" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
-            </button>
-            <button id="aaNext" title="Siguiente" class="w-11 h-11 rounded-full fp-ghost-btn text-white/95 hover:text-white flex items-center justify-center">
-              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
-            </button>
-            <button id="aaRepeat" title="Modo repetición" class="h-9 px-2.5 rounded-full text-white/60 hover:text-white hover:bg-white/[0.1] flex items-center gap-1 transition">
-              <svg class="w-[17px] h-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
-              <span id="aaRepeatLbl" class="text-[9.5px] font-bold uppercase tracking-wider">Auto</span>
-            </button>
-          </div>
-
-          <!-- Sleek Single-Row Acoustic Atmosphere & Mix Strip -->
-          <div class="flex items-center gap-1.5 overflow-x-auto no-scrollbar py-0.5">
-            <button class="aa-fx-btn drive-fx-pill is-on px-2.5 py-1 rounded-full text-[11px] font-semibold text-white/85 flex items-center gap-1.5 shrink-0" data-fx="off">
-              <span class="w-1.5 h-1.5 rounded-full bg-[#dfd9fa]"></span><span>Original</span>
-            </button>
-            <button id="aaBtnReverb" class="aa-fx-btn drive-fx-pill px-2.5 py-1 rounded-full text-[11px] font-semibold text-white/75 flex items-center gap-1.5 shrink-0" data-fx="car">
-              <span class="w-1.5 h-1.5 rounded-full bg-amber-300"></span><span>Cabina</span>
-            </button>
-            <button class="aa-fx-btn drive-fx-pill px-2.5 py-1 rounded-full text-[11px] font-semibold text-white/75 flex items-center gap-1.5 shrink-0" data-fx="slowed">
-              <span class="w-1.5 h-1.5 rounded-full bg-purple-400"></span><span>Slowed</span>
-            </button>
-            <button class="aa-fx-btn drive-fx-pill px-2.5 py-1 rounded-full text-[11px] font-semibold text-white/75 flex items-center gap-1.5 shrink-0" data-fx="8d">
-              <span class="w-1.5 h-1.5 rounded-full bg-sky-400"></span><span>8D</span>
-            </button>
-            <button class="aa-fx-btn drive-fx-pill px-2.5 py-1 rounded-full text-[11px] font-semibold text-white/75 flex items-center gap-1.5 shrink-0" data-fx="stadium">
-              <span class="w-1.5 h-1.5 rounded-full bg-rose-400"></span><span>Estadio</span>
-            </button>
-            <button class="aa-fx-btn drive-fx-pill px-2.5 py-1 rounded-full text-[11px] font-semibold text-white/75 flex items-center gap-1.5 shrink-0" data-fx="club">
-              <span class="w-1.5 h-1.5 rounded-full bg-emerald-400"></span><span>Club</span>
-            </button>
-            <button id="aaBtnDj" class="drive-fx-pill px-2.5 py-1 rounded-full text-[11px] font-semibold text-ice flex items-center gap-1.5 shrink-0" title="Transición DJ a la siguiente pista">
-              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 3l4 4-4 4"/><path d="M4 7h16"/><path d="M8 21l-4-4 4-4"/><path d="M20 17H4"/></svg>
-              <span>Mezclar</span>
-            </button>
-          </div>
-
-          <!-- Integrated Bottom Pure-Cover Strip: Up Next + Recientes (1-Tap Resume!) -->
-          <div class="pt-1 border-t border-white/[0.1] flex items-center justify-between gap-3">
-            <button id="aaNextQuickBtn" class="flex items-center gap-2.5 min-w-0 flex-1 text-left group">
-              <div id="aaNextThumb" class="w-10 h-10 rounded-[11px] overflow-hidden bg-black/40 ring-1 ring-white/15 shrink-0"></div>
-              <div class="min-w-0">
-                <div class="text-[9.5px] font-semibold uppercase tracking-wider text-white/45 leading-none">Siguiente</div>
-                <div id="aaNextLine" class="text-[12.5px] font-semibold text-white/90 group-hover:text-ice truncate mt-0.5 transition">—</div>
-              </div>
-            </button>
-            <div id="aaNowRecentStrip" class="flex items-center gap-2 shrink-0"></div>
-          </div>
+        <!-- LOWER PANORAMIC COVER RAIL (1-Tap Switching: Siguiente + Recientes + MaxiFlaix!) -->
+        <div class="drive-rail-dock rounded-[20px] p-2 sm:p-2.5 flex items-center gap-2.5 sm:gap-3 shrink-0">
+          <div class="hidden md:block text-[10px] font-bold uppercase tracking-[0.14em] text-white/45 leading-tight px-2 shrink-0">Recientes &amp;<br/>MaxiFlaix</div>
+          <div id="aaCoverRail" class="flex-1 grid grid-cols-2 sm:grid-cols-4 gap-2 min-w-0"></div>
         </div>
       </div>
 
@@ -1701,39 +1699,43 @@
     </div>
   </div>
 
-  <!-- ==================== FULL PLAYER OVERLAY (SEAMLESS FULL-BLEED 100dvh STAGE — ZERO BOXES) ==================== -->
-  <div id="fullPlayer" data-mode="immersive" class="fixed inset-0 z-50 h-dvh w-full overflow-hidden translate-y-full transition-transform duration-300 ease-out bg-[#0c0d14]">
-    <!-- FULL-BLEED CHROMATIC BACKDROP + DISSOLVED EDGE-TO-EDGE COVER + FULL-VIEWPORT ATMOSPHERE CANVAS -->
+  <!-- Floating APK Update Banner (shown only inside SONA Android APK when a newer native release exists) -->
+  <div id="apkUpdateBanner" class="hidden fixed top-[max(12px,env(safe-area-inset-top))] left-1/2 -translate-x-1/2 z-[70] w-[min(94vw,440px)] glass-bar rounded-full px-4 py-2 flex items-center justify-between gap-2.5 shadow-2xl border border-white/20">
+    <span id="apkUpdateText" class="text-[12px] font-medium text-white truncate">Nueva actualización de SONA APK disponible</span>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button id="apkUpdateInstallBtn" class="px-3 py-1 rounded-full btn-ice text-[11px] font-bold transition">Actualizar</button>
+      <button id="apkUpdateDismissBtn" class="w-6 h-6 rounded-full hover:bg-white/15 text-white/70 hover:text-white flex items-center justify-center text-xs transition" title="Cerrar">✕</button>
+    </div>
+  </div>
+
+  <!-- ==================== FULL PLAYER OVERLAY — OPCIÓN 3: GALERÍA REFLEJO (B&O / SONOS) ==================== -->
+  <div id="fullPlayer" data-mode="immersive" class="fixed inset-0 z-50 h-dvh w-full overflow-hidden translate-y-full transition-transform duration-300 ease-out bg-[#08090f]">
+    <!-- LIVING CHROMATIC MESH BACKDROP (color ONLY — never stretches or zooms the cover image!) -->
     <div class="absolute inset-0 pointer-events-none overflow-hidden z-0">
-      <img id="fpAmbA" alt="" class="ambient-layer-fp opacity-0" />
-      <img id="fpAmbB" alt="" class="ambient-layer-fp opacity-0" />
-      <!-- Seamless dissolved full-bleed cover art (no borders, no floating square box!) -->
-      <div id="fpBleedWrap" class="fp-bleed-wrap">
-        <div class="fp-bleed-art">
-          <img id="fpBleedImg" alt="" class="w-full h-full object-cover" />
-        </div>
-      </div>
-      <!-- Full-viewport seamless organic atmosphere canvas (fills 100vw x 100dvh cleanly!) -->
-      <canvas id="fpAtmoCanvas" class="absolute inset-0 w-full h-full transition-opacity duration-500 opacity-35"></canvas>
-      <!-- Readability gradients melting smoothly with the cover palette -->
-      <div class="lg:hidden absolute inset-0" style="background: linear-gradient(180deg, rgba(8,9,14,0.38) 0%, rgba(8,9,14,0.04) 18%, rgba(8,9,14,0.10) 40%, rgba(10,10,16,0.68) 60%, rgba(9,9,15,0.94) 100%);"></div>
-      <div class="hidden lg:block absolute inset-0" style="background: linear-gradient(96deg, rgba(8,9,14,0.04) 0%, rgba(8,9,14,0.10) 36%, rgba(10,10,16,0.68) 60%, rgba(9,9,15,0.90) 100%);"></div>
+      <img id="fpAmbA" alt="" class="ambient-layer-fp opacity-0" style="filter:blur(92px) saturate(1.75) brightness(0.38);" />
+      <img id="fpAmbB" alt="" class="ambient-layer-fp opacity-0" style="filter:blur(92px) saturate(1.75) brightness(0.38);" />
+      <div class="sona-mesh-orb-a"></div>
+      <div class="sona-mesh-orb-b"></div>
+      <!-- Full-viewport seamless organic atmosphere canvas (subtle in Galería, full in Atmósfera) -->
+      <canvas id="fpAtmoCanvas" class="absolute inset-0 w-full h-full transition-opacity duration-500 opacity-25"></canvas>
+      <!-- Deep architectural room vignette -->
+      <div class="absolute inset-0" style="background: radial-gradient(circle at 50% 34%, transparent 0%, rgba(7,8,14,0.42) 58%, rgba(6,7,12,0.92) 100%);"></div>
     </div>
 
-    <div class="relative z-10 w-full max-w-6xl mx-auto h-full px-3 sm:px-6 lg:px-10 pt-[max(12px,env(safe-area-inset-top))] pb-[max(12px,env(safe-area-inset-bottom))] flex flex-col justify-between gap-2 lg:gap-4 overflow-hidden">
+    <div class="relative z-10 w-full max-w-5xl mx-auto h-full px-3 sm:px-6 lg:px-8 pt-[max(12px,env(safe-area-inset-top))] pb-[max(12px,env(safe-area-inset-bottom))] flex flex-col justify-between gap-2 lg:gap-3 overflow-hidden">
 
-      <!-- Minimal Floating Top Bar (ONE unified mode bar — zero clutter!) -->
+      <!-- Minimal Floating Top Bar (ONE unified 4-tab mode pill) -->
       <div class="relative shrink-0">
         <div class="flex items-center justify-between gap-1.5 sm:gap-2">
-          <div class="flex items-center gap-2 min-w-0">
+          <div class="flex items-center gap-2.5 min-w-0">
             <button id="closePlayerBtn" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/30 hover:bg-black/45 border border-white/[0.12] backdrop-blur-xl flex items-center justify-center text-white shrink-0 transition" title="Cerrar">
               <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
             </button>
-            <span id="fpTopSource" class="hidden sm:inline text-[12.5px] font-medium text-white/80 drop-shadow truncate max-w-[200px]">SONA</span>
+            <span id="fpTopSource" class="hidden sm:inline text-[12px] font-medium tracking-wide text-white/65 truncate max-w-[220px]">SONA</span>
           </div>
 
           <div class="flex items-center gap-0.5 sm:gap-1 bg-black/32 border border-white/[0.12] backdrop-blur-2xl rounded-full p-0.5 sm:p-1">
-            <button class="skin-btn px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10.5px] sm:text-[11.5px] btn-ice shrink-0 transition" data-skin="immersive">Inmersiva</button>
+            <button class="skin-btn px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10.5px] sm:text-[11.5px] btn-ice shrink-0 transition" data-skin="immersive">Galería</button>
             <button class="skin-btn px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10.5px] sm:text-[11.5px] font-medium text-white/75 hover:text-white shrink-0 transition" data-skin="lyrics">Letra</button>
             <button class="skin-btn px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10.5px] sm:text-[11.5px] font-medium text-white/75 hover:text-white shrink-0 transition" data-skin="atmosphere">Atmósfera</button>
             <button class="skin-btn px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10.5px] sm:text-[11.5px] font-medium text-white/75 hover:text-white shrink-0 transition" data-skin="video">Vídeo</button>
@@ -1756,147 +1758,160 @@
         </div>
       </div>
 
-      <!-- ==================== SEAMLESS ADAPTIVE STAGE (EDGE-TO-EDGE MOBILE · FULL-BLEED EDITORIAL DESKTOP) ==================== -->
-      <div class="flex-1 min-h-0 flex flex-col lg:grid lg:grid-cols-[1.12fr_0.88fr] lg:items-center justify-between gap-2 sm:gap-3 lg:gap-12 overflow-hidden">
+      <!-- ==================== CENTERED ARCHITECTURAL STAGE (ZERO RIGHT-SIDE SPLIT!) ==================== -->
+      <div class="flex-1 min-h-0 w-full flex flex-col items-center justify-center overflow-hidden">
 
-        <!-- LEFT / TOP: OPEN STAGE FOR EACH PRESENTATION (INMERSIVA · LETRA · ATMÓSFERA · VÍDEO) -->
-        <div class="flex-1 min-h-0 lg:h-full w-full flex flex-col justify-center overflow-hidden">
-
-          <!-- 1. INMERSIVA: PURE OPEN GESTURE CANVAS OVER FULL-BLEED DISSOLVED ARTWORK -->
-          <div id="skin-immersive" class="w-full h-full flex flex-col justify-end items-center lg:items-start pb-1 lg:pb-4 min-h-0">
-            <div id="fpGestureZone" class="w-full flex-1 cursor-pointer select-none touch-pan-y" title="Doble toque para letra · desliza para cambiar"></div>
-          </div>
-
-          <!-- 2. LETRA: FULL-SCREEN CINEMA SYNCED LYRICS DIRECTLY OVER LIVING COLOR WASH -->
-          <div id="skin-lyrics" class="hidden w-full h-full flex flex-col gap-2 min-h-0 py-1 lg:py-4">
-            <div class="flex items-center justify-between gap-2 text-[11px] shrink-0 px-1">
-              <span id="fpLyricsSource" class="text-white/65 truncate font-medium">Letra sincronizada</span>
-              <div class="flex items-center gap-1 shrink-0">
-                <div id="lrcVersionBtns" class="flex items-center gap-1"></div>
-                <button id="lrcSyncMinus" class="px-2 py-0.5 rounded-full fp-ghost-btn text-white/85 font-mono text-[10px]">-0.5</button>
-                <span id="lrcSyncReadout" class="font-mono text-white/70 text-[10px] min-w-[30px] text-center">0.0s</span>
-                <button id="lrcSyncPlus" class="px-2 py-0.5 rounded-full fp-ghost-btn text-white/85 font-mono text-[10px]">+0.5</button>
-                <button id="fpFlipToCoverBtn" class="ml-1 px-2.5 py-0.5 rounded-full btn-ice text-[10px] font-bold">Portada</button>
+        <!-- 1. GALERÍA REFLEJO: CRISP 1:1 NATIVE COVER + GLASS FLOOR REFLECTION + FLOATING LYRIC WHISPER -->
+        <div id="skin-immersive" class="w-full h-full flex flex-col items-center justify-center min-h-0">
+          <div id="fpGestureZone" class="w-full flex flex-col items-center justify-center cursor-pointer select-none touch-pan-y" title="Doble toque para letra · desliza para cambiar">
+            <div id="fpGalleryStage" class="relative flex flex-col items-center transition-transform duration-300 ease-out">
+              <!-- Soft colored halo strictly behind the crisp cover (never touches pixels!) -->
+              <div class="fp-cover-glow"></div>
+              <!-- Sharp 1:1 Album Artwork (max ~276px desktop / ~248px mobile = 100% razor sharp, NEVER upscaled!) -->
+              <div class="relative z-10 w-[min(64vw,29dvh,248px)] sm:w-[min(42vw,31dvh,264px)] lg:w-[min(35dvh,280px)] aspect-square rounded-[20px] overflow-hidden fp-cover-frame bg-black/40">
+                <img id="fpGalleryImg" alt="" class="w-full h-full object-cover block" />
+              </div>
+              <!-- Specular Dark-Glass Floor Reflection -->
+              <div class="relative z-0 w-[min(64vw,29dvh,248px)] sm:w-[min(42vw,31dvh,264px)] lg:w-[min(35dvh,280px)] h-[42px] sm:h-[52px] lg:h-[60px] rounded-[20px] overflow-hidden fp-cover-reflection -mt-1.5">
+                <img id="fpReflectImg" alt="" class="w-full h-full object-cover block" />
               </div>
             </div>
-            <div class="h-[2px] w-full rounded-full bg-white/[0.12] overflow-hidden shrink-0">
-              <div id="lrcBeatBar" class="h-full bg-[#dfd9fa] transition-[width] duration-75" style="width:0%"></div>
-            </div>
-            <div id="fpLyricsList" class="lyr-stage-mask flex-1 overflow-y-auto no-scrollbar space-y-4 py-14 px-1 scroll-smooth"></div>
+            <!-- Discreet Floating Synced Lyric Whisper -->
+            <p id="fpLyricWhisper" class="hidden relative z-10 -mt-3 sm:-mt-4 px-4 text-[12px] sm:text-[13.5px] font-medium text-ice text-center truncate max-w-[min(92vw,580px)] drop-shadow-[0_2px_10px_rgba(0,0,0,0.65)]"></p>
           </div>
-
-          <!-- 3. ATMÓSFERA: FULL-VIEWPORT SEAMLESS FLUID AURORA & SOUNDFIELD (ZERO BOXES) -->
-          <div id="skin-atmosphere" class="hidden w-full h-full flex flex-col items-center justify-between py-3 lg:py-8 min-h-0">
-            <div class="flex-1 flex flex-col items-center justify-center gap-3 min-h-0">
-              <!-- Soft-feathered floating cover medallion melting seamlessly into the full-screen atmosphere -->
-              <div id="fpAtmoOrbWrap" class="relative w-[min(52vw,25dvh,220px)] lg:w-[min(25vw,32dvh,260px)] aspect-square flex items-center justify-center">
-                <div id="fpAtmoHalo" class="absolute -inset-10 rounded-full blur-3xl opacity-60 pointer-events-none transition-transform duration-150" style="background:radial-gradient(circle, rgba(223,217,250,0.44), transparent 70%);"></div>
-                <div id="fpAtmoMedallion" class="atmo-medallion-dissolve relative w-full h-full rounded-full overflow-hidden"></div>
-              </div>
-              <div id="fpAtmoCaption" class="text-[11px] uppercase tracking-[0.22em] text-white/50 font-semibold">Atmósfera adaptativa</div>
-            </div>
-            <!-- Discreet texture switcher for full-viewport canvas -->
-            <div class="flex items-center gap-1 bg-black/28 border border-white/[0.12] backdrop-blur-2xl rounded-full p-1 shrink-0">
-              <button class="atmo-mode px-3 py-1 rounded-full text-[11px] btn-ice transition" data-am="fluid">Fluido</button>
-              <button class="atmo-mode px-3 py-1 rounded-full text-[11px] font-medium text-white/75 hover:text-white transition" data-am="horizon">Horizonte</button>
-              <button class="atmo-mode px-3 py-1 rounded-full text-[11px] font-medium text-white/75 hover:text-white transition" data-am="halo">Halo</button>
-            </div>
-          </div>
-
-          <!-- 4. VÍDEO: BORDERLESS SONA CINEMA FRAME -->
-          <div id="skin-video" class="hidden w-full h-full flex flex-col items-center justify-center gap-2 min-h-0">
-            <div id="ytVideoAnchor" class="w-full max-w-[min(94vw,62dvh)] lg:max-w-2xl aspect-video max-h-[38dvh] lg:max-h-[58dvh] rounded-[22px] bg-black/70 flex items-center justify-center relative overflow-hidden shadow-[0_32px_90px_rgba(0,0,0,0.75)]">
-              <div id="ytVideoPlaceholder" class="p-5 text-center space-y-1.5">
-                <div class="text-[14px] font-semibold text-white">Emisión solo audio</div>
-                <p class="text-[12px] text-white/55 max-w-xs mx-auto">Esta pista es solo audio. Reproduce cualquier canción buscada o de un álbum para verla en SONA Cinema.</p>
-              </div>
-            </div>
-            <div class="text-[10.5px] text-white/45 text-center truncate max-w-full px-2">Toca el vídeo para controles SONA Cinema</div>
+          <!-- Centered Editorial Track Title & Artist -->
+          <div class="relative z-10 mt-1 sm:mt-1.5 text-center w-full max-w-xl px-2">
+            <div id="fpTitle" class="text-[20px] sm:text-[23px] lg:text-[26px] font-bold tracking-[-0.028em] text-white truncate leading-[1.15]">SONA</div>
+            <button id="fpArtist" class="text-[13px] sm:text-[14.5px] font-medium text-white/62 hover:text-white truncate transition mx-auto block max-w-full mt-0.5">—</button>
           </div>
         </div>
 
-        <!-- RIGHT / BOTTOM: BORDERLESS EDITORIAL METADATA & FLOATING TRANSPORT (NO BOXED CARD!) -->
-        <div id="fpControlDeck" class="w-full flex flex-col gap-2.5 sm:gap-3 lg:gap-4 shrink-0 lg:pr-2 pb-0.5">
-          <!-- Title + Artist + SONA DJ + Lyrics Toggle + Favorite -->
-          <div class="flex items-center justify-between gap-3">
-            <div class="min-w-0 flex-1">
-              <div id="fpTitle" class="text-[20px] sm:text-[23px] lg:text-[31px] font-bold tracking-[-0.03em] text-white truncate leading-[1.12] drop-shadow-[0_4px_18px_rgba(0,0,0,0.45)]">SONA</div>
-              <button id="fpArtist" class="text-[13.5px] sm:text-[14.5px] lg:text-[16px] font-medium text-white/70 hover:text-white truncate text-left transition block max-w-full mt-0.5">—</button>
-            </div>
-            <div class="flex items-center gap-1.5 shrink-0">
-              <button id="fpOpenSonaDj" title="Abrir SONA DJ" class="sona-dj-ring w-9 h-9 flex items-center justify-center shrink-0">
-                <span class="sona-dj-ring-core">
-                  <span class="w-3.5 h-3.5 rounded-full border-[1.8px] border-emerald-300/95"></span>
-                </span>
-              </button>
-              <button id="fpFlipBtn" title="Ver letra sincronizada" class="w-9 h-9 rounded-full fp-ghost-btn text-white/85 hover:text-white flex items-center justify-center">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h14"/></svg>
-              </button>
-              <button id="fpLikeBtn" title="Favorito" class="w-9 h-9 rounded-full fp-ghost-btn text-white/90 flex items-center justify-center">
-                <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5A5.5 5.5 0 0 1 12 5.09 5.5 5.5 0 0 1 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
-              </button>
+        <!-- 2. LETRA: FULL-SCREEN CINEMA SYNCED LYRICS DIRECTLY OVER LIVING COLOR MESH -->
+        <div id="skin-lyrics" class="hidden w-full max-w-2xl mx-auto h-full flex flex-col gap-2 min-h-0 py-1 lg:py-3">
+          <div class="flex items-center justify-between gap-2 text-[11px] shrink-0 px-1">
+            <span id="fpLyricsSource" class="text-white/65 truncate font-medium">Letra sincronizada</span>
+            <div class="flex items-center gap-1 shrink-0">
+              <div id="lrcVersionBtns" class="flex items-center gap-1"></div>
+              <button id="lrcSyncMinus" class="px-2 py-0.5 rounded-full fp-ghost-btn text-white/85 font-mono text-[10px]">-0.5</button>
+              <span id="lrcSyncReadout" class="font-mono text-white/70 text-[10px] min-w-[30px] text-center">0.0s</span>
+              <button id="lrcSyncPlus" class="px-2 py-0.5 rounded-full fp-ghost-btn text-white/85 font-mono text-[10px]">+0.5</button>
+              <button id="fpFlipToCoverBtn" class="ml-1 px-2.5 py-0.5 rounded-full btn-ice text-[10px] font-bold">Galería</button>
             </div>
           </div>
+          <div class="h-[2px] w-full rounded-full bg-white/[0.12] overflow-hidden shrink-0">
+            <div id="lrcBeatBar" class="h-full bg-[#dfd9fa] transition-[width] duration-75" style="width:0%"></div>
+          </div>
+          <div id="fpLyricsList" class="lyr-stage-mask flex-1 overflow-y-auto no-scrollbar space-y-4 py-14 px-1 scroll-smooth"></div>
+        </div>
 
-          <!-- Hairline Scrubber -->
-          <div>
-            <input id="fpSeek" type="range" min="0" max="1000" value="0" class="w-full clean-range" />
-            <div class="flex justify-between text-[10.5px] font-mono tabular-nums text-white/55 mt-1">
-              <span id="fpCurTime">0:00</span>
+        <!-- 3. ATMÓSFERA: FULL-VIEWPORT SEAMLESS FLUID AURORA & SOUNDFIELD -->
+        <div id="skin-atmosphere" class="hidden w-full h-full flex flex-col items-center justify-between py-3 lg:py-5 min-h-0">
+          <div class="flex-1 flex flex-col items-center justify-center gap-3 min-h-0">
+            <div id="fpAtmoOrbWrap" class="relative w-[min(52vw,25dvh,215px)] lg:w-[min(24vw,30dvh,240px)] aspect-square flex items-center justify-center">
+              <div id="fpAtmoHalo" class="absolute -inset-10 rounded-full blur-3xl opacity-60 pointer-events-none transition-transform duration-150" style="background:radial-gradient(circle, rgba(223,217,250,0.44), transparent 70%);"></div>
+              <div id="fpAtmoMedallion" class="atmo-medallion-dissolve relative w-full h-full rounded-full overflow-hidden"></div>
+            </div>
+            <div id="fpAtmoCaption" class="text-[11px] uppercase tracking-[0.22em] text-white/50 font-semibold">Atmósfera adaptativa</div>
+          </div>
+          <div class="flex items-center gap-1 bg-black/28 border border-white/[0.12] backdrop-blur-2xl rounded-full p-1 shrink-0">
+            <button class="atmo-mode px-3 py-1 rounded-full text-[11px] btn-ice transition" data-am="fluid">Fluido</button>
+            <button class="atmo-mode px-3 py-1 rounded-full text-[11px] font-medium text-white/75 hover:text-white transition" data-am="horizon">Horizonte</button>
+            <button class="atmo-mode px-3 py-1 rounded-full text-[11px] font-medium text-white/75 hover:text-white transition" data-am="halo">Halo</button>
+          </div>
+        </div>
+
+        <!-- 4. VÍDEO: CENTERED BORDERLESS SONA CINEMA FRAME -->
+        <div id="skin-video" class="hidden w-full h-full flex flex-col items-center justify-center gap-2 min-h-0">
+          <div id="ytVideoAnchor" class="w-full max-w-[min(94vw,62dvh)] lg:max-w-2xl aspect-video max-h-[38dvh] lg:max-h-[54dvh] rounded-[22px] bg-black/70 flex items-center justify-center relative overflow-hidden shadow-[0_32px_90px_rgba(0,0,0,0.75)]">
+            <div id="ytVideoPlaceholder" class="p-5 text-center space-y-1.5">
+              <div class="text-[14px] font-semibold text-white">Emisión solo audio</div>
+              <p class="text-[12px] text-white/55 max-w-xs mx-auto">Esta pista es solo audio. Reproduce cualquier canción buscada o de un álbum para verla en SONA Cinema.</p>
+            </div>
+          </div>
+          <div class="text-[10.5px] text-white/45 text-center truncate max-w-full px-2">Toca el vídeo para controles SONA Cinema</div>
+        </div>
+      </div>
+
+      <!-- ==================== CENTERED HORIZON CONSOLE (BOTTOM CENTER ON BOTH DESKTOP & MOBILE!) ==================== -->
+      <div id="fpControlDeck" class="w-full lg:max-w-3xl mx-auto shrink-0 flex flex-col gap-2.5 lg:gap-2.5 fp-horizon-console lg:rounded-[26px] lg:px-5 lg:py-3.5 pb-0.5">
+
+        <!-- Main Horizon Row: Transport + Scrubber + Quick Actions (horizontal on lg+, clean vertical stack on mobile) -->
+        <div class="flex flex-col lg:flex-row lg:items-center gap-2.5 lg:gap-4">
+          <!-- Scrubber (top on mobile, center flex-1 on desktop!) -->
+          <div class="w-full lg:order-2 lg:flex-1 flex flex-col lg:flex-row lg:items-center gap-1 lg:gap-2.5">
+            <span id="fpCurTime" class="hidden lg:inline text-[11px] font-mono tabular-nums text-white/55 w-9 text-right shrink-0">0:00</span>
+            <input id="fpSeek" type="range" min="0" max="1000" value="0" class="w-full lg:flex-1 clean-range" />
+            <span id="fpDurTime" class="hidden lg:inline text-[11px] font-mono tabular-nums text-white/55 w-9 shrink-0">0:00</span>
+            <!-- Mobile time readout mirrors values smoothly -->
+            <div class="flex lg:hidden justify-between text-[10.5px] font-mono tabular-nums text-white/55">
+              <span id="fpCurTimeMob">0:00</span>
               <span id="fpTimerMini" class="text-ice"></span>
-              <span id="fpDurTime">0:00</span>
+              <span id="fpDurTimeMob">0:00</span>
             </div>
           </div>
 
-          <!-- Sculpted Full Transport: Shuffle | Prev | Play | Next | Repeat -->
-          <div class="flex items-center justify-between px-1 sm:px-3 lg:px-1">
-            <button id="fpShuffleBtn" title="Aleatorio" class="w-10 h-10 rounded-full text-white/60 hover:text-white flex items-center justify-center transition relative">
-              <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+          <!-- Transport Controls (centered on mobile, left of horizon pill on desktop!) -->
+          <div class="lg:order-1 flex items-center justify-between lg:justify-start lg:gap-2 px-1 sm:px-4 lg:px-0 shrink-0">
+            <button id="fpShuffleBtn" title="Aleatorio" class="w-9 h-9 rounded-full text-white/55 hover:text-white flex items-center justify-center transition relative">
+              <svg class="w-[17px] h-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
             </button>
-            <button id="fpPrev" class="w-11 h-11 rounded-full text-white hover:bg-white/[0.1] flex items-center justify-center transition">
-              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+            <button id="fpPrev" class="w-10 h-10 rounded-full text-white hover:bg-white/[0.1] flex items-center justify-center transition">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
             </button>
-            <button id="fpPlayBtn" class="w-[54px] h-[54px] sm:w-[60px] sm:h-[60px] rounded-full btn-ice flex items-center justify-center shadow-[0_16px_44px_rgba(223,217,250,0.34)] hover:scale-105 active:scale-95 transition">
-              <svg id="fpPlaySvg" class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+            <button id="fpPlayBtn" class="w-[52px] h-[52px] lg:w-11 lg:h-11 rounded-full btn-ice flex items-center justify-center shadow-[0_14px_38px_rgba(223,217,250,0.32)] hover:scale-105 active:scale-95 transition">
+              <svg id="fpPlaySvg" class="w-6 h-6 lg:w-5 lg:h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
             </button>
-            <button id="fpNext" class="w-11 h-11 rounded-full text-white hover:bg-white/[0.1] flex items-center justify-center transition">
-              <svg class="w-6 h-6" viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
+            <button id="fpNext" class="w-10 h-10 rounded-full text-white hover:bg-white/[0.1] flex items-center justify-center transition">
+              <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
             </button>
-            <button id="fpRepeatBtn" title="Modo de repetición / sugerencias" class="w-10 h-10 rounded-full text-ice hover:text-white flex flex-col items-center justify-center transition relative">
-              <svg class="w-[17px] h-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+            <button id="fpRepeatBtn" title="Modo de repetición / sugerencias" class="w-9 h-9 rounded-full text-ice hover:text-white flex flex-col items-center justify-center transition relative">
+              <svg class="w-[16px] h-[16px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
               <span id="fpRepeatBadge" class="text-[8px] font-bold uppercase tracking-tight leading-none mt-0.5">Auto</span>
             </button>
           </div>
 
-          <!-- Extra Controls (auto-hides on mobile Lyrics mode so Lyrics gets full screen!) -->
-          <div class="fp-extra-row space-y-2.5 lg:space-y-3">
-            <!-- Discreet Studio Action Row -->
-            <div class="grid grid-cols-3 gap-2">
-              <button id="fpOpenReverb" class="py-2 rounded-full fp-ghost-btn text-[11px] font-medium text-white/85 hover:text-white flex items-center justify-center">
-                <span>Reverb · 8D</span>
-              </button>
-              <button id="fpOpenEq" class="py-2 rounded-full fp-ghost-btn text-[11px] font-medium text-white/85 hover:text-white flex items-center justify-center">
-                <span>Ecualizador</span>
-              </button>
-              <button id="fpMemoryBtn" class="py-2 rounded-full fp-ghost-btn text-[11px] font-medium text-white/85 hover:text-white flex items-center justify-center">
-                <span>Notas grupo</span>
-              </button>
-            </div>
-
-            <!-- Borderless Hairline Up-Next Strip -->
-            <div class="flex items-center gap-2.5 pt-2.5 border-t border-white/[0.1]">
-              <div id="fpNextCover" class="w-9 h-9 rounded-[10px] overflow-hidden shrink-0 bg-black/40 ring-1 ring-white/15"></div>
-              <div class="min-w-0 flex-1">
-                <div class="text-[9.5px] font-semibold uppercase tracking-wider text-white/45 leading-none">Siguiente</div>
-                <div id="fpNextTitle" class="text-[12.5px] font-medium text-white/90 truncate mt-0.5">—</div>
-              </div>
-              <button id="fpChangeNextBtn" class="px-3 py-1.5 rounded-full fp-ghost-btn text-[11px] font-medium text-white/90 shrink-0">Cola</button>
-              <button id="fpMixNowBtn" class="px-3 py-1.5 rounded-full btn-ice text-[11px] font-bold shrink-0">Mezclar</button>
-            </div>
+          <!-- Right Quick Actions (SONA DJ · Lyrics · Favorite) -->
+          <div class="fp-extra-row lg:order-3 flex items-center justify-center lg:justify-end gap-2 shrink-0">
+            <button id="fpOpenSonaDj" title="Abrir SONA DJ" class="sona-dj-ring w-8 h-8 flex items-center justify-center shrink-0">
+              <span class="sona-dj-ring-core">
+                <span class="w-3 h-3 rounded-full border-[1.8px] border-emerald-300/95"></span>
+              </span>
+            </button>
+            <button id="fpFlipBtn" title="Ver letra sincronizada" class="w-8 h-8 rounded-full fp-ghost-btn text-white/85 hover:text-white flex items-center justify-center">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h14"/></svg>
+            </button>
+            <button id="fpLikeBtn" title="Favorito" class="w-8 h-8 rounded-full fp-ghost-btn text-white/90 flex items-center justify-center">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5A5.5 5.5 0 0 1 12 5.09 5.5 5.5 0 0 1 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
+            </button>
           </div>
         </div>
 
+        <!-- Secondary Integrated Row: Studio Pills + Up-Next Strip (auto-hides on mobile Lyrics mode) -->
+        <div class="fp-extra-row flex flex-col lg:flex-row lg:items-center lg:justify-between gap-2 lg:gap-4 pt-2 border-t border-white/[0.09]">
+          <div class="grid grid-cols-3 lg:flex lg:items-center gap-1.5 shrink-0">
+            <button id="fpOpenReverb" class="py-1.5 lg:px-3 rounded-full fp-ghost-btn text-[11px] font-medium text-white/85 hover:text-white flex items-center justify-center">
+              <span>Reverb · 8D</span>
+            </button>
+            <button id="fpOpenEq" class="py-1.5 lg:px-3 rounded-full fp-ghost-btn text-[11px] font-medium text-white/85 hover:text-white flex items-center justify-center">
+              <span>Ecualizador</span>
+            </button>
+            <button id="fpMemoryBtn" class="py-1.5 lg:px-3 rounded-full fp-ghost-btn text-[11px] font-medium text-white/85 hover:text-white flex items-center justify-center">
+              <span>Notas grupo</span>
+            </button>
+          </div>
+
+          <div class="flex items-center gap-2 min-w-0 lg:max-w-[360px] flex-1 lg:justify-end">
+            <div id="fpNextCover" class="w-8 h-8 rounded-[9px] overflow-hidden shrink-0 bg-black/40 ring-1 ring-white/15"></div>
+            <div class="min-w-0 flex-1">
+              <div class="text-[9px] font-semibold uppercase tracking-wider text-white/45 leading-none">Siguiente</div>
+              <div id="fpNextTitle" class="text-[12px] font-medium text-white/90 truncate mt-0.5">—</div>
+            </div>
+            <button id="fpChangeNextBtn" class="px-2.5 py-1 rounded-full fp-ghost-btn text-[11px] font-medium text-white/90 shrink-0">Cola</button>
+            <button id="fpMixNowBtn" class="px-2.5 py-1 rounded-full btn-ice text-[11px] font-bold shrink-0">Mezclar</button>
+          </div>
+        </div>
       </div>
+
     </div>
   </div>
 
@@ -2552,6 +2567,8 @@
       saveLS('recent', recentHistory);
       renderRecentShelf();
       if (typeof renderCarRecent === 'function') renderCarRecent();
+      if (typeof renderCarNowRecentStrip === 'function') renderCarNowRecentStrip();
+      if (typeof syncAndroidLibrary === 'function') syncAndroidLibrary();
     }
     function renderRecentShelf() {
       const wrap = document.getElementById('homeRecentWrap');
@@ -2954,17 +2971,12 @@
       if (next) {
         document.getElementById('fpNextCover').innerHTML = coverHTML(next.cover);
         document.getElementById('fpNextTitle').textContent = `${next.title} · ${next.artist}`;
-        const aaNl = document.getElementById('aaNextLine');
-        if (aaNl) aaNl.textContent = next.title;
-        const aaNt = document.getElementById('aaNextThumb');
-        if (aaNt) aaNt.innerHTML = coverHTML(next.cover);
       } else {
         const endLbl = state.repeatMode === 'one' ? 'Repetir canción en bucle' : (state.repeatMode === 'all' ? 'Volverá a empezar la lista' : (state.repeatMode === 'autoplay' ? 'Sugerencias automáticas al terminar' : 'Fin de la cola'));
         document.getElementById('fpNextCover').innerHTML = coverHTML(state.current?.cover || FALLBACK_ART);
         document.getElementById('fpNextTitle').textContent = endLbl;
-        const aaNl = document.getElementById('aaNextLine');
-        if (aaNl) aaNl.textContent = endLbl;
       }
+      if (typeof renderCarNowRecentStrip === 'function') renderCarNowRecentStrip();
       const box = document.getElementById('djQueueList');
       if (!box) return;
       box.innerHTML = djUpNextQueue.length ? djUpNextQueue.slice(0, 18).map((it, i) => `
@@ -3861,7 +3873,9 @@
         if (lines[act]) {
           document.getElementById('floatingLyricText').textContent = lines[act].text;
           const aaLw = document.getElementById('aaLyricWhisper');
-          if (aaLw) { aaLw.textContent = lines[act].text; aaLw.classList.remove('hidden'); }
+          if (aaLw) { aaLw.textContent = `“${lines[act].text}”`; aaLw.classList.remove('hidden'); }
+          const fpLw = document.getElementById('fpLyricWhisper');
+          if (fpLw) { fpLw.textContent = `“${lines[act].text}”`; fpLw.classList.remove('hidden'); }
         }
         const activeEl = rows[act];
         if (activeEl && state.playerOpen && state.skin === 'lyrics' && (forceScroll || performance.now() > state.lyricUserScrollUntil)) {
@@ -3931,15 +3945,26 @@
       return { c1, c2, c3 };
     }
 
+    function applyMeshPalette(pal) {
+      if (!pal) return;
+      const toRgb = arr => `${Math.round(arr[0])}, ${Math.round(arr[1])}, ${Math.round(arr[2])}`;
+      const r = document.documentElement.style;
+      r.setProperty('--mesh-c1', toRgb(pal.c1));
+      r.setProperty('--mesh-c2', toRgb(pal.c2));
+      r.setProperty('--mesh-c3', toRgb(pal.c3));
+    }
+
     function extractCoverPalette(url, fallbackTint) {
       const key = String(url || '');
       if (palCache.has(key)) {
         const p = palCache.get(key);
         atmoTarget.c1 = p.c1; atmoTarget.c2 = p.c2; atmoTarget.c3 = p.c3;
+        applyMeshPalette(p);
         return;
       }
       const fb = deriveFallbackPalette(key, fallbackTint);
       atmoTarget.c1 = fb.c1; atmoTarget.c2 = fb.c2; atmoTarget.c3 = fb.c3;
+      applyMeshPalette(fb);
 
       if (!key) return;
       const img = new Image();
@@ -3969,6 +3994,7 @@
           };
           palCache.set(key, pal);
           atmoTarget.c1 = pal.c1; atmoTarget.c2 = pal.c2; atmoTarget.c3 = pal.c3;
+          applyMeshPalette(pal);
         } catch {
           palCache.set(key, fb);
         }
@@ -4129,22 +4155,22 @@
       requestAnimationFrame(animLoop);
     }
 
-    // ==================== FULL-BLEED COVER GESTURES (SWIPE PREV/NEXT + DOUBLE-TAP TO LYRICS) ====================
+    // ==================== GALERÍA COVER GESTURES (SWIPE PREV/NEXT + DOUBLE-TAP TO LYRICS) ====================
     (function setupFullBleedGestures() {
       const zone = document.getElementById('fpGestureZone');
-      const bleedImg = document.getElementById('fpBleedImg');
+      const stageEl = document.getElementById('fpGalleryStage');
       const lyrStage = document.getElementById('skin-lyrics');
       if (zone) {
         let sx = 0, sy = 0, dragging = false, lastTap = 0;
         zone.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; dragging = true; });
         zone.addEventListener('pointermove', e => {
-          if (!dragging || !bleedImg) return;
+          if (!dragging || !stageEl) return;
           const dx = e.clientX - sx;
           if (Math.abs(dx) > 14) {
-            bleedImg.style.transform = `translateX(${Math.max(-44, Math.min(44, dx * 0.35)).toFixed(1)}px) scale(1.03)`;
+            stageEl.style.transform = `translateX(${Math.max(-44, Math.min(44, dx * 0.35)).toFixed(1)}px)`;
           }
         });
-        const resetDrag = () => { dragging = false; if (bleedImg) bleedImg.style.transform = ''; };
+        const resetDrag = () => { dragging = false; if (stageEl) stageEl.style.transform = ''; };
         zone.addEventListener('pointerup', e => {
           if (!dragging) return;
           const dx = e.clientX - sx, dy = e.clientY - sy;
@@ -4192,11 +4218,19 @@
       });
     }
 
+    function upgradeCoverUrl(url) {
+      if (!url || typeof url !== 'string') return url || FALLBACK_ART;
+      if (url.includes('dzcdn.net') && /\/(250x250|500x500)-/.test(url)) {
+        return url.replace(/\/(250x250|500x500)-/, '/1000x1000-');
+      }
+      return url;
+    }
+
     function mapAudius(t) {
       return {
         type: 'audius', id: t.id, title: t.title || 'Sin título',
         artist: t.user?.name || 'Audius', duration: t.duration || 180,
-        cover: t.artwork?.['480x480'] || t.artwork?.['150x150'] || FALLBACK_ART,
+        cover: t.artwork?.['1000x1000'] || t.artwork?.['480x480'] || t.artwork?.['150x150'] || FALLBACK_ART,
         streamUrl: `https://api.audius.co/v1/tracks/${encodeURIComponent(t.id)}/stream?app_name=${AUDIUS_APP}`,
         tint: '#1e1b2e'
       };
@@ -4205,7 +4239,7 @@
     function mapDzArtist(a) {
       return {
         deezerId: a.id, name: a.name || 'Artista',
-        cover: a.picture_big || a.picture_medium || a.picture || '',
+        cover: a.picture_xl || a.picture_big || a.picture_medium || a.picture || '',
         genre: a.nb_album ? `${a.nb_album} álbumes` : 'Artista'
       };
     }
@@ -4218,7 +4252,7 @@
         title: a.title || 'Álbum',
         year: String(a.release_date || '').slice(0, 4),
         recordType: a.record_type || 'album',
-        cover: a.cover_big || a.cover_medium || a.cover || FALLBACK_ART,
+        cover: a.cover_xl || a.cover_big || a.cover_medium || a.cover || FALLBACK_ART,
         tint: '#1c1c24'
       };
     }
@@ -4232,7 +4266,7 @@
         artistDeezerId: t.artist?.id || null,
         album: t.album?.title || '',
         duration: t.duration || 0,
-        cover: t.album?.cover_big || t.album?.cover_medium || fallbackCover || FALLBACK_ART,
+        cover: t.album?.cover_xl || t.album?.cover_big || t.album?.cover_medium || fallbackCover || FALLBACK_ART,
         tint: '#1c1c24'
       };
     }
@@ -4786,8 +4820,10 @@
         renderRecentShelf();
         renderCarRecent();
         renderCarMaxiFlaix();
+        renderCarNowRecentStrip();
         renderCarRadios();
         renderCarLists();
+        if (typeof syncAndroidLibrary === 'function') syncAndroidLibrary();
       } catch {}
     }
 
@@ -5043,7 +5079,7 @@
     }
 
     function triggerCoverSwapAnim() {
-      const el = document.getElementById('fpBleedImg');
+      const el = document.getElementById('fpGalleryStage');
       if (!el) return;
       el.classList.remove('fp-art-reveal');
       void el.offsetWidth;
@@ -5191,9 +5227,11 @@
         triggerCoverSwapAnim();
         const aaLw = document.getElementById('aaLyricWhisper');
         if (aaLw) { aaLw.textContent = ''; aaLw.classList.add('hidden'); }
+        const fpLw = document.getElementById('fpLyricWhisper');
+        if (fpLw) { fpLw.textContent = ''; fpLw.classList.add('hidden'); }
       }
 
-      const coverUrl = tr.cover || FALLBACK_ART;
+      const coverUrl = upgradeCoverUrl(tr.cover || FALLBACK_ART);
       const art = coverHTML(coverUrl);
       ['miniCover', 'dockCover', 'fpAtmoMedallion'].forEach(id => {
         const el = document.getElementById(id);
@@ -5202,11 +5240,13 @@
           el.innerHTML = art;
         }
       });
-      const fpBleedImg = document.getElementById('fpBleedImg');
-      if (fpBleedImg && fpBleedImg.dataset.src !== coverUrl) {
-        fpBleedImg.dataset.src = coverUrl;
-        fpBleedImg.src = coverUrl;
-      }
+      ['fpGalleryImg', 'fpReflectImg'].forEach(id => {
+        const imgEl = document.getElementById(id);
+        if (imgEl && imgEl.dataset.src !== coverUrl) {
+          imgEl.dataset.src = coverUrl;
+          imgEl.src = coverUrl;
+        }
+      });
       ['miniTitle', 'dockTitle', 'fpTitle', 'aaTitle'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.textContent = tr.title;
@@ -5218,7 +5258,7 @@
 
       if (typeof updateDriveStageCovers === 'function') updateDriveStageCovers(trackChanged ? 'next' : null);
 
-      // Extract real cover colors for seamless Atmosphere & Drive bloom + crossfade ambient backdrop
+      // Extract real cover colors for seamless living color mesh + Atmosphere & Drive aura
       extractCoverPalette(coverUrl, tr.tint);
       updateAmbientBackdrop(coverUrl);
 
@@ -5231,6 +5271,7 @@
           lsvg.setAttribute('stroke', isFav ? '#fb7185' : 'currentColor');
         }
       });
+      if (typeof syncAndroidPlayback === 'function') syncAndroidPlayback(true);
     }
 
     // 500ms clock / seek / sleep timer / auto-DJ trigger
@@ -5257,6 +5298,9 @@
         const curStr = fmt(cur), durStr = dur > 0 ? fmt(dur) : 'LIVE';
         document.getElementById('fpCurTime').textContent = curStr;
         document.getElementById('fpDurTime').textContent = durStr;
+        const fcm = document.getElementById('fpCurTimeMob'), fdm = document.getElementById('fpDurTimeMob');
+        if (fcm) fcm.textContent = curStr;
+        if (fdm) fdm.textContent = durStr;
         const dkCur = document.getElementById('dockCurTime'), dkDur = document.getElementById('dockDurTime');
         if (dkCur) dkCur.textContent = curStr;
         if (dkDur) dkDur.textContent = durStr;
@@ -5387,10 +5431,13 @@
       if (open && !state.current) {
         const showcase = recentHistory[0] || maxiFlaixEps[0] || URBAN_RADIOS_ES[1];
         if (showcase?.cover) {
-          const img = document.getElementById('fpBleedImg');
-          if (img && !img.dataset.src) { img.dataset.src = showcase.cover; img.src = showcase.cover; }
-          extractCoverPalette(showcase.cover, showcase.tint);
-          updateAmbientBackdrop(showcase.cover);
+          const showUrl = upgradeCoverUrl(showcase.cover);
+          const gImg = document.getElementById('fpGalleryImg');
+          const rImg = document.getElementById('fpReflectImg');
+          if (gImg && !gImg.dataset.src) { gImg.dataset.src = showUrl; gImg.src = showUrl; }
+          if (rImg && !rImg.dataset.src) { rImg.dataset.src = showUrl; rImg.src = showUrl; }
+          extractCoverPalette(showUrl, showcase.tint);
+          updateAmbientBackdrop(showUrl);
         }
       }
       syncRootScrollLock();
@@ -5961,69 +6008,79 @@
     }
 
     function renderCarNowRecentStrip() {
-      const box = document.getElementById('aaNowRecentStrip');
+      const box = document.getElementById('aaCoverRail');
       if (!box) return;
       const cur = state.current;
+      const nextCand = getNextUpItem(true) || HIFI_STATIONS[0];
+      const latestMaxi = maxiFlaixEps.length ? maxiFlaixEps[0] : null;
       const starter = [
-        ...(maxiFlaixEps.length ? [maxiFlaixEps[0]] : []),
+        latestMaxi,
         URBAN_RADIOS_ES[1],
         URBAN_RADIOS_ES[0],
         HIFI_STATIONS[0],
         HIFI_STATIONS[5],
         URBAN_RADIOS_ES[2]
       ].filter(Boolean);
-      const merged = [];
+
+      const rail = [];
+      if (nextCand && !sameTrackRef(nextCand, cur)) {
+        rail.push({ item: nextCand, badge: 'Siguiente', isNext: true });
+      }
       for (const cand of [...recentHistory, ...starter]) {
         if (!cand || sameTrackRef(cand, cur)) continue;
-        if (merged.some(m => sameTrackRef(m, cand))) continue;
-        merged.push(cand);
-        if (merged.length >= 4) break;
+        if (rail.some(r => sameTrackRef(r.item, cand))) continue;
+        const badge = cand.type === 'maxiflaix' ? 'MaxiFlaix' : (recentHistory.some(r => sameTrackRef(r, cand)) ? 'Reciente' : (cand.artist || 'Radio'));
+        rail.push({ item: cand, badge, isNext: false });
+        if (rail.length >= 4) break;
       }
-      box.innerHTML = merged.map((it, i) => `
-        <button class="aa-now-rec drive-art-orb w-10 h-10 rounded-[11px] overflow-hidden bg-black/40 ring-1 ring-white/15 shrink-0" data-i="${i}" title="Reciente: ${esc(it.title)}">
-          ${coverHTML(it.cover)}
+
+      box.innerHTML = rail.map((entry, i) => `
+        <button class="aa-rail-card flex items-center gap-2.5 p-1.5 pr-2.5 rounded-[14px] bg-white/[0.06] hover:bg-white/[0.15] border border-white/[0.07] hover:border-white/[0.18] transition text-left min-w-0 group" data-i="${i}" title="${esc(entry.item.title)}">
+          <div class="w-11 h-11 rounded-[10px] overflow-hidden bg-black/40 ring-1 ring-white/12 shrink-0">${coverHTML(upgradeCoverUrl(entry.item.cover))}</div>
+          <div class="min-w-0 flex-1">
+            <div class="text-[12px] font-semibold text-white group-hover:text-ice truncate transition">${esc(entry.item.title)}</div>
+            <div class="text-[10.5px] text-white/55 truncate mt-0.5">${esc(entry.badge)}</div>
+          </div>
         </button>`).join('');
-      box.querySelectorAll('.aa-now-rec').forEach(b => b.onclick = () => {
-        playRecentItem(merged[Number(b.dataset.i)]);
+
+      box.querySelectorAll('.aa-rail-card').forEach(b => b.onclick = () => {
+        const entry = rail[Number(b.dataset.i)];
+        if (!entry) return;
+        if (entry.isNext && state.current) {
+          nextItem(false);
+        } else {
+          playRecentItem(entry.item);
+        }
         updateDriveStageCovers('next');
       });
     }
 
     function updateDriveStageCovers(slideDir = null) {
       const tr = state.current;
-      const bleedImg = document.getElementById('aaBleedImg');
+      const heroImg = document.getElementById('aaHeroImg');
       if (!tr) {
         const showcase = recentHistory[0] || maxiFlaixEps[0] || URBAN_RADIOS_ES[1];
-        const nextDemo = HIFI_STATIONS[0];
-        if (bleedImg && showcase?.cover && bleedImg.dataset.src !== showcase.cover) {
-          bleedImg.dataset.src = showcase.cover;
-          bleedImg.src = showcase.cover;
-          extractCoverPalette(showcase.cover, showcase.tint);
-          updateAmbientBackdrop(showcase.cover);
+        const showCover = upgradeCoverUrl(showcase?.cover || FALLBACK_ART);
+        if (heroImg && heroImg.dataset.src !== showCover) {
+          heroImg.dataset.src = showCover;
+          heroImg.src = showCover;
+          extractCoverPalette(showCover, showcase?.tint);
+          updateAmbientBackdrop(showCover);
         }
-        const nt = document.getElementById('aaNextThumb');
-        const nl = document.getElementById('aaNextLine');
-        if (nt) nt.innerHTML = coverHTML(nextDemo.cover);
-        if (nl) nl.textContent = nextDemo.title;
         renderCarNowRecentStrip();
         return;
       }
 
-      if (bleedImg && bleedImg.dataset.src !== (tr.cover || FALLBACK_ART)) {
-        bleedImg.dataset.src = tr.cover || FALLBACK_ART;
-        bleedImg.src = tr.cover || FALLBACK_ART;
+      const coverUrl = upgradeCoverUrl(tr.cover || FALLBACK_ART);
+      if (heroImg && heroImg.dataset.src !== coverUrl) {
+        heroImg.dataset.src = coverUrl;
+        heroImg.src = coverUrl;
         if (slideDir) {
-          bleedImg.classList.remove('drive-anim-next', 'drive-anim-prev');
-          void bleedImg.offsetWidth;
-          bleedImg.classList.add(slideDir === 'prev' ? 'drive-anim-prev' : 'drive-anim-next');
+          heroImg.classList.remove('drive-anim-next', 'drive-anim-prev');
+          void heroImg.offsetWidth;
+          heroImg.classList.add(slideDir === 'prev' ? 'drive-anim-prev' : 'drive-anim-next');
         }
       }
-
-      const nextCandidate = getNextUpItem(true) || HIFI_STATIONS[0];
-      const nt = document.getElementById('aaNextThumb');
-      const nl = document.getElementById('aaNextLine');
-      if (nt && nextCandidate) nt.innerHTML = coverHTML(nextCandidate.cover);
-      if (nl && nextCandidate) nl.textContent = nextCandidate.title;
       renderCarNowRecentStrip();
     }
 
@@ -6551,16 +6608,13 @@
       }
       syncRootScrollLock();
       syncYouTubePosition();
+      try { window.SonaAndroid?.setDriveMode?.(state.carMode); } catch {}
     }
     document.getElementById('quickCarBtn').onclick = () => openCarMode();
     document.getElementById('aaBackPhone').onclick = () => openCarMode(false);
     document.querySelectorAll('.car-tab').forEach(b => b.onclick = () => setCarTab(b.dataset.ct));
     document.querySelectorAll('.aa-fx-btn').forEach(b => b.onclick = () => applyDriveFx(b.dataset.fx));
     document.getElementById('aaDjBtn').onclick = e => { e.stopPropagation(); toggleSonaDj(); };
-    document.getElementById('aaNextQuickBtn').onclick = () => {
-      if (!state.current) playDirectItem(HIFI_STATIONS[0]);
-      else { nextItem(false); updateDriveStageCovers('next'); }
-    };
     document.getElementById('aaMfMarathonBtn').onclick = () => {
       playMaxiWeekendMarathon(state.aaMfWeek || 'all');
       setCarTab('now');
@@ -7673,6 +7727,146 @@
       if (e.data?.type === 'sona-pause' && state.isPlaying) { stopAll(); updatePlayerUI(); }
     });
 
+    // ==================== NATIVE ANDROID APK BRIDGE (MediaSession · Android Auto · OTA Updater) ====================
+    let lastAndroidPlaybackSig = '';
+    function syncAndroidPlayback(force = false) {
+      if (!window.SonaAndroid || typeof window.SonaAndroid.syncPlayback !== 'function') return;
+      try {
+        const tr = state.current;
+        const payload = {
+          id: tr?.id || '',
+          title: tr?.title || 'SONA',
+          artist: tr?.artist || 'Música y Radios',
+          album: tr?.album || '',
+          cover: upgradeCoverUrl(tr?.cover || ''),
+          type: tr?.type || '',
+          isPlaying: Boolean(state.isPlaying),
+          positionMs: Math.max(0, Math.round((getCurTime() || 0) * 1000)),
+          durationMs: Math.max(0, Math.round((getDurTime() || 0) * 1000))
+        };
+        const sig = `${payload.id}|${payload.isPlaying}|${payload.title}|${Math.floor(payload.positionMs / 4000)}`;
+        if (!force && sig === lastAndroidPlaybackSig) return;
+        lastAndroidPlaybackSig = sig;
+        window.SonaAndroid.syncPlayback(JSON.stringify(payload));
+      } catch {}
+    }
+
+    function syncAndroidLibrary() {
+      if (!window.SonaAndroid || typeof window.SonaAndroid.syncLibrary !== 'function') return;
+      try {
+        const compact = (arr, kind) => (arr || []).slice(0, 24).map(it => ({
+          kind,
+          id: it.id || '',
+          title: it.title || 'SONA',
+          artist: it.artist || '',
+          cover: upgradeCoverUrl(it.cover || '')
+        }));
+        const data = {
+          recent: compact(recentHistory, 'recent'),
+          maxiflaix: compact(maxiFlaixEps, 'maxiflaix'),
+          radios: compact([...URBAN_RADIOS_ES, ...HIFI_STATIONS], 'radio')
+        };
+        window.SonaAndroid.syncLibrary(JSON.stringify(data));
+      } catch {}
+    }
+
+    let pendingApkUpdateUrl = '';
+    window.SonaWebBridge = {
+      play() { if (!state.isPlaying) { if (!state.current) playDirectItem(recentHistory[0] || URBAN_RADIOS_ES[1]); else togglePlay(); } syncAndroidPlayback(true); },
+      pause() { if (state.isPlaying) togglePlay(); syncAndroidPlayback(true); },
+      togglePlay() { if (!state.current) playDirectItem(recentHistory[0] || URBAN_RADIOS_ES[1]); else togglePlay(); syncAndroidPlayback(true); },
+      next() { nextItem(false); syncAndroidPlayback(true); },
+      prev() { prevItem(); syncAndroidPlayback(true); },
+      seekTo(ms) {
+        const sec = Math.max(0, Number(ms || 0) / 1000);
+        if (state.current?.type === 'youtube' && ytPlayer?.seekTo) ytPlayer.seekTo(sec, true);
+        else if (activeAudioEl() && isFinite(activeAudioEl().duration)) activeAudioEl().currentTime = sec;
+        syncAndroidPlayback(true);
+      },
+      playById(kind, id) {
+        if (kind === 'recent') {
+          const it = recentHistory.find(x => x.id === id);
+          if (it) { playRecentItem(it); syncAndroidPlayback(true); return true; }
+        }
+        if (kind === 'maxiflaix') {
+          const ep = maxiFlaixEps.find(x => x.id === id);
+          if (ep) { maxiFlaixQueue = [...maxiFlaixEps]; playDirectItem(ep); syncAndroidPlayback(true); return true; }
+        }
+        const st = [...URBAN_RADIOS_ES, ...HIFI_STATIONS].find(x => x.id === id);
+        if (st) { playDirectItem(st); syncAndroidPlayback(true); return true; }
+        return false;
+      },
+      openDrive(flag = true) { openCarMode(Boolean(flag)); },
+      handleBack() {
+        const openSheet = ['actionSheet', 'queueSheet', 'plPickerSheet', 'createPlModal', 'importPlModal', 'creditsModal', 'timerModal', 'sonaDjPopover']
+          .find(id => { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); });
+        if (openSheet) { document.getElementById(openSheet).classList.add('hidden'); return true; }
+        if (state.playerOpen) { setPlayerOpen(false); return true; }
+        if (state.carMode) { openCarMode(false); return true; }
+        if (state.tab !== 'home') { switchTab('home'); return true; }
+        return false;
+      },
+      onUpdateAvailable(version, url, notes) {
+        pendingApkUpdateUrl = url || '';
+        const ban = document.getElementById('apkUpdateBanner');
+        const txt = document.getElementById('apkUpdateText');
+        const btn = document.getElementById('apkUpdateInstallBtn');
+        if (txt) txt.textContent = `Nueva actualización de SONA APK (${version}) lista`;
+        if (btn) { btn.disabled = false; btn.textContent = 'Actualizar ahora'; }
+        if (ban) ban.classList.remove('hidden');
+        const stEl = document.getElementById('apkStatusSub');
+        if (stEl) stEl.textContent = `Nueva versión ${version} disponible para instalar`;
+      },
+      onUpdateProgress(pct) {
+        const btn = document.getElementById('apkUpdateInstallBtn');
+        if (btn) {
+          btn.disabled = true;
+          btn.textContent = pct >= 100 ? 'Abriendo instalador...' : `Descargando ${pct}%`;
+        }
+      },
+      onUpdateError(msg) {
+        const btn = document.getElementById('apkUpdateInstallBtn');
+        if (btn) { btn.disabled = false; btn.textContent = 'Reintentar'; }
+        toast(msg || 'No se pudo descargar la actualización');
+      }
+    };
+
+    function initAndroidApkUI() {
+      const verBadge = document.getElementById('apkVersionBadge');
+      const statusSub = document.getElementById('apkStatusSub');
+      const checkBtn = document.getElementById('apkCheckUpdateBtn');
+      const dlLink = document.getElementById('apkDirectDownloadLink');
+      const installBtn = document.getElementById('apkUpdateInstallBtn');
+      const dismissBtn = document.getElementById('apkUpdateDismissBtn');
+      if (installBtn) {
+        installBtn.onclick = () => {
+          if (window.SonaAndroid?.downloadAndInstallUpdate && pendingApkUpdateUrl) {
+            installBtn.disabled = true;
+            installBtn.textContent = 'Descargando...';
+            window.SonaAndroid.downloadAndInstallUpdate(pendingApkUpdateUrl);
+          } else if (pendingApkUpdateUrl) {
+            window.open(pendingApkUpdateUrl, '_blank');
+          }
+        };
+      }
+      if (dismissBtn) dismissBtn.onclick = () => document.getElementById('apkUpdateBanner')?.classList.add('hidden');
+      if (window.SonaAndroid) {
+        const ver = typeof window.SonaAndroid.getAppVersion === 'function' ? window.SonaAndroid.getAppVersion() : '1.0.0';
+        if (verBadge) verBadge.textContent = `APK v${ver} · Activa`;
+        if (statusSub) statusSub.textContent = 'Actualizaciones web automáticas al abrir + actualizador nativo de APK integrado.';
+        if (dlLink) dlLink.classList.add('hidden');
+        if (checkBtn) {
+          checkBtn.classList.remove('hidden');
+          checkBtn.onclick = () => {
+            toast('Comprobando última versión de SONA APK...');
+            if (typeof window.SonaAndroid.checkForUpdate === 'function') window.SonaAndroid.checkForUpdate(true);
+          };
+        }
+        setTimeout(() => { syncAndroidLibrary(); syncAndroidPlayback(true); }, 900);
+        setInterval(() => syncAndroidPlayback(false), 3000);
+      }
+    }
+
     // ==================== BOOT ====================
     const bootParams = new URLSearchParams(location.search);
     const isMobilePreviewFrame = bootParams.get('mobilePreview') === '1';
@@ -7700,6 +7894,7 @@
     loadMaxiFlaix();
     loadAudiusTrending('All');
     loadWorldRadios('reggaeton');
+    initAndroidApkUI();
     if (bootParams.get('car') === '1') {
       openCarMode(true);
     }

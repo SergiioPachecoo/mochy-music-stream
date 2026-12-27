@@ -680,7 +680,10 @@
             <svg class="w-4 h-4 text-ice" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M5 17h14M5 17a2 2 0 0 1-2-2v-3l2.2-5.2A2 2 0 0 1 7.05 5.5h9.9a2 2 0 0 1 1.85 1.3L21 12v3a2 2 0 0 1-2 2"/><circle cx="7.5" cy="17" r="1.5"/><circle cx="16.5" cy="17" r="1.5"/></svg>
             <span class="hidden lg:inline">Drive</span>
           </button>
-          <button id="avatarBtn" title="Perfil del grupo (6)" class="w-9 h-9 rounded-full btn-ice text-[12px] font-bold flex items-center justify-center shrink-0 hover:scale-105 transition ring-1 ring-white/20">S</button>
+          <button id="avatarBtn" title="Cuenta y sincronización" class="relative w-9 h-9 rounded-full btn-ice text-[12px] font-bold flex items-center justify-center shrink-0 hover:scale-105 transition ring-1 ring-white/20">
+            <span id="avatarBtnInner" class="w-full h-full rounded-full overflow-hidden flex items-center justify-center">S</span>
+            <span id="cloudSyncDot" class="hidden absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-emerald-400 ring-2 ring-[#0b0d14]" title="Sincronizado en tiempo real"></span>
+          </button>
         </div>
       </div>
     </header>
@@ -1254,6 +1257,42 @@
 
       <!-- AJUSTES -->
       <div id="st-settings" class="hidden space-y-4">
+        <div class="surface rounded-[24px] p-5 space-y-3.5">
+          <div class="flex items-start justify-between gap-3">
+            <div>
+              <h2 class="text-[15px] font-bold text-white">Sincronización en la nube (Google · 0 €)</h2>
+              <p class="text-[12px] text-white/60 mt-0.5 leading-relaxed">
+                Tu clave de YouTube, listas importadas, favoritos e historial sincronizados en tiempo real entre navegador y SONA APK. Privado para tu cuenta.
+              </p>
+            </div>
+            <span id="settingsCloudBadge" class="px-2.5 py-1 rounded-full bg-white/[0.08] border border-white/[0.12] text-[11px] font-medium text-white/70 shrink-0">Sin conectar</span>
+          </div>
+
+          <div id="settingsCloudSignedOut" class="flex flex-wrap items-center gap-2.5">
+            <button id="settingsGoogleSignInBtn" class="px-4 py-2.5 rounded-full btn-ice text-[12.5px] font-bold inline-flex items-center gap-2 transition">
+              <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24"><path fill="currentColor" d="M21.35 11.1h-9.18v2.92h5.27c-.23 1.48-1.71 4.35-5.27 4.35-3.17 0-5.76-2.63-5.76-5.87s2.59-5.87 5.76-5.87c1.81 0 3.02.77 3.71 1.44l2.53-2.44C16.79 4.1 14.69 3.2 12.17 3.2 7.21 3.2 3.2 7.21 3.2 12.5s4.01 9.3 8.97 9.3c5.18 0 8.62-3.64 8.62-8.77 0-.59-.06-1.04-.14-1.93z"/></svg>
+              <span>Entrar con Google</span>
+            </button>
+            <span class="text-[11.5px] text-white/50">1 toque en el ordenador y 1 toque en la APK</span>
+          </div>
+
+          <div id="settingsCloudSignedIn" class="hidden flex flex-col sm:flex-row sm:items-center justify-between gap-3 rounded-2xl bg-white/[0.04] border border-white/[0.09] p-3">
+            <div class="flex items-center gap-3 min-w-0">
+              <div id="settingsCloudAvatar" class="w-9 h-9 rounded-full overflow-hidden bg-white/10 flex items-center justify-center text-[12px] font-bold text-white shrink-0 ring-1 ring-emerald-400/40"></div>
+              <div class="min-w-0">
+                <div id="settingsCloudName" class="text-[13px] font-semibold text-white truncate"></div>
+                <div id="settingsCloudStatus" class="text-[11.5px] text-emerald-300 truncate">Sincronizado en tiempo real</div>
+              </div>
+            </div>
+            <div class="flex items-center gap-2 shrink-0">
+              <button id="settingsCloudSyncNowBtn" class="px-3.5 py-1.5 rounded-full glass-pill text-white/90 hover:text-white text-[11.5px] font-semibold transition">Sincronizar</button>
+              <button id="settingsGoogleSignOutBtn" class="px-3.5 py-1.5 rounded-full bg-white/[0.06] hover:bg-rose-500/20 border border-white/[0.1] text-white/75 hover:text-rose-200 text-[11.5px] font-medium transition">Salir</button>
+            </div>
+          </div>
+
+          <div id="settingsCloudError" role="alert" class="hidden rounded-xl bg-rose-500/15 border border-rose-400/30 px-3 py-2 text-[11.5px] text-rose-200"></div>
+        </div>
+
         <div class="surface rounded-[24px] p-5 space-y-3.5">
           <div class="flex items-start justify-between gap-3">
             <div>
@@ -2040,10 +2079,14 @@
         <button id="closeYtConnectModal" class="w-8 h-8 rounded-full glass-pill text-white/80 flex items-center justify-center">✕</button>
       </div>
       <p class="text-[12.5px] text-white/80 leading-relaxed">
-        SONA nunca reproduce recortes de 30 segundos. Para abrir al instante cualquier canción de cualquier álbum oficial del mundo, conecta una clave gratuita de <strong>YouTube Data API v3</strong> en Ajustes (solo se hace una vez).
+        SONA nunca reproduce recortes de 30 segundos. Inicia sesión con tu cuenta de Google para traer automáticamente tu clave y tus listas, o conecta una clave gratuita de <strong>YouTube Data API v3</strong> en Ajustes.
       </p>
+      <button id="ytConnectGoogleBtn" class="w-full py-2.5 rounded-xl btn-ice text-[12.5px] font-bold inline-flex items-center justify-center gap-2 transition">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24"><path fill="currentColor" d="M21.35 11.1h-9.18v2.92h5.27c-.23 1.48-1.71 4.35-5.27 4.35-3.17 0-5.76-2.63-5.76-5.87s2.59-5.87 5.76-5.87c1.81 0 3.02.77 3.71 1.44l2.53-2.44C16.79 4.1 14.69 3.2 12.17 3.2 7.21 3.2 3.2 7.21 3.2 12.5s4.01 9.3 8.97 9.3c5.18 0 8.62-3.64 8.62-8.77 0-.59-.06-1.04-.14-1.93z"/></svg>
+        <span>Entrar con Google (traer tu clave)</span>
+      </button>
       <div class="flex flex-col sm:flex-row gap-2">
-        <button id="ytConnectGoSettings" class="flex-1 py-2.5 rounded-xl btn-ice text-[12.5px] font-bold">Conectar en Ajustes</button>
+        <button id="ytConnectGoSettings" class="flex-1 py-2.5 rounded-xl glass-pill text-white text-[12.5px] font-semibold transition">Conectar en Ajustes</button>
         <a id="ytConnectOpenExternal" href="#" target="_blank" rel="noopener" class="flex-1 py-2.5 rounded-xl glass-pill text-white text-[12.5px] font-semibold text-center transition">Abrir en YouTube</a>
       </div>
     </div>
@@ -2105,11 +2148,74 @@
     </div>
   </div>
 
-  <!-- Account Modal -->
+  <!-- Account & Cloud Sync Modal -->
   <div id="accountModal" class="hidden fixed inset-0 z-[55] bg-black/65 backdrop-blur-md flex items-end sm:items-center justify-center p-4">
-    <div class="w-full max-w-md rounded-[26px] glass-modal p-5 space-y-3">
-      <div class="flex items-center justify-between"><h3 class="text-[15px] font-bold text-white">Perfiles del grupo (6)</h3><button id="closeAccountModal" class="w-8 h-8 rounded-full glass-pill text-white/80 text-xs">✕</button></div>
-      <div id="gmailList" class="space-y-1.5"></div>
+    <div class="w-full max-w-md rounded-[26px] glass-modal p-5 space-y-4 max-h-[88dvh] overflow-y-auto no-scrollbar">
+      <div class="flex items-center justify-between">
+        <h3 class="text-[15px] font-bold text-white">Cuenta y sincronización</h3>
+        <button id="closeAccountModal" class="w-8 h-8 rounded-full glass-pill text-white/80 text-xs">✕</button>
+      </div>
+
+      <!-- Real-time Google Cloud Sync Card (0 EUR) -->
+      <div class="rounded-2xl bg-white/[0.04] border border-white/[0.1] p-3.5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="text-[12.5px] font-semibold text-white">Sincronización en la nube (0 €)</div>
+          <span id="modalCloudBadge" class="px-2 py-0.5 rounded-full bg-white/[0.08] text-[10.5px] text-white/65">Sin conectar</span>
+        </div>
+
+        <div id="modalCloudSignedOut" class="space-y-2.5">
+          <p class="text-[11.5px] text-white/60 leading-relaxed">
+            Inicia sesión con Google para sincronizar al instante entre tu PC y la APK de Android tu clave de YouTube, playlists, favoritos e historial.
+          </p>
+          <button id="modalGoogleSignInBtn" class="w-full py-2.5 rounded-xl btn-ice text-[12.5px] font-bold inline-flex items-center justify-center gap-2 transition">
+            <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24"><path fill="currentColor" d="M21.35 11.1h-9.18v2.92h5.27c-.23 1.48-1.71 4.35-5.27 4.35-3.17 0-5.76-2.63-5.76-5.87s2.59-5.87 5.76-5.87c1.81 0 3.02.77 3.71 1.44l2.53-2.44C16.79 4.1 14.69 3.2 12.17 3.2 7.21 3.2 3.2 7.21 3.2 12.5s4.01 9.3 8.97 9.3c5.18 0 8.62-3.64 8.62-8.77 0-.59-.06-1.04-.14-1.93z"/></svg>
+            <span>Entrar con Google</span>
+          </button>
+        </div>
+
+        <div id="modalCloudSignedIn" class="hidden space-y-2.5">
+          <div class="flex items-center gap-3">
+            <div id="modalCloudAvatar" class="w-10 h-10 rounded-full overflow-hidden bg-white/10 flex items-center justify-center text-[13px] font-bold text-white shrink-0 ring-1 ring-emerald-400/45"></div>
+            <div class="min-w-0 flex-1">
+              <div id="modalCloudName" class="text-[13px] font-semibold text-white truncate"></div>
+              <div id="modalCloudEmail" class="text-[11px] text-white/55 truncate"></div>
+              <div id="modalCloudStatus" class="text-[11px] text-emerald-300 mt-0.5 truncate">Sincronizado en tiempo real</div>
+            </div>
+          </div>
+          <div class="flex items-center gap-2">
+            <button id="modalCloudSyncNowBtn" class="flex-1 py-2 rounded-xl glass-pill text-white text-[12px] font-semibold transition">Sincronizar ahora</button>
+            <button id="modalGoogleSignOutBtn" class="px-4 py-2 rounded-xl bg-white/[0.06] hover:bg-rose-500/20 border border-white/[0.1] text-white/80 hover:text-rose-200 text-[12px] font-medium transition">Cerrar sesión</button>
+          </div>
+        </div>
+
+        <div id="modalCloudError" role="alert" class="hidden rounded-xl bg-rose-500/15 border border-rose-400/30 px-3 py-2 text-[11.5px] text-rose-200"></div>
+      </div>
+
+      <div class="space-y-2">
+        <div class="text-[11.5px] font-semibold uppercase tracking-[0.1em] text-white/45">Perfiles del grupo (6)</div>
+        <div id="gmailList" class="space-y-1.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Native APK Chrome Custom Tab Google Sign-In Overlay (?nativeAuth=1) -->
+  <div id="nativeAuthOverlay" class="hidden fixed inset-0 z-[999] bg-[#08090f] flex items-center justify-center p-6">
+    <div class="w-full max-w-sm rounded-[28px] surface border border-white/15 p-6 text-center space-y-5 shadow-2xl">
+      <div class="w-14 h-14 mx-auto rounded-2xl btn-ice flex items-center justify-center text-[22px] font-black tracking-tight shadow-lg">S</div>
+      <div class="space-y-1.5">
+        <h2 class="text-[20px] font-bold text-white tracking-tight">Conectar SONA con Google</h2>
+        <p id="nativeAuthStatus" class="text-[13px] text-white/65 leading-relaxed">
+          Inicia sesión aquí y volverás automáticamente a la app SONA con tus listas, favoritos y clave de YouTube sincronizados.
+        </p>
+      </div>
+      <button id="nativeAuthGoBtn" class="w-full py-3 rounded-full btn-ice text-[13.5px] font-bold inline-flex items-center justify-center gap-2.5 transition">
+        <svg class="w-4 h-4 shrink-0" viewBox="0 0 24 24"><path fill="currentColor" d="M21.35 11.1h-9.18v2.92h5.27c-.23 1.48-1.71 4.35-5.27 4.35-3.17 0-5.76-2.63-5.76-5.87s2.59-5.87 5.76-5.87c1.81 0 3.02.77 3.71 1.44l2.53-2.44C16.79 4.1 14.69 3.2 12.17 3.2 7.21 3.2 3.2 7.21 3.2 12.5s4.01 9.3 8.97 9.3c5.18 0 8.62-3.64 8.62-8.77 0-.59-.06-1.04-.14-1.93z"/></svg>
+        <span>Continuar con Google</span>
+      </button>
+      <a id="nativeAuthReturnBtn" href="#" class="hidden w-full py-3 rounded-full bg-emerald-400 text-[#08120c] text-[13.5px] font-bold inline-flex items-center justify-center gap-2 transition">
+        <span>Volver a SONA</span>
+      </a>
+      <div id="nativeAuthError" role="alert" class="hidden rounded-xl bg-rose-500/15 border border-rose-400/30 px-3 py-2 text-[12px] text-rose-200 text-left"></div>
     </div>
   </div>
 
@@ -2494,7 +2600,13 @@
     const fmt = s => { const n = Math.max(0, Math.floor(s || 0)); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; };
     const coverHTML = url => `<img src="${esc(url || FALLBACK_ART)}" class="w-full h-full object-cover" loading="lazy" onerror="this.src='${FALLBACK_ART}'" />`;
     const loadLS = (k, d) => { try { const v = localStorage.getItem('sona_' + k); return v ? JSON.parse(v) : d; } catch { return d; } };
-    const saveLS = (k, v) => { try { localStorage.setItem('sona_' + k, JSON.stringify(v)); } catch {} };
+    const SYNCED_LS_KEYS = new Set(['playlists', 'favs', 'pinned', 'recent', 'ytApiKey', 'memories']);
+    const saveLS = (k, v) => {
+      try { localStorage.setItem('sona_' + k, JSON.stringify(v)); } catch {}
+      if (!window.__sonaApplyingCloud && SYNCED_LS_KEYS.has(k) && window.SonaCloud?.schedulePush) {
+        window.SonaCloud.schedulePush();
+      }
+    };
     const accById = id => ACCOUNTS.find(a => a.id === id) || ACCOUNTS[0];
 
     function cleanTrackTitle(raw) {
@@ -7041,6 +7153,12 @@
     // Modals close/open
     document.getElementById('closeYtConnectModal').onclick = () => { document.getElementById('ytConnectModal').classList.add('hidden'); syncYouTubePosition(); };
     document.getElementById('ytConnectGoSettings').onclick = () => { document.getElementById('ytConnectModal').classList.add('hidden'); setPlayerOpen(false); switchTab('hub'); setStudioSub('settings'); };
+    const ytConnectGoogleBtn = document.getElementById('ytConnectGoogleBtn');
+    if (ytConnectGoogleBtn) ytConnectGoogleBtn.onclick = () => {
+      document.getElementById('ytConnectModal').classList.add('hidden');
+      syncYouTubePosition();
+      window.SonaCloud?.signIn();
+    };
     document.getElementById('openLiveJamBtn').onclick = () => openJamModal('live');
     document.getElementById('openSharedListBtn').onclick = () => openJamModal('list');
     document.getElementById('closeMemoryModal').onclick = () => { document.getElementById('memoryModal').classList.add('hidden'); syncYouTubePosition(); };
@@ -7224,7 +7342,10 @@
       document.querySelectorAll('.acc-pk').forEach(b => b.onclick = () => {
         state.account = accById(b.dataset.id);
         const av = document.getElementById('avatarBtn');
-        av.textContent = state.account.initial; av.style.background = state.account.color; av.style.color = state.account.fg;
+        const avIn = document.getElementById('avatarBtnInner');
+        if (avIn) avIn.textContent = state.account.initial;
+        else if (av) av.textContent = state.account.initial;
+        if (av) { av.style.background = state.account.color; av.style.color = state.account.fg; }
         document.getElementById('accountModal').classList.add('hidden'); syncYouTubePosition(); toast(`Perfil: ${state.account.name}`);
       });
       document.getElementById('accountModal').classList.remove('hidden');
@@ -8097,6 +8218,13 @@
         const btn = document.getElementById('apkUpdateInstallBtn');
         if (btn) { btn.disabled = false; btn.textContent = 'Reintentar'; }
         toast(msg || 'No se pudo descargar la actualización');
+      },
+      completeNativeGoogleSignIn(idToken, accessToken) {
+        if (window.SonaCloud?.completeNativeGoogleSignIn) {
+          window.SonaCloud.completeNativeGoogleSignIn(idToken || '', accessToken || '');
+        } else {
+          window.__sonaPendingNativeCred = { idToken: idToken || '', accessToken: accessToken || '' };
+        }
       }
     };
 
@@ -8333,10 +8461,719 @@
     loadAudiusTrending('All');
     loadWorldRadios('reggaeton');
     initAndroidApkUI();
+    // ==================== CLOUD SYNC STORE BRIDGE ====================
+    window.__sonaStore = {
+      getSnapshot() {
+        return {
+          playlists: Array.isArray(userPlaylists) ? userPlaylists : [],
+          favs: Array.isArray(favItems) ? favItems : [],
+          pinned: Array.isArray(pinnedItems) ? pinnedItems : [],
+          recent: Array.isArray(recentHistory) ? recentHistory.slice(0, 16) : [],
+          ytApiKey: String(ytApiKey || '').trim(),
+          memories: (MEMORIES && typeof MEMORIES === 'object') ? MEMORIES : {}
+        };
+      },
+      applyCloudData(data, mode = 'replace') {
+        if (!data || typeof data !== 'object') return { localHadExtra: false };
+        let localHadExtra = false;
+        window.__sonaApplyingCloud = true;
+        try {
+          if (mode === 'merge') {
+            const cloudPls = Array.isArray(data.playlists) ? data.playlists : [];
+            const mergedPls = cloudPls.map(p => ({ ...p, tracks: Array.isArray(p.tracks) ? [...p.tracks] : [] }));
+            for (const lp of (userPlaylists || [])) {
+              if (!lp || !lp.name) continue;
+              const idx = mergedPls.findIndex(p => p.id === lp.id || norm(p.name) === norm(lp.name));
+              if (idx >= 0) {
+                const curIds = new Set((mergedPls[idx].tracks || []).map(t => t.id));
+                const extra = (lp.tracks || []).filter(t => t && !curIds.has(t.id));
+                if (extra.length) {
+                  mergedPls[idx].tracks = [...(mergedPls[idx].tracks || []), ...extra];
+                  localHadExtra = true;
+                }
+              } else {
+                mergedPls.unshift({ ...lp, tracks: Array.isArray(lp.tracks) ? [...lp.tracks] : [] });
+                localHadExtra = true;
+              }
+            }
+            userPlaylists = mergedPls;
+            saveLS('playlists', userPlaylists);
+
+            const cloudFavs = Array.isArray(data.favs) ? data.favs : [];
+            const seenFav = new Set(cloudFavs.map(x => x && x.id).filter(Boolean));
+            const mergedFavs = [...cloudFavs];
+            for (const lf of (favItems || [])) {
+              if (lf && lf.id && !seenFav.has(lf.id)) {
+                mergedFavs.push(lf);
+                seenFav.add(lf.id);
+                localHadExtra = true;
+              }
+            }
+            favItems = mergedFavs.slice(0, 80);
+            saveLS('favs', favItems);
+
+            const cloudPinned = Array.isArray(data.pinned) ? data.pinned : [];
+            const seenPin = new Set(cloudPinned.map(x => x && x.id).filter(Boolean));
+            const mergedPinned = [...cloudPinned];
+            for (const lp of (pinnedItems || [])) {
+              if (lp && lp.id && !seenPin.has(lp.id)) {
+                mergedPinned.push(lp);
+                seenPin.add(lp.id);
+                localHadExtra = true;
+              }
+            }
+            pinnedItems = mergedPinned.slice(0, 8);
+            saveLS('pinned', pinnedItems);
+
+            const cloudRec = Array.isArray(data.recent) ? data.recent : [];
+            const seenRec = new Set(cloudRec.map(x => x && x.id).filter(Boolean));
+            const mergedRec = [...cloudRec];
+            for (const lr of (recentHistory || [])) {
+              if (lr && lr.id && !seenRec.has(lr.id)) {
+                mergedRec.push(lr);
+                seenRec.add(lr.id);
+                localHadExtra = true;
+              }
+            }
+            recentHistory = mergedRec.slice(0, 16);
+            saveLS('recent', recentHistory);
+
+            const cloudMem = (data.memories && typeof data.memories === 'object') ? data.memories : {};
+            const localMemKeys = Object.keys(MEMORIES || {});
+            for (const k of localMemKeys) {
+              if (!(k in cloudMem)) localHadExtra = true;
+            }
+            MEMORIES = { ...cloudMem, ...(MEMORIES || {}) };
+            saveLS('memories', MEMORIES);
+
+            const cKey = typeof data.ytApiKey === 'string' ? data.ytApiKey.trim() : '';
+            if (cKey.length >= 20) {
+              ytApiKey = cKey;
+              saveLS('ytApiKey', ytApiKey);
+            } else if (ytApiKey && ytApiKey.trim().length >= 20) {
+              localHadExtra = true;
+            }
+          } else {
+            if (Array.isArray(data.playlists)) {
+              userPlaylists = data.playlists;
+              saveLS('playlists', userPlaylists);
+            }
+            if (Array.isArray(data.favs)) {
+              favItems = data.favs.slice(0, 80);
+              saveLS('favs', favItems);
+            }
+            if (Array.isArray(data.pinned)) {
+              pinnedItems = data.pinned.slice(0, 8);
+              saveLS('pinned', pinnedItems);
+            }
+            if (Array.isArray(data.recent)) {
+              recentHistory = data.recent.slice(0, 16);
+              saveLS('recent', recentHistory);
+            }
+            if (data.memories && typeof data.memories === 'object') {
+              MEMORIES = data.memories;
+              saveLS('memories', MEMORIES);
+            }
+            if (typeof data.ytApiKey === 'string') {
+              ytApiKey = data.ytApiKey.trim();
+              saveLS('ytApiKey', ytApiKey);
+            }
+          }
+
+          const inp = document.getElementById('ytApiKeyInput');
+          if (inp) inp.value = ytApiKey || '';
+          const st = document.getElementById('ytKeyStatus');
+          if (st) st.textContent = ytApiKey ? 'Clave sincronizada y activa · catálogo mundial completo.' : 'Sin clave todavía.';
+          if (ytApiKey) {
+            const ytModal = document.getElementById('ytConnectModal');
+            if (ytModal && !ytModal.classList.contains('hidden')) {
+              ytModal.classList.add('hidden');
+              syncYouTubePosition();
+            }
+          }
+          renderHomePlaylists();
+          renderSidebarSaved();
+          renderFavs();
+          renderRecentShelf();
+          renderPinnedQuickAccess();
+          renderCarLists();
+          renderCarRecent();
+          updateQuotaUI();
+          syncAndroidLibrary();
+        } finally {
+          window.__sonaApplyingCloud = false;
+        }
+        return {
+          localHadExtra,
+          playlistCount: (userPlaylists || []).length,
+          hasYtKey: Boolean(ytApiKey && ytApiKey.length >= 20)
+        };
+      },
+      updateCloudAvatar(user) {
+        const av = document.getElementById('avatarBtn');
+        const avIn = document.getElementById('avatarBtnInner');
+        const dot = document.getElementById('cloudSyncDot');
+        if (!av || !avIn) return;
+        if (user) {
+          if (user.photoURL && /^https?:\/\//i.test(user.photoURL)) {
+            avIn.innerHTML = `<img src="${esc(user.photoURL)}" alt="" referrerpolicy="no-referrer" class="w-full h-full object-cover" />`;
+          } else {
+            avIn.textContent = String(user.displayName || user.email || 'S').trim().charAt(0).toUpperCase() || 'S';
+          }
+          if (dot) dot.classList.remove('hidden');
+        } else {
+          avIn.textContent = state.account?.initial || 'S';
+          av.style.background = state.account?.color || '';
+          av.style.color = state.account?.fg || '';
+          if (dot) dot.classList.add('hidden');
+        }
+      },
+      toast(msg) { toast(msg); }
+    };
+
     if (bootParams.get('car') === '1') {
       openCarMode(true);
     }
     requestAnimationFrame(animLoop);
+  </script>
+
+  <!-- ==================== REAL-TIME GOOGLE CLOUD SYNC (FIREBASE AUTH + FIRESTORE ENTERPRISE · 0 EUR) ==================== -->
+  <script type="module">
+    import { initializeApp } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-app.js';
+    import {
+      getAuth,
+      GoogleAuthProvider,
+      signInWithPopup,
+      signInWithRedirect,
+      getRedirectResult,
+      signInWithCredential,
+      signOut,
+      onAuthStateChanged
+    } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-auth.js';
+    import {
+      getFirestore,
+      doc,
+      setDoc,
+      updateDoc,
+      onSnapshot,
+      serverTimestamp
+    } from 'https://www.gstatic.com/firebasejs/11.0.2/firebase-firestore.js';
+
+    const FALLBACK_FIREBASE_CONFIG = {
+      apiKey: "AIzaSyAjy5msZEdqOeju2t5zh-OLEjVoeGvyAew",
+      appId: "1:270065361149:web:9bc7d39c11a29c13e09e94",
+      authDomain: "industrious-gist-cc43l.firebaseapp.com",
+      messagingSenderId: "270065361149",
+      projectId: "industrious-gist-cc43l",
+      projectNumber: "270065361149",
+      storageBucket: "industrious-gist-cc43l.firebasestorage.app",
+      firestoreDatabaseId: "sona-db",
+      version: "2"
+    };
+
+    const OperationType = {
+      CREATE: 'create',
+      UPDATE: 'update',
+      DELETE: 'delete',
+      LIST: 'list',
+      GET: 'get',
+      WRITE: 'write'
+    };
+
+    let firebaseConfig = FALLBACK_FIREBASE_CONFIG;
+    try {
+      const cfgResp = await fetch('./firebase-applet-config.json', { cache: 'no-cache' });
+      if (cfgResp.ok) {
+        const parsed = await cfgResp.json();
+        if (parsed && parsed.apiKey && parsed.projectId) firebaseConfig = parsed;
+      }
+    } catch {}
+
+    const fbApp = initializeApp(firebaseConfig);
+    const fbAuth = getAuth(fbApp);
+    const fbDb = getFirestore(fbApp, firebaseConfig.firestoreDatabaseId || 'sona-db');
+
+    let activeUser = null;
+    let unsubUserDoc = null;
+    let cloudDocExists = false;
+    let hasInitialSnap = false;
+    let pushTimer = null;
+    let isPushing = false;
+    let lastSyncedDigest = '';
+
+    function handleFirestoreError(error, operationType, path) {
+      const u = fbAuth.currentUser;
+      const errInfo = {
+        error: error instanceof Error ? error.message : String(error),
+        authInfo: {
+          userId: u?.uid,
+          email: u?.email,
+          emailVerified: u?.emailVerified,
+          isAnonymous: u?.isAnonymous,
+          tenantId: u?.tenantId,
+          providerInfo: (u?.providerData || []).map(p => ({
+            providerId: p.providerId,
+            displayName: p.displayName,
+            email: p.email,
+            photoUrl: p.photoURL
+          }))
+        },
+        operationType,
+        path
+      };
+      console.error('Firestore Error:', JSON.stringify(errInfo));
+      return errInfo;
+    }
+
+    function safeJsonParse(raw, fallback) {
+      if (typeof raw !== 'string' || !raw.trim()) return fallback;
+      try { return JSON.parse(raw); } catch { return fallback; }
+    }
+
+    function clampJsonArray(arr, maxChars) {
+      const list = Array.isArray(arr) ? arr : [];
+      let json = JSON.stringify(list);
+      if (json.length <= maxChars) return json;
+      const copy = list.map(item => {
+        if (item && Array.isArray(item.tracks)) {
+          return {
+            ...item,
+            tracks: item.tracks.map(t => ({
+              id: t.id, title: t.title, artist: t.artist, album: t.album,
+              cover: t.cover, duration: t.duration, streamUrl: t.streamUrl, type: t.type, tint: t.tint
+            }))
+          };
+        }
+        return item;
+      });
+      json = JSON.stringify(copy);
+      while (copy.length > 0 && json.length > maxChars) {
+        copy.pop();
+        json = JSON.stringify(copy);
+      }
+      return json.length <= maxChars ? json : '[]';
+    }
+
+    function clampJsonObject(obj, maxChars) {
+      const src = (obj && typeof obj === 'object' && !Array.isArray(obj)) ? obj : {};
+      let json = JSON.stringify(src);
+      if (json.length <= maxChars) return json;
+      const out = {};
+      for (const k of Object.keys(src)) {
+        out[k] = src[k];
+        const next = JSON.stringify(out);
+        if (next.length > maxChars) {
+          delete out[k];
+          break;
+        }
+      }
+      return JSON.stringify(out);
+    }
+
+    function sanitizePhotoUrl(url) {
+      const s = String(url || '').trim();
+      if (!s || s.length > 2048) return '';
+      return /^https?:\/\//i.test(s) ? s : '';
+    }
+
+    function buildMutablePayload(user) {
+      const snap = window.__sonaStore?.getSnapshot ? window.__sonaStore.getSnapshot() : {
+        playlists: [], favs: [], pinned: [], recent: [], ytApiKey: '', memories: {}
+      };
+      return {
+        displayName: String(user?.displayName || '').trim().slice(0, 100),
+        photoURL: sanitizePhotoUrl(user?.photoURL),
+        ytApiKey: String(snap.ytApiKey || '').trim().slice(0, 120),
+        playlistsJson: clampJsonArray(snap.playlists, 340000),
+        favsJson: clampJsonArray(snap.favs, 95000),
+        pinnedJson: clampJsonArray(snap.pinned, 28000),
+        recentJson: clampJsonArray(snap.recent, 48000),
+        memoriesJson: clampJsonObject(snap.memories, 48000)
+      };
+    }
+
+    function computeDigest(p) {
+      return [p.ytApiKey, p.playlistsJson, p.favsJson, p.pinnedJson, p.recentJson, p.memoriesJson].join('|#|');
+    }
+
+    function nowHHMM() {
+      const d = new Date();
+      return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}`;
+    }
+
+    function setCloudError(htmlMsg) {
+      ['settingsCloudError', 'modalCloudError'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        if (htmlMsg) {
+          el.innerHTML = htmlMsg;
+          el.classList.remove('hidden');
+        } else {
+          el.innerHTML = '';
+          el.classList.add('hidden');
+        }
+      });
+    }
+
+    function setCloudStatusText(msg) {
+      ['settingsCloudStatus', 'modalCloudStatus'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = msg;
+      });
+    }
+
+    function renderCloudAuthUI(user, statusMsg) {
+      const signedIn = Boolean(user);
+      ['settingsCloudSignedOut', 'modalCloudSignedOut'].forEach(id => {
+        document.getElementById(id)?.classList.toggle('hidden', signedIn);
+      });
+      ['settingsCloudSignedIn', 'modalCloudSignedIn'].forEach(id => {
+        document.getElementById(id)?.classList.toggle('hidden', !signedIn);
+      });
+      const ytGoBtn = document.getElementById('ytConnectGoogleBtn');
+      if (ytGoBtn) ytGoBtn.classList.toggle('hidden', signedIn);
+
+      ['settingsCloudBadge', 'modalCloudBadge'].forEach(id => {
+        const b = document.getElementById(id);
+        if (!b) return;
+        if (signedIn) {
+          b.textContent = 'En tiempo real';
+          b.className = 'px-2.5 py-0.5 rounded-full bg-emerald-400/15 border border-emerald-400/35 text-[10.5px] font-semibold text-emerald-300 shrink-0';
+        } else {
+          b.textContent = 'Sin conectar';
+          b.className = 'px-2.5 py-0.5 rounded-full bg-white/[0.08] border border-white/[0.12] text-[10.5px] font-medium text-white/65 shrink-0';
+        }
+      });
+
+      if (signedIn) {
+        const name = user.displayName || user.email || 'Cuenta Google';
+        const email = user.email || '';
+        const initial = String(name).trim().charAt(0).toUpperCase() || 'G';
+        const photo = sanitizePhotoUrl(user.photoURL);
+        const sName = document.getElementById('settingsCloudName');
+        const mName = document.getElementById('modalCloudName');
+        const mEmail = document.getElementById('modalCloudEmail');
+        if (sName) sName.textContent = name;
+        if (mName) mName.textContent = name;
+        if (mEmail) mEmail.textContent = email;
+
+        ['settingsCloudAvatar', 'modalCloudAvatar'].forEach(id => {
+          const el = document.getElementById(id);
+          if (!el) return;
+          if (photo) {
+            el.innerHTML = `<img src="${photo.replace(/"/g, '&quot;')}" alt="" referrerpolicy="no-referrer" class="w-full h-full object-cover" />`;
+          } else {
+            el.textContent = initial;
+          }
+        });
+        if (statusMsg) setCloudStatusText(statusMsg);
+      }
+      window.__sonaStore?.updateCloudAvatar(user);
+    }
+
+    async function pushLocalToCloud(force = false) {
+      if (!activeUser || isPushing || !hasInitialSnap) return;
+      if (!activeUser.email) {
+        setCloudError('Tu cuenta de Google no devolvió un correo verificado.');
+        return;
+      }
+      const mutable = buildMutablePayload(activeUser);
+      const digest = computeDigest(mutable);
+      if (!force && digest === lastSyncedDigest) return;
+
+      const docPath = `users/${activeUser.uid}`;
+      const docRef = doc(fbDb, 'users', activeUser.uid);
+      isPushing = true;
+      setCloudStatusText('Sincronizando...');
+      try {
+        if (cloudDocExists) {
+          try {
+            await updateDoc(docRef, {
+              ...mutable,
+              updatedAt: serverTimestamp()
+            });
+          } catch (updErr) {
+            if (updErr?.code === 'not-found') {
+              cloudDocExists = false;
+              await setDoc(docRef, {
+                uid: activeUser.uid,
+                email: activeUser.email,
+                ...mutable,
+                createdAt: serverTimestamp(),
+                updatedAt: serverTimestamp()
+              });
+              cloudDocExists = true;
+            } else {
+              throw updErr;
+            }
+          }
+        } else {
+          await setDoc(docRef, {
+            uid: activeUser.uid,
+            email: activeUser.email,
+            ...mutable,
+            createdAt: serverTimestamp(),
+            updatedAt: serverTimestamp()
+          });
+          cloudDocExists = true;
+        }
+        lastSyncedDigest = digest;
+        setCloudError('');
+        setCloudStatusText(`Sincronizado en tiempo real · ${nowHHMM()}`);
+      } catch (err) {
+        handleFirestoreError(err, cloudDocExists ? OperationType.UPDATE : OperationType.CREATE, docPath);
+        setCloudStatusText('Error al guardar en la nube');
+        setCloudError('No se pudo guardar en la nube. Comprueba tu conexión e inténtalo de nuevo.');
+      } finally {
+        isPushing = false;
+      }
+    }
+
+    function schedulePush() {
+      if (!activeUser || !hasInitialSnap) return;
+      if (pushTimer) clearTimeout(pushTimer);
+      pushTimer = setTimeout(() => {
+        pushTimer = null;
+        pushLocalToCloud(false);
+      }, 650);
+    }
+
+    function subscribeUserCloudDoc(user) {
+      if (unsubUserDoc) { unsubUserDoc(); unsubUserDoc = null; }
+      cloudDocExists = false;
+      hasInitialSnap = false;
+      lastSyncedDigest = '';
+
+      const docPath = `users/${user.uid}`;
+      const docRef = doc(fbDb, 'users', user.uid);
+      setCloudStatusText('Conectando con la nube...');
+
+      unsubUserDoc = onSnapshot(docRef, async (snap) => {
+        if (!snap.exists()) {
+          cloudDocExists = false;
+          if (!hasInitialSnap) {
+            hasInitialSnap = true;
+            await pushLocalToCloud(true);
+            window.__sonaStore?.toast('Cuenta Google conectada · tus datos ya están en la nube');
+          }
+          return;
+        }
+
+        cloudDocExists = true;
+        if (snap.metadata.hasPendingWrites) return;
+
+        const raw = snap.data() || {};
+        const parsedCloud = {
+          playlists: safeJsonParse(raw.playlistsJson, []),
+          favs: safeJsonParse(raw.favsJson, []),
+          pinned: safeJsonParse(raw.pinnedJson, []),
+          recent: safeJsonParse(raw.recentJson, []),
+          memories: safeJsonParse(raw.memoriesJson, {}),
+          ytApiKey: typeof raw.ytApiKey === 'string' ? raw.ytApiKey.trim() : ''
+        };
+
+        if (!hasInitialSnap) {
+          hasInitialSnap = true;
+          const res = window.__sonaStore?.applyCloudData(parsedCloud, 'merge') || { localHadExtra: false };
+          const currentDigest = computeDigest(buildMutablePayload(user));
+          if (res.localHadExtra) {
+            await pushLocalToCloud(true);
+          } else {
+            lastSyncedDigest = currentDigest;
+            setCloudStatusText(`Sincronizado en tiempo real · ${nowHHMM()}`);
+          }
+          setCloudError('');
+          window.__sonaStore?.toast(
+            `Nube conectada · ${res.playlistCount || 0} listas${res.hasYtKey ? ' · Clave YouTube lista' : ''}`
+          );
+        } else {
+          window.__sonaStore?.applyCloudData(parsedCloud, 'replace');
+          lastSyncedDigest = computeDigest(buildMutablePayload(user));
+          setCloudError('');
+          setCloudStatusText(`Sincronizado en tiempo real · ${nowHHMM()}`);
+        }
+      }, (err) => {
+        handleFirestoreError(err, OperationType.GET, docPath);
+        setCloudStatusText('Sin acceso a la nube');
+        setCloudError('Error de permisos o conexión con Firestore. Prueba a cerrar sesión y volver a entrar.');
+      });
+    }
+
+    function createGoogleProvider() {
+      const p = new GoogleAuthProvider();
+      p.setCustomParameters({ prompt: 'select_account' });
+      return p;
+    }
+
+    function formatAuthError(err) {
+      const code = err?.code || '';
+      if (code === 'auth/popup-closed-by-user' || code === 'auth/cancelled-popup-request') return '';
+      if (code === 'auth/popup-blocked') {
+        const cleanUrl = `${location.origin}${location.pathname}`;
+        return `El navegador bloqueó la ventana de Google. <a href="${cleanUrl}" target="_blank" rel="noopener" class="underline font-semibold text-white">Abrir SONA en una pestaña nueva</a> para iniciar sesión.`;
+      }
+      if (code === 'auth/unauthorized-domain') {
+        return 'Este dominio aún está propagando la autorización de Google (puede tardar hasta 60 segundos). Inténtalo de nuevo en un momento.';
+      }
+      return `No se pudo iniciar sesión con Google (${code || err?.message || 'error desconocido'}).`;
+    }
+
+    async function signInWithGoogle() {
+      setCloudError('');
+      // Inside SONA Android APK WebView: launch Chrome Custom Tab so Google OAuth never hits 403 disallowed_useragent
+      if (window.SonaAndroid && typeof window.SonaAndroid.startGoogleSignIn === 'function') {
+        window.__sonaStore?.toast('Abriendo Google Sign-In en Chrome...');
+        window.SonaAndroid.startGoogleSignIn();
+        return;
+      }
+      // Normalize 127.0.0.1 -> localhost so Firebase Auth authorized domains match cleanly
+      if (location.hostname === '127.0.0.1') {
+        location.replace(location.href.replace('127.0.0.1', 'localhost'));
+        return;
+      }
+      try {
+        await signInWithPopup(fbAuth, createGoogleProvider());
+      } catch (err) {
+        const msg = formatAuthError(err);
+        if (msg) setCloudError(msg);
+      }
+    }
+
+    async function completeNativeGoogleSignIn(idToken, accessToken) {
+      if (!idToken && !accessToken) return;
+      setCloudError('');
+      try {
+        const cred = GoogleAuthProvider.credential(idToken || null, accessToken || null);
+        await signInWithCredential(fbAuth, cred);
+        window.__sonaStore?.toast('Sesión de Google iniciada en SONA');
+      } catch (err) {
+        console.error('Native Google Sign-In error:', err);
+        setCloudError('No se pudo completar el inicio de sesión en la APK. Pulsa "Entrar con Google" de nuevo.');
+        window.__sonaStore?.toast('Error al completar acceso con Google');
+      }
+    }
+
+    async function signOutGoogle() {
+      if (unsubUserDoc) { unsubUserDoc(); unsubUserDoc = null; }
+      try {
+        await signOut(fbAuth);
+        window.__sonaStore?.toast('Sesión de Google cerrada (tus datos locales siguen aquí)');
+      } catch (err) {
+        setCloudError('No se pudo cerrar sesión.');
+      }
+    }
+
+    // ==================== NATIVE APK CHROME CUSTOM TAB AUTH HANDOFF (?nativeAuth=1) ====================
+    const pageParams = new URLSearchParams(location.search);
+    const isNativeAuthTab = pageParams.get('nativeAuth') === '1';
+
+    function finishNativeAuthHandoff(result) {
+      const cred = GoogleAuthProvider.credentialFromResult(result);
+      const idToken = cred?.idToken || '';
+      const accessToken = cred?.accessToken || '';
+      if (!idToken && !accessToken) {
+        throw new Error('Google no devolvió el token de sesión.');
+      }
+      const frag = new URLSearchParams();
+      if (idToken) frag.set('id_token', idToken);
+      if (accessToken) frag.set('access_token', accessToken);
+      const deepLink = `sona://auth#${frag.toString()}`;
+
+      const statusEl = document.getElementById('nativeAuthStatus');
+      const goBtn = document.getElementById('nativeAuthGoBtn');
+      const retBtn = document.getElementById('nativeAuthReturnBtn');
+      if (statusEl) statusEl.textContent = '¡Listo! Volviendo a SONA para sincronizar tus listas y tu clave de YouTube...';
+      if (goBtn) goBtn.classList.add('hidden');
+      if (retBtn) {
+        retBtn.href = deepLink;
+        retBtn.classList.remove('hidden');
+      }
+      window.location.href = deepLink;
+    }
+
+    if (isNativeAuthTab) {
+      const overlay = document.getElementById('nativeAuthOverlay');
+      const goBtn = document.getElementById('nativeAuthGoBtn');
+      const errEl = document.getElementById('nativeAuthError');
+      if (overlay) overlay.classList.remove('hidden');
+
+      // Also catch redirect result if fallback redirect flow completed
+      getRedirectResult(fbAuth).then(res => {
+        if (res) finishNativeAuthHandoff(res);
+      }).catch(err => {
+        if (errEl) {
+          errEl.textContent = err?.message || 'Error al completar Google Sign-In.';
+          errEl.classList.remove('hidden');
+        }
+      });
+
+      if (goBtn) {
+        goBtn.onclick = async () => {
+          if (errEl) errEl.classList.add('hidden');
+          goBtn.disabled = true;
+          try {
+            const res = await signInWithPopup(fbAuth, createGoogleProvider());
+            finishNativeAuthHandoff(res);
+          } catch (err) {
+            if (err?.code === 'auth/popup-blocked' || err?.code === 'auth/operation-not-supported-in-this-environment') {
+              await signInWithRedirect(fbAuth, createGoogleProvider());
+              return;
+            }
+            goBtn.disabled = false;
+            if (err?.code !== 'auth/popup-closed-by-user' && errEl) {
+              errEl.textContent = err?.message || 'No se pudo iniciar sesión con Google.';
+              errEl.classList.remove('hidden');
+            }
+          }
+        };
+      }
+    } else {
+      // Standard Web / APK WebView mode
+      ['settingsGoogleSignInBtn', 'modalGoogleSignInBtn'].forEach(id => {
+        const b = document.getElementById(id);
+        if (b) b.onclick = () => signInWithGoogle();
+      });
+      ['settingsGoogleSignOutBtn', 'modalGoogleSignOutBtn'].forEach(id => {
+        const b = document.getElementById(id);
+        if (b) b.onclick = () => signOutGoogle();
+      });
+      ['settingsCloudSyncNowBtn', 'modalCloudSyncNowBtn'].forEach(id => {
+        const b = document.getElementById(id);
+        if (b) b.onclick = async () => {
+          await pushLocalToCloud(true);
+          window.__sonaStore?.toast('Nube actualizada');
+        };
+      });
+
+      onAuthStateChanged(fbAuth, (user) => {
+        activeUser = user || null;
+        if (activeUser) {
+          renderCloudAuthUI(activeUser, 'Conectando con la nube...');
+          subscribeUserCloudDoc(activeUser);
+        } else {
+          if (unsubUserDoc) { unsubUserDoc(); unsubUserDoc = null; }
+          cloudDocExists = false;
+          hasInitialSnap = false;
+          lastSyncedDigest = '';
+          renderCloudAuthUI(null);
+        }
+      });
+    }
+
+    window.SonaCloud = {
+      signIn: signInWithGoogle,
+      signOut: signOutGoogle,
+      syncNow: () => pushLocalToCloud(true),
+      schedulePush,
+      completeNativeGoogleSignIn,
+      getUser: () => activeUser
+    };
+
+    if (window.__sonaPendingNativeCred) {
+      const pending = window.__sonaPendingNativeCred;
+      window.__sonaPendingNativeCred = null;
+      completeNativeGoogleSignIn(pending.idToken, pending.accessToken);
+    }
   </script>
 </body>
 </html>

@@ -1,0 +1,108 @@
+rules_version = '2';
+
+// Assumed Data Model:
+// Collection users (ID: Firebase Auth UID) -> fields:
+//   - uid: string (required, immutable, == userId == request.auth.uid, size <= 128)
+//   - email: string (required, immutable, valid verified Google email, size <= 320)
+//   - displayName: string (optional, size <= 100)
+//   - photoURL: string (optional, empty or http(s) URL, size <= 2048)
+//   - ytApiKey: string (optional, owner-private YouTube Data API key, size <= 120)
+//   - playlistsJson: string (optional, JSON array of user playlists, size <= 350000)
+//   - favsJson: string (optional, JSON array of favorites, size <= 100000)
+//   - pinnedJson: string (optional, JSON array of pinned shortcuts, size <= 30000)
+//   - recentJson: string (optional, JSON array of recently played items, size <= 50000)
+//   - memoriesJson: string (optional, JSON map of track notes, size <= 50000)
+//   - createdAt: timestamp (required, immutable)
+//   - updatedAt: timestamp (required)
+//
+// Access Matrix:
+// Collection users:
+//   - get: owner only (request.auth.uid == userId)
+//   - list: denied (no cross-user enumeration)
+//   - create: owner only (uid == userId == request.auth.uid, verified email matches token, valid schema & bounds)
+//   - update: owner only (uid, email, createdAt immutable; valid schema & bounds)
+//   - delete: owner only (request.auth.uid == userId)
+// All other paths: denied by default.
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isAuthenticated() && request.auth.uid == userId;
+    }
+
+    function isVerifiedEmail(email) {
+      return isAuthenticated()
+        && request.auth.token.get('email_verified', false) == true
+        && request.auth.token.get('email', '') == email
+        && email is string
+        && email.size() <= 320
+        && email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}$");
+    }
+
+    function isValidOptionalString(data, field, maxLen) {
+      return !(field in data) || (data[field] is string && data[field].size() <= maxLen);
+    }
+
+    function isValidOptionalUrl(data, field) {
+      return !(field in data)
+        || (data[field] is string
+            && data[field].size() <= 2048
+            && (data[field].size() == 0
+                || data[field].matches("^https://.*")
+                || data[field].matches("^http://.*")));
+    }
+
+    function areImmutableFieldsUnchanged(fields) {
+      return !request.resource.data.diff(resource.data).affectedKeys().hasAny(fields);
+    }
+
+    function isValidUserSyncDoc(data, userId) {
+      return data.keys().hasAll(['uid', 'email', 'createdAt', 'updatedAt'])
+        && data.keys().hasOnly([
+          'uid', 'email', 'displayName', 'photoURL',
+          'ytApiKey', 'playlistsJson', 'favsJson', 'pinnedJson',
+          'recentJson', 'memoriesJson', 'createdAt', 'updatedAt'
+        ])
+        && data.uid is string
+        && data.uid == userId
+        && data.uid.size() > 0
+        && data.uid.size() <= 128
+        && data.email is string
+        && data.email.size() <= 320
+        && data.email.matches("^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+[.][a-zA-Z]{2,}$")
+        && isValidOptionalString(data, 'displayName', 100)
+        && isValidOptionalUrl(data, 'photoURL')
+        && isValidOptionalString(data, 'ytApiKey', 120)
+        && isValidOptionalString(data, 'playlistsJson', 350000)
+        && isValidOptionalString(data, 'favsJson', 100000)
+        && isValidOptionalString(data, 'pinnedJson', 30000)
+        && isValidOptionalString(data, 'recentJson', 50000)
+        && isValidOptionalString(data, 'memoriesJson', 50000)
+        && data.createdAt is timestamp
+        && data.updatedAt is timestamp;
+    }
+
+    match /users/{userId} {
+      allow get: if isOwner(userId);
+      allow list: if false;
+      allow create: if isOwner(userId)
+        && isValidUserSyncDoc(request.resource.data, userId)
+        && isVerifiedEmail(request.resource.data.email)
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.updatedAt == request.time;
+      allow update: if isOwner(userId)
+        && areImmutableFieldsUnchanged(['uid', 'email', 'createdAt'])
+        && isValidUserSyncDoc(request.resource.data, userId)
+        && request.resource.data.updatedAt == request.time;
+      allow delete: if isOwner(userId);
+    }
+
+    match /{document=**} {
+      allow read, write: if false;
+    }
+  }
+}

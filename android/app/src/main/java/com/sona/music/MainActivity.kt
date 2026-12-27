@@ -5,6 +5,7 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -23,6 +24,8 @@ import android.widget.Toast
 import androidx.activity.OnBackPressedCallback
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
+import androidx.browser.customtabs.CustomTabColorSchemeParams
+import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.content.ContextCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -33,6 +36,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
 import org.json.JSONObject
+import java.net.URLDecoder
 
 class MainActivity : AppCompatActivity() {
 
@@ -44,8 +48,10 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: SonaWebView
     private var customFullscreenView: View? = null
     private var customFullscreenCallback: WebChromeClient.CustomViewCallback? = null
-    private var filePathCallback: android.webkit.ValueCallback<Array<android.net.Uri>>? = null
+    private var filePathCallback: android.webkit.ValueCallback<Array<Uri>>? = null
     private var initialUpdateChecked = false
+    private var isWebPageReady = false
+    private var pendingAuthTokens: Pair<String, String>? = null
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private val notifPermLauncher = registerForActivityResult(
@@ -98,6 +104,48 @@ class MainActivity : AppCompatActivity() {
         }
 
         loadFreshSonaApp()
+        handleAuthIntent(intent)
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        handleAuthIntent(intent)
+    }
+
+    private fun handleAuthIntent(intent: Intent?) {
+        val uri = intent?.data ?: return
+        if (uri.scheme != "sona" || uri.host != "auth") return
+        val rawParams = uri.encodedFragment ?: uri.encodedQuery ?: return
+        val map = mutableMapOf<String, String>()
+        for (pair in rawParams.split("&")) {
+            val idx = pair.indexOf('=')
+            if (idx > 0) {
+                val k = URLDecoder.decode(pair.substring(0, idx), "UTF-8")
+                val v = URLDecoder.decode(pair.substring(idx + 1), "UTF-8")
+                map[k] = v
+            }
+        }
+        val idToken = map["id_token"].orEmpty()
+        val accessToken = map["access_token"].orEmpty()
+        if (idToken.isNotBlank() || accessToken.isNotBlank()) {
+            deliverAuthTokensToWeb(idToken, accessToken)
+        }
+    }
+
+    private fun deliverAuthTokensToWeb(idToken: String, accessToken: String) {
+        if (!isWebPageReady) {
+            pendingAuthTokens = Pair(idToken, accessToken)
+            return
+        }
+        val idJs = JSONObject.quote(idToken)
+        val accJs = JSONObject.quote(accessToken)
+        runOnUiThread {
+            webView.evaluateJavascript(
+                "window.SonaWebBridge && window.SonaWebBridge.completeNativeGoogleSignIn($idJs, $accJs)",
+                null
+            )
+        }
     }
 
     private fun startMediaService() {
@@ -143,9 +191,16 @@ class MainActivity : AppCompatActivity() {
         webView.webViewClient = object : WebViewClient() {
             override fun onPageFinished(view: WebView?, url: String?) {
                 super.onPageFinished(view, url)
-                if (!initialUpdateChecked && url?.startsWith(SONA_WEB_BASE) == true) {
-                    initialUpdateChecked = true
-                    checkApkUpdate(manual = false)
+                if (url?.startsWith(SONA_WEB_BASE) == true) {
+                    isWebPageReady = true
+                    pendingAuthTokens?.let { (idTok, accTok) ->
+                        pendingAuthTokens = null
+                        deliverAuthTokensToWeb(idTok, accTok)
+                    }
+                    if (!initialUpdateChecked) {
+                        initialUpdateChecked = true
+                        checkApkUpdate(manual = false)
+                    }
                 }
             }
 
@@ -156,7 +211,9 @@ class MainActivity : AppCompatActivity() {
                     host.endsWith("youtube.com") ||
                     host.endsWith("youtube-nocookie.com") ||
                     host.endsWith("youtu.be") ||
-                    host.endsWith("google.com")
+                    host.endsWith("google.com") ||
+                    host.endsWith("firebaseapp.com") ||
+                    host.endsWith("googleapis.com")
                 if (keepInside) return false
 
                 return try {
@@ -215,7 +272,7 @@ class MainActivity : AppCompatActivity() {
 
             override fun onShowFileChooser(
                 webView: WebView?,
-                filePathCallback: android.webkit.ValueCallback<Array<android.net.Uri>>?,
+                filePathCallback: android.webkit.ValueCallback<Array<Uri>>?,
                 fileChooserParams: FileChooserParams?
             ): Boolean {
                 this@MainActivity.filePathCallback?.onReceiveValue(null)
@@ -232,6 +289,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun loadFreshSonaApp() {
+        isWebPageReady = false
         webView.clearCache(true)
         val cacheBust = System.currentTimeMillis() / 15000L
         val carParam = if (intent?.getBooleanExtra("open_drive", false) == true) "&car=1" else ""
@@ -302,6 +360,33 @@ class MainActivity : AppCompatActivity() {
     inner class SonaJsInterface {
         @JavascriptInterface
         fun getAppVersion(): String = BuildConfig.VERSION_NAME
+
+        @JavascriptInterface
+        fun startGoogleSignIn() {
+            runOnUiThread {
+                val authUri = Uri.parse("${SONA_WEB_BASE}?nativeAuth=1&v=${System.currentTimeMillis() / 15000L}")
+                try {
+                    val colorParams = CustomTabColorSchemeParams.Builder()
+                        .setToolbarColor(Color.parseColor("#08090F"))
+                        .build()
+                    val customTabsIntent = CustomTabsIntent.Builder()
+                        .setShowTitle(true)
+                        .setDefaultColorSchemeParams(colorParams)
+                        .build()
+                    customTabsIntent.launchUrl(this@MainActivity, authUri)
+                } catch (_: Exception) {
+                    try {
+                        startActivity(Intent(Intent.ACTION_VIEW, authUri))
+                    } catch (_: Exception) {
+                        Toast.makeText(
+                            this@MainActivity,
+                            "No se encontró un navegador para abrir Google Sign-In",
+                            Toast.LENGTH_LONG
+                        ).show()
+                    }
+                }
+            }
+        }
 
         @JavascriptInterface
         fun syncPlayback(jsonStr: String) {

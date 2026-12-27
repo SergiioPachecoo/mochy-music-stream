@@ -1,0 +1,76 @@
+{
+  "entities": {
+    "UserSyncProfile": {
+      "title": "UserSyncProfile",
+      "description": "Private per-user SONA cloud state syncing playlists, favorites, pinned quick-access items, recent history, track notes, and the user's personal YouTube Data API v3 key across Web and Android APK.",
+      "type": "object",
+      "properties": {
+        "uid": {
+          "type": "string",
+          "description": "Firebase Auth UID of the owner (immutable, matches document ID).",
+          "maxLength": 128
+        },
+        "email": {
+          "type": "string",
+          "description": "Verified Google account email of the owner (immutable).",
+          "maxLength": 320
+        },
+        "displayName": {
+          "type": "string",
+          "description": "Google account display name.",
+          "maxLength": 100
+        },
+        "photoURL": {
+          "type": "string",
+          "description": "Google profile avatar HTTPS URL or empty string.",
+          "maxLength": 2048
+        },
+        "ytApiKey": {
+          "type": "string",
+          "description": "User's private YouTube Data API v3 key, readable and writable strictly by the owner.",
+          "maxLength": 120
+        },
+        "playlistsJson": {
+          "type": "string",
+          "description": "JSON-serialized array of user playlists (including imported YouTube Music and Spotify playlists).",
+          "maxLength": 350000
+        },
+        "favsJson": {
+          "type": "string",
+          "description": "JSON-serialized array of favorite tracks and radios.",
+          "maxLength": 100000
+        },
+        "pinnedJson": {
+          "type": "string",
+          "description": "JSON-serialized array of pinned quick-access items.",
+          "maxLength": 30000
+        },
+        "recentJson": {
+          "type": "string",
+          "description": "JSON-serialized array of recently played tracks, MaxiFlaix sessions, and radios.",
+          "maxLength": 50000
+        },
+        "memoriesJson": {
+          "type": "string",
+          "description": "JSON-serialized map of per-track group notes.",
+          "maxLength": 50000
+        },
+        "createdAt": {
+          "type": "timestamp",
+          "description": "Server timestamp when the sync profile was first created (immutable)."
+        },
+        "updatedAt": {
+          "type": "timestamp",
+          "description": "Server timestamp of the latest sync update."
+        }
+      },
+      "required": ["uid", "email", "createdAt", "updatedAt"]
+    }
+  },
+  "firestore": {
+    "/users/{userId}": {
+      "schema": "UserSyncProfile",
+      "description": "Strictly private per-user cloud sync document owned by request.auth.uid == userId."
+    }
+  }
+}

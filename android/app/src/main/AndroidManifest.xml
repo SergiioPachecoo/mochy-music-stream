@@ -36,7 +36,7 @@
             </intent-filter>
         </activity>
 
-        <!-- Foreground Media Service + Android Auto MediaBrowserServiceCompat -->
+        <!-- Foreground Media Service + Native ExoPlayer + Android Auto MediaBrowserServiceCompat -->
         <service
             android:name=".SonaMediaService"
             android:exported="true"
@@ -54,6 +54,13 @@
                 <action android:name="android.intent.action.MEDIA_BUTTON" />
             </intent-filter>
         </receiver>
+
+        <!-- Read-only PNG artwork provider for crisp Android Auto radio & category tiles -->
+        <provider
+            android:name=".SonaArtProvider"
+            android:authorities="${applicationId}.art"
+            android:exported="true"
+            android:grantUriPermissions="true" />
 
         <!-- FileProvider for seamless 1-tap self-updating APK installation -->
         <provider

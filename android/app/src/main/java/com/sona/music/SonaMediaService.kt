@@ -12,6 +12,8 @@ import android.graphics.BitmapFactory
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.os.PowerManager
 import android.support.v4.media.MediaBrowserCompat
 import android.support.v4.media.MediaDescriptionCompat
@@ -23,6 +25,12 @@ import androidx.core.app.ServiceCompat
 import androidx.media.MediaBrowserServiceCompat
 import androidx.media.app.NotificationCompat as MediaNotificationCompat
 import androidx.media.session.MediaButtonReceiver
+import androidx.media3.common.AudioAttributes
+import androidx.media3.common.C
+import androidx.media3.common.MediaItem
+import androidx.media3.common.PlaybackException
+import androidx.media3.common.Player
+import androidx.media3.exoplayer.ExoPlayer
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -41,14 +49,44 @@ class SonaMediaService : MediaBrowserServiceCompat() {
         private const val NODE_RECENT = "node_recent"
         private const val NODE_MAXIFLAIX = "node_maxiflaix"
         private const val NODE_RADIOS = "node_radios"
+        private const val NODE_LISTS = "node_lists"
+        private const val PL_PREFIX = "node_pl::"
+
+        private const val CUSTOM_ACTION_FAV = "com.sona.music.ACTION_TOGGLE_FAV"
+        private const val CUSTOM_ACTION_RANDOM_MAXI = "com.sona.music.ACTION_RANDOM_MAXI"
+
+        private const val CONTENT_STYLE_SUPPORTED = "android.media.browse.CONTENT_STYLE_SUPPORTED"
+        private const val CONTENT_STYLE_BROWSABLE_HINT = "android.media.browse.CONTENT_STYLE_BROWSABLE_HINT"
+        private const val CONTENT_STYLE_PLAYABLE_HINT = "android.media.browse.CONTENT_STYLE_PLAYABLE_HINT"
+        private const val CONTENT_STYLE_LIST_ITEM = 1
+        private const val CONTENT_STYLE_GRID_ITEM = 2
     }
 
     private lateinit var mediaSession: MediaSessionCompat
+    private var exoPlayer: ExoPlayer? = null
     private var wakeLock: PowerManager.WakeLock? = null
+    private val mainHandler = Handler(Looper.getMainLooper())
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     private var cachedArtUrl: String = ""
     private var cachedArtBitmap: Bitmap? = null
     private var isForegroundActive = false
+    private var nativeModeActive = false
+    private var nativeTrack: PlaybackSnapshot = PlaybackSnapshot()
+    private var nativeQueue: List<MediaEntry> = emptyList()
+    private var nativeQueueIdx: Int = -1
+
+    private val progressTicker = object : Runnable {
+        override fun run() {
+            val player = exoPlayer
+            if (nativeModeActive && player != null) {
+                pushNativeStateToAll(player, ended = false)
+                if (player.isPlaying) {
+                    mainHandler.postDelayed(this, 1000L)
+                }
+            }
+        }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -59,6 +97,8 @@ class SonaMediaService : MediaBrowserServiceCompat() {
         wakeLock = pm.newWakeLock(PowerManager.PARTIAL_WAKE_LOCK, "SONA::PlaybackWakeLock").apply {
             setReferenceCounted(false)
         }
+
+        initExoPlayer()
 
         val sessionActivityIntent = PendingIntent.getActivity(
             this,
@@ -77,15 +117,213 @@ class SonaMediaService : MediaBrowserServiceCompat() {
         sessionToken = mediaSession.sessionToken
 
         SonaBridgeBus.attachServiceListeners(
-            onPlayback = { snap -> updateSessionAndNotification(snap) },
+            onPlayback = { snap ->
+                mainHandler.post {
+                    if (!snap.usingNativeAudio) {
+                        if (nativeModeActive) stopExoInternal()
+                        updateSessionAndNotification(snap)
+                    } else {
+                        nativeTrack = nativeTrack.copy(isFav = snap.isFav)
+                        updateSessionAndNotification(nativeTrack)
+                    }
+                }
+            },
             onLibrary = {
-                notifyChildrenChanged(ROOT_ID)
-                notifyChildrenChanged(NODE_RECENT)
-                notifyChildrenChanged(NODE_MAXIFLAIX)
-                notifyChildrenChanged(NODE_RADIOS)
+                notifyAllTrees()
+            },
+            onNativeCmd = { cmd ->
+                mainHandler.post { handleNativeCommand(cmd) }
             }
         )
+
+        // Proactively refresh live MaxiFlaix catalog natively so Android Auto works with phone locked!
+        serviceScope.launch {
+            val eps = SonaCatalog.fetchLiveMaxiFlaix()
+            if (eps.isNotEmpty()) {
+                SonaBridgeBus.updateMaxiFlaixNative(eps)
+            }
+        }
+
         updateSessionAndNotification(SonaBridgeBus.playback)
+    }
+
+    private fun initExoPlayer() {
+        val attrs = AudioAttributes.Builder()
+            .setUsage(C.USAGE_MEDIA)
+            .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
+            .build()
+
+        exoPlayer = ExoPlayer.Builder(this)
+            .setAudioAttributes(attrs, true)
+            .setHandleAudioBecomingNoisy(true)
+            .build().apply {
+                addListener(object : Player.Listener {
+                    override fun onIsPlayingChanged(isPlaying: Boolean) {
+                        if (!nativeModeActive) return
+                        pushNativeStateToAll(this@apply, ended = false)
+                        mainHandler.removeCallbacks(progressTicker)
+                        if (isPlaying) mainHandler.postDelayed(progressTicker, 1000L)
+                    }
+
+                    override fun onPlaybackStateChanged(playbackState: Int) {
+                        if (!nativeModeActive) return
+                        if (playbackState == Player.STATE_ENDED) {
+                            pushNativeStateToAll(this@apply, ended = true)
+                            if (!SonaBridgeBus.isWebAttached()) {
+                                skipNativeQueue(1)
+                            }
+                        } else {
+                            pushNativeStateToAll(this@apply, ended = false)
+                        }
+                    }
+
+                    override fun onPlayerError(error: PlaybackException) {
+                        if (!nativeModeActive) return
+                        // Gentle automatic reconnect for live radio drops (tunnels / 4G tower handoff)
+                        if (nativeTrack.streamUrl.isNotBlank() && nativeTrack.type != "maxiflaix") {
+                            mainHandler.postDelayed({
+                                if (nativeModeActive && nativeTrack.streamUrl.isNotBlank()) {
+                                    this@apply.setMediaItem(MediaItem.fromUri(nativeTrack.streamUrl))
+                                    this@apply.prepare()
+                                    this@apply.play()
+                                }
+                            }, 2500L)
+                        }
+                    }
+                })
+            }
+    }
+
+    private fun handleNativeCommand(cmd: NativeAudioCommand) {
+        val player = exoPlayer ?: return
+        when (cmd) {
+            is NativeAudioCommand.Play -> {
+                val safeCover = resolveDisplayCover(cmd.id, cmd.cover)
+                nativeModeActive = true
+                nativeTrack = PlaybackSnapshot(
+                    id = cmd.id,
+                    title = cmd.title.ifBlank { "SONA" },
+                    artist = cmd.artist,
+                    album = cmd.album,
+                    cover = safeCover,
+                    type = cmd.type,
+                    streamUrl = cmd.streamUrl,
+                    isPlaying = true,
+                    isFav = SonaBridgeBus.playback.isFav,
+                    usingNativeAudio = true,
+                    positionMs = cmd.startPositionMs,
+                    durationMs = 0L
+                )
+                player.volume = cmd.volume.coerceIn(0f, 1f)
+                player.setMediaItem(MediaItem.fromUri(cmd.streamUrl))
+                if (cmd.startPositionMs > 0L) player.seekTo(cmd.startPositionMs)
+                player.prepare()
+                player.play()
+                pushNativeStateToAll(player, ended = false)
+                mainHandler.removeCallbacks(progressTicker)
+                mainHandler.postDelayed(progressTicker, 1000L)
+            }
+            is NativeAudioCommand.Pause -> {
+                if (nativeModeActive) {
+                    player.pause()
+                    pushNativeStateToAll(player, ended = false)
+                }
+            }
+            is NativeAudioCommand.Resume -> {
+                if (nativeModeActive) {
+                    player.play()
+                    pushNativeStateToAll(player, ended = false)
+                }
+            }
+            is NativeAudioCommand.Stop -> {
+                stopExoInternal()
+            }
+            is NativeAudioCommand.Seek -> {
+                if (nativeModeActive) {
+                    player.seekTo(cmd.positionMs.coerceAtLeast(0L))
+                    pushNativeStateToAll(player, ended = false)
+                }
+            }
+            is NativeAudioCommand.Volume -> {
+                player.volume = cmd.volume.coerceIn(0f, 1f)
+            }
+        }
+    }
+
+    private fun stopExoInternal() {
+        nativeModeActive = false
+        mainHandler.removeCallbacks(progressTicker)
+        try {
+            exoPlayer?.stop()
+            exoPlayer?.clearMediaItems()
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun pushNativeStateToAll(player: ExoPlayer, ended: Boolean) {
+        val dur = if (player.duration > 0L && player.duration != C.TIME_UNSET) player.duration else 0L
+        val pos = player.currentPosition.coerceAtLeast(0L)
+        val playing = player.isPlaying && !ended
+        nativeTrack = nativeTrack.copy(
+            isPlaying = playing,
+            usingNativeAudio = true,
+            positionMs = pos,
+            durationMs = dur
+        )
+        SonaBridgeBus.updatePlaybackDirect(nativeTrack)
+        updateSessionAndNotification(nativeTrack)
+
+        if (SonaBridgeBus.isWebAttached()) {
+            val payload = JSONObject().apply {
+                put("id", nativeTrack.id)
+                put("type", nativeTrack.type)
+                put("title", nativeTrack.title)
+                put("artist", nativeTrack.artist)
+                put("album", nativeTrack.album)
+                put("cover", nativeTrack.cover)
+                put("streamUrl", nativeTrack.streamUrl)
+                put("isPlaying", playing)
+                put("positionMs", pos)
+                put("durationMs", dur)
+                put("ended", ended)
+            }.toString()
+            val quoted = JSONObject.quote(payload)
+            SonaBridgeBus.dispatchJsCommand("window.SonaWebBridge && window.SonaWebBridge.onNativeState($quoted)")
+        }
+    }
+
+    private fun playNativeEntryDirectly(entry: MediaEntry, queue: List<MediaEntry>) {
+        if (entry.streamUrl.isBlank()) return
+        nativeQueue = queue
+        nativeQueueIdx = queue.indexOfFirst { it.id == entry.id }
+        handleNativeCommand(
+            NativeAudioCommand.Play(
+                id = entry.id,
+                type = entry.type.ifBlank { entry.kind },
+                title = entry.title,
+                artist = entry.artist,
+                album = entry.album,
+                cover = entry.cover,
+                streamUrl = entry.streamUrl,
+                startPositionMs = 0L,
+                volume = 1.0f
+            )
+        )
+    }
+
+    private fun skipNativeQueue(delta: Int) {
+        if (nativeQueue.isEmpty()) {
+            val radios = SonaBridgeBus.library.radios
+            if (radios.isNotEmpty()) {
+                nativeQueue = radios
+                nativeQueueIdx = 0
+            } else {
+                return
+            }
+        }
+        val nextIdx = (nativeQueueIdx + delta + nativeQueue.size) % nativeQueue.size
+        val nextItem = nativeQueue.getOrNull(nextIdx) ?: return
+        playNativeEntryDirectly(nextItem, nativeQueue)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -94,7 +332,10 @@ class SonaMediaService : MediaBrowserServiceCompat() {
     }
 
     override fun onDestroy() {
-        SonaBridgeBus.attachServiceListeners(null, null)
+        SonaBridgeBus.attachServiceListeners(null, null, null)
+        stopExoInternal()
+        try { exoPlayer?.release() } catch (_: Exception) {}
+        exoPlayer = null
         releaseWakeLock()
         mediaSession.isActive = false
         mediaSession.release()
@@ -102,15 +343,24 @@ class SonaMediaService : MediaBrowserServiceCompat() {
         super.onDestroy()
     }
 
+    private fun notifyAllTrees() {
+        notifyChildrenChanged(ROOT_ID)
+        notifyChildrenChanged(NODE_RECENT)
+        notifyChildrenChanged(NODE_MAXIFLAIX)
+        notifyChildrenChanged(NODE_RADIOS)
+        notifyChildrenChanged(NODE_LISTS)
+    }
+
+    // ==================== ANDROID AUTO BROWSE TREE (4 TABS + LARGE COVER ART GRID!) ====================
     override fun onGetRoot(
         clientPackageName: String,
         clientUid: Int,
         rootHints: Bundle?
     ): BrowserRoot {
         val extras = Bundle().apply {
-            putBoolean("android.media.browse.CONTENT_STYLE_SUPPORTED", true)
-            putInt("android.media.browse.CONTENT_STYLE_BROWSABLE_HINT", 1)
-            putInt("android.media.browse.CONTENT_STYLE_PLAYABLE_HINT", 1)
+            putBoolean(CONTENT_STYLE_SUPPORTED, true)
+            putInt(CONTENT_STYLE_BROWSABLE_HINT, CONTENT_STYLE_GRID_ITEM)
+            putInt(CONTENT_STYLE_PLAYABLE_HINT, CONTENT_STYLE_GRID_ITEM)
         }
         return BrowserRoot(ROOT_ID, extras)
     }
@@ -123,86 +373,259 @@ class SonaMediaService : MediaBrowserServiceCompat() {
         val lib = SonaBridgeBus.library
         val items = mutableListOf<MediaBrowserCompat.MediaItem>()
 
-        when (parentId) {
-            ROOT_ID -> {
-                items.add(makeBrowsable(NODE_RECENT, "Recientes", "Retoma lo último escuchado"))
-                items.add(makeBrowsable(NODE_MAXIFLAIX, "MaxiFlaix", "Sesiones semanales de 1 h"))
-                items.add(makeBrowsable(NODE_RADIOS, "Radios", "24 emisoras FM y Hi-Fi"))
+        when {
+            parentId == ROOT_ID -> {
+                items.add(makeBrowsable(NODE_RECENT, "Recientes", "Retoma al instante", SonaCatalog.nodeArtUri("recent")))
+                items.add(makeBrowsable(NODE_MAXIFLAIX, "MaxiFlaix", "Sesiones de 1 h", SonaCatalog.nodeArtUri("maxiflaix")))
+                items.add(makeBrowsable(NODE_RADIOS, "Radios", "24 emisoras FM y Hi-Fi", SonaCatalog.nodeArtUri("radios")))
+                items.add(makeBrowsable(NODE_LISTS, "Listas", "Tus playlists SONA", SonaCatalog.nodeArtUri("lists")))
             }
-            NODE_RECENT -> {
-                val src = if (lib.recent.isNotEmpty()) lib.recent else lib.radios.take(8)
+            parentId == NODE_RECENT -> {
+                val src = if (lib.recent.isNotEmpty()) lib.recent else lib.radios.take(10)
                 src.forEach { items.add(makePlayable(it)) }
             }
-            NODE_MAXIFLAIX -> {
-                lib.maxiflaix.forEach { items.add(makePlayable(it)) }
+            parentId == NODE_MAXIFLAIX -> {
+                if (lib.maxiflaix.isNotEmpty()) {
+                    items.add(
+                        makePlayable(
+                            MediaEntry(
+                                kind = "maxiflaix",
+                                id = "__latest__",
+                                type = "maxiflaix",
+                                title = "Última sesión 1h",
+                                artist = lib.maxiflaix.first().title,
+                                cover = SonaCatalog.nodeArtUri("maxi_latest"),
+                                streamUrl = lib.maxiflaix.first().streamUrl
+                            )
+                        )
+                    )
+                    items.add(
+                        makePlayable(
+                            MediaEntry(
+                                kind = "maxiflaix",
+                                id = "__random__",
+                                type = "maxiflaix",
+                                title = "Aleatoria 1h",
+                                artist = "Sesión sorpresa MaxiFlaix",
+                                cover = SonaCatalog.nodeArtUri("maxi_random"),
+                                streamUrl = lib.maxiflaix.random().streamUrl
+                            )
+                        )
+                    )
+                    lib.maxiflaix.take(24).forEach { items.add(makePlayable(it)) }
+                } else {
+                    // Refresh live MaxiFlaix immediately if empty
+                    serviceScope.launch {
+                        val eps = SonaCatalog.fetchLiveMaxiFlaix()
+                        if (eps.isNotEmpty()) SonaBridgeBus.updateMaxiFlaixNative(eps)
+                    }
+                    SonaCatalog.findRadioById("es_flaix_fm")?.let { fl ->
+                        items.add(
+                            makePlayable(
+                                MediaEntry("radio", fl.id, fl.type, fl.title, fl.artist, "Directo", SonaCatalog.radioArtUri(fl.id), fl.streamUrl)
+                            )
+                        )
+                    }
+                }
             }
-            NODE_RADIOS -> {
+            parentId == NODE_RADIOS -> {
                 lib.radios.forEach { items.add(makePlayable(it)) }
+            }
+            parentId == NODE_LISTS -> {
+                if (lib.playlists.isEmpty()) {
+                    items.add(
+                        makeBrowsable(
+                            NODE_RADIOS,
+                            "Importa tus listas en SONA",
+                            "Abre SONA > Transferir para pasar listas de Chrome",
+                            SonaCatalog.nodeArtUri("lists")
+                        )
+                    )
+                } else {
+                    lib.playlists.forEach { pl ->
+                        items.add(
+                            makeBrowsable(
+                                "$PL_PREFIX${pl.id}",
+                                pl.name,
+                                "${pl.tracks.size} canciones",
+                                pl.cover.ifBlank { SonaCatalog.nodeArtUri("lists") },
+                                childPlayableStyle = CONTENT_STYLE_LIST_ITEM
+                            )
+                        )
+                    }
+                }
+            }
+            parentId.startsWith(PL_PREFIX) -> {
+                val plId = parentId.removePrefix(PL_PREFIX)
+                val pl = lib.playlists.firstOrNull { it.id == plId }
+                pl?.tracks?.forEach { items.add(makePlayable(it)) }
             }
         }
         result.sendResult(items)
     }
 
-    private fun makeBrowsable(id: String, title: String, subtitle: String): MediaBrowserCompat.MediaItem {
+    private fun makeBrowsable(
+        id: String,
+        title: String,
+        subtitle: String,
+        iconUri: String,
+        childPlayableStyle: Int = CONTENT_STYLE_GRID_ITEM
+    ): MediaBrowserCompat.MediaItem {
+        val extras = Bundle().apply {
+            putInt(CONTENT_STYLE_PLAYABLE_HINT, childPlayableStyle)
+        }
         val desc = MediaDescriptionCompat.Builder()
             .setMediaId(id)
             .setTitle(title)
             .setSubtitle(subtitle)
+            .setIconUri(Uri.parse(iconUri))
+            .setExtras(extras)
             .build()
         return MediaBrowserCompat.MediaItem(desc, MediaBrowserCompat.MediaItem.FLAG_BROWSABLE)
     }
 
     private fun makePlayable(entry: MediaEntry): MediaBrowserCompat.MediaItem {
+        val coverUri = resolveDisplayCover(entry.id, entry.cover)
         val builder = MediaDescriptionCompat.Builder()
             .setMediaId("${entry.kind}::${entry.id}")
             .setTitle(entry.title)
             .setSubtitle(entry.artist)
-        if (entry.cover.startsWith("http://") || entry.cover.startsWith("https://")) {
-            builder.setIconUri(Uri.parse(entry.cover))
+        if (coverUri.isNotBlank()) {
+            builder.setIconUri(Uri.parse(coverUri))
         }
         return MediaBrowserCompat.MediaItem(builder.build(), MediaBrowserCompat.MediaItem.FLAG_PLAYABLE)
     }
 
+    private fun resolveDisplayCover(id: String, rawCover: String): String {
+        if (rawCover.startsWith("http://") || rawCover.startsWith("https://") || rawCover.startsWith("content://")) {
+            return rawCover
+        }
+        if (SonaCatalog.findRadioById(id) != null) return SonaCatalog.radioArtUri(id)
+        return SonaCatalog.nodeArtUri("recent")
+    }
+
+    // ==================== MEDIA SESSION CALLBACKS (CAR SCREEN · STEERING WHEEL · LOCKSCREEN) ====================
     private val sessionCallback = object : MediaSessionCompat.Callback() {
         override fun onPlay() {
-            SonaBridgeBus.dispatchJsCommand("window.SonaWebBridge && window.SonaWebBridge.play()")
+            if (nativeModeActive) {
+                exoPlayer?.play()
+                exoPlayer?.let { pushNativeStateToAll(it, ended = false) }
+            } else if (SonaBridgeBus.isWebAttached()) {
+                SonaBridgeBus.dispatchJsCommand("window.SonaWebBridge && window.SonaWebBridge.play()")
+            } else {
+                // Locked phone with nothing loaded -> instantly start Flaix FM or latest recent natively!
+                val lib = SonaBridgeBus.library
+                val firstDirect = lib.recent.firstOrNull { it.streamUrl.isNotBlank() }
+                    ?: lib.radios.firstOrNull { it.id == "es_flaix_fm" }
+                    ?: lib.radios.firstOrNull()
+                if (firstDirect != null) playNativeEntryDirectly(firstDirect, lib.radios)
+            }
         }
 
         override fun onPause() {
-            SonaBridgeBus.dispatchJsCommand("window.SonaWebBridge && window.SonaWebBridge.pause()")
+            if (nativeModeActive) {
+                exoPlayer?.pause()
+                exoPlayer?.let { pushNativeStateToAll(it, ended = false) }
+            } else {
+                SonaBridgeBus.dispatchJsCommand("window.SonaWebBridge && window.SonaWebBridge.pause()")
+            }
         }
 
         override fun onSkipToNext() {
-            SonaBridgeBus.dispatchJsCommand("window.SonaWebBridge && window.SonaWebBridge.next()")
+            if (SonaBridgeBus.isWebAttached()) {
+                SonaBridgeBus.dispatchJsCommand("window.SonaWebBridge && window.SonaWebBridge.next()")
+            } else if (nativeModeActive) {
+                skipNativeQueue(1)
+            }
         }
 
         override fun onSkipToPrevious() {
-            SonaBridgeBus.dispatchJsCommand("window.SonaWebBridge && window.SonaWebBridge.prev()")
+            if (SonaBridgeBus.isWebAttached()) {
+                SonaBridgeBus.dispatchJsCommand("window.SonaWebBridge && window.SonaWebBridge.prev()")
+            } else if (nativeModeActive) {
+                skipNativeQueue(-1)
+            }
         }
 
         override fun onSeekTo(pos: Long) {
-            SonaBridgeBus.dispatchJsCommand("window.SonaWebBridge && window.SonaWebBridge.seekTo($pos)")
+            if (nativeModeActive) {
+                exoPlayer?.seekTo(pos.coerceAtLeast(0L))
+                exoPlayer?.let { pushNativeStateToAll(it, ended = false) }
+            } else {
+                SonaBridgeBus.dispatchJsCommand("window.SonaWebBridge && window.SonaWebBridge.seekTo($pos)")
+            }
         }
 
         override fun onStop() {
+            stopExoInternal()
             SonaBridgeBus.dispatchJsCommand("window.SonaWebBridge && window.SonaWebBridge.pause()")
             releaseWakeLock()
             stopForegroundCompat()
         }
 
+        override fun onCustomAction(action: String?, extras: Bundle?) {
+            when (action) {
+                CUSTOM_ACTION_FAV -> {
+                    SonaBridgeBus.dispatchJsCommand("window.SonaWebBridge && window.SonaWebBridge.toggleFav()")
+                }
+                CUSTOM_ACTION_RANDOM_MAXI -> {
+                    val eps = SonaBridgeBus.library.maxiflaix
+                    if (eps.isNotEmpty()) {
+                        val pick = eps.random()
+                        playNativeEntryDirectly(pick, eps)
+                    } else {
+                        SonaBridgeBus.dispatchJsCommand("window.SonaWebBridge && window.SonaWebBridge.playRandomMaxi()")
+                    }
+                }
+            }
+        }
+
         override fun onPlayFromMediaId(mediaId: String?, extras: Bundle?) {
             val raw = mediaId ?: return
             val parts = raw.split("::", limit = 2)
-            if (parts.size == 2) {
-                val kindJs = JSONObject.quote(parts[0])
-                val idJs = JSONObject.quote(parts[1])
-                SonaBridgeBus.dispatchJsCommand(
-                    "window.SonaWebBridge && window.SonaWebBridge.playById($kindJs, $idJs)"
-                )
+            if (parts.size != 2) return
+            val kind = parts[0]
+            val id = parts[1]
+            val lib = SonaBridgeBus.library
+
+            // 1. Direct native ExoPlayer playback for Radios & MaxiFlaix (works 100% even with phone locked!)
+            if (kind == "maxiflaix") {
+                val target = when (id) {
+                    "__latest__" -> lib.maxiflaix.firstOrNull()
+                    "__random__" -> lib.maxiflaix.randomOrNull()
+                    else -> lib.maxiflaix.firstOrNull { it.id == id }
+                }
+                if (target != null && target.streamUrl.isNotBlank()) {
+                    playNativeEntryDirectly(target, lib.maxiflaix)
+                    return
+                }
             }
+            if (kind == "radio") {
+                val st = lib.radios.firstOrNull { it.id == id }
+                if (st != null && st.streamUrl.isNotBlank()) {
+                    playNativeEntryDirectly(st, lib.radios)
+                    return
+                }
+            }
+            if (kind == "recent") {
+                val rec = lib.recent.firstOrNull { it.id == id }
+                if (rec != null && rec.streamUrl.isNotBlank()) {
+                    playNativeEntryDirectly(rec, lib.recent.filter { it.streamUrl.isNotBlank() })
+                    return
+                }
+            }
+
+            // 2. YouTube / Playlist tracks -> stop ExoPlayer & dispatch to SONA WebView
+            stopExoInternal()
+            val kindJs = JSONObject.quote(kind)
+            val idJs = JSONObject.quote(id)
+            SonaBridgeBus.dispatchJsCommand(
+                "window.SonaWebBridge && window.SonaWebBridge.playById($kindJs, $idJs)"
+            )
         }
     }
 
+    // ==================== NOTIFICATION & MEDIA SESSION METADATA ====================
     private fun updateSessionAndNotification(snap: PlaybackSnapshot) {
         val actions = PlaybackStateCompat.ACTION_PLAY or
             PlaybackStateCompat.ACTION_PAUSE or
@@ -213,25 +636,40 @@ class SonaMediaService : MediaBrowserServiceCompat() {
             PlaybackStateCompat.ACTION_STOP
 
         val pbState = if (snap.isPlaying) PlaybackStateCompat.STATE_PLAYING else PlaybackStateCompat.STATE_PAUSED
+        val favAction = PlaybackStateCompat.CustomAction.Builder(
+            CUSTOM_ACTION_FAV,
+            if (snap.isFav) "Quitar favorito" else "Favorito",
+            if (snap.isFav) R.drawable.ic_aa_heart_on else R.drawable.ic_aa_heart_off
+        ).build()
+        val randomMaxiAction = PlaybackStateCompat.CustomAction.Builder(
+            CUSTOM_ACTION_RANDOM_MAXI,
+            "MaxiFlaix aleatoria",
+            R.drawable.ic_aa_random
+        ).build()
+
         mediaSession.setPlaybackState(
             PlaybackStateCompat.Builder()
                 .setActions(actions)
+                .addCustomAction(favAction)
+                .addCustomAction(randomMaxiAction)
                 .setState(pbState, snap.positionMs, if (snap.isPlaying) 1.0f else 0.0f)
                 .build()
         )
 
-        val artBmp = if (snap.cover == cachedArtUrl) cachedArtBitmap else null
-        applyMetadata(snap, artBmp)
+        val resolvedCover = resolveDisplayCover(snap.id, snap.cover)
+        val artBmp = if (resolvedCover == cachedArtUrl) cachedArtBitmap else null
+        applyMetadata(snap, resolvedCover, artBmp)
 
-        if (snap.cover.startsWith("http") && snap.cover != cachedArtUrl) {
-            val urlToFetch = snap.cover
+        if (resolvedCover.isNotBlank() && resolvedCover != cachedArtUrl) {
+            val urlToFetch = resolvedCover
             serviceScope.launch {
                 val bmp = fetchCoverBitmap(urlToFetch)
                 if (bmp != null) {
                     cachedArtUrl = urlToFetch
                     cachedArtBitmap = bmp
-                    applyMetadata(SonaBridgeBus.playback, bmp)
-                    postOrUpdateNotification(SonaBridgeBus.playback, bmp)
+                    val latest = if (nativeModeActive) nativeTrack else SonaBridgeBus.playback
+                    applyMetadata(latest, urlToFetch, bmp)
+                    postOrUpdateNotification(latest, bmp)
                 }
             }
         }
@@ -247,18 +685,20 @@ class SonaMediaService : MediaBrowserServiceCompat() {
         }
     }
 
-    private fun applyMetadata(snap: PlaybackSnapshot, art: Bitmap?) {
+    private fun applyMetadata(snap: PlaybackSnapshot, coverUri: String, art: Bitmap?) {
         val builder = MediaMetadataCompat.Builder()
             .putString(MediaMetadataCompat.METADATA_KEY_MEDIA_ID, snap.id)
             .putString(MediaMetadataCompat.METADATA_KEY_TITLE, snap.title)
             .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, snap.artist)
-            .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, snap.album)
+            .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, snap.album.ifBlank { "SONA" })
             .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, snap.durationMs)
-        if (snap.cover.startsWith("http")) {
-            builder.putString(MediaMetadataCompat.METADATA_KEY_ALBUM_ART_URI, snap.cover)
+        if (coverUri.isNotBlank()) {
+            builder.putString(MediaMetadataCompat.METADATA_KEY_ALBUM_ART_URI, coverUri)
+            builder.putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_ICON_URI, coverUri)
         }
         if (art != null) {
             builder.putBitmap(MediaMetadataCompat.METADATA_KEY_ALBUM_ART, art)
+            builder.putBitmap(MediaMetadataCompat.METADATA_KEY_DISPLAY_ICON, art)
         }
         mediaSession.setMetadata(builder.build())
     }
@@ -344,7 +784,7 @@ class SonaMediaService : MediaBrowserServiceCompat() {
                 "Reproducción de SONA",
                 NotificationManager.IMPORTANCE_LOW
             ).apply {
-                description = "Controles multimedia de SONA y coche"
+                description = "Controles multimedia de SONA y Android Auto"
                 setShowBadge(false)
             }
             val nm = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
@@ -352,15 +792,21 @@ class SonaMediaService : MediaBrowserServiceCompat() {
         }
     }
 
-    private fun fetchCoverBitmap(urlStr: String): Bitmap? {
+    private fun fetchCoverBitmap(uriStr: String): Bitmap? {
         return try {
-            val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
-                connectTimeout = 5000
-                readTimeout = 5000
-                instanceFollowRedirects = true
-            }
-            conn.inputStream.use { stream ->
-                BitmapFactory.decodeStream(stream)
+            if (uriStr.startsWith("content://")) {
+                contentResolver.openInputStream(Uri.parse(uriStr))?.use { stream ->
+                    BitmapFactory.decodeStream(stream)
+                }
+            } else {
+                val conn = (URL(uriStr).openConnection() as HttpURLConnection).apply {
+                    connectTimeout = 5000
+                    readTimeout = 5000
+                    instanceFollowRedirects = true
+                }
+                conn.inputStream.use { stream ->
+                    BitmapFactory.decodeStream(stream)
+                }
             }
         } catch (_: Exception) {
             null

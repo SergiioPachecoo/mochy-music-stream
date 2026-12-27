@@ -820,6 +820,7 @@
             <p class="text-[12px] text-white/50">Playlists SONA e importador de YouTube Music y Spotify</p>
           </div>
           <div class="flex items-center gap-1.5 shrink-0">
+            <button id="homeSyncDataBtn" title="Pasar listas entre Chrome y la APK" class="px-3 py-1.5 rounded-full glass-pill text-white/85 hover:text-white text-[11.5px] font-medium transition">Transferir</button>
             <button id="homeImportPlBtn" class="px-3.5 py-1.5 rounded-full btn-ice text-[11.5px]">Importar</button>
             <button id="homeNewPlBtn" class="px-3 py-1.5 rounded-full glass-pill text-white text-[11.5px] font-semibold transition">+ Nueva</button>
           </div>
@@ -1305,6 +1306,7 @@
               <span>Descargar SONA.apk</span>
             </a>
             <button id="apkCheckUpdateBtn" class="hidden px-4 py-2 rounded-full btn-ice text-[12px] font-bold transition">Comprobar actualización APK</button>
+            <button id="settingsSyncDataBtn" class="px-4 py-2 rounded-full glass-pill text-white/90 hover:text-white text-[12px] font-semibold transition">Pasar listas Chrome ↔ APK</button>
           </div>
         </div>
       </div>
@@ -1705,6 +1707,39 @@
     <div class="flex items-center gap-1.5 shrink-0">
       <button id="apkUpdateInstallBtn" class="px-3 py-1 rounded-full btn-ice text-[11px] font-bold transition">Actualizar</button>
       <button id="apkUpdateDismissBtn" class="w-6 h-6 rounded-full hover:bg-white/15 text-white/70 hover:text-white flex items-center justify-center text-xs transition" title="Cerrar">✕</button>
+    </div>
+  </div>
+
+  <!-- 1-Tap Transferir Listas y Datos Modal (Chrome <-> APK, 0 €) -->
+  <div id="backupSyncModal" class="hidden fixed inset-0 z-[72] bg-black/75 backdrop-blur-md flex items-center justify-center p-4">
+    <div class="surface rounded-[26px] w-full max-w-md p-5 space-y-4 shadow-2xl border border-white/15">
+      <div class="flex items-start justify-between gap-3">
+        <div>
+          <h3 class="text-[17px] font-bold text-white">Pasar listas de Chrome a la APK</h3>
+          <p id="backupSummaryLine" class="text-[12px] text-white/60 mt-0.5">Copia tus playlists, favoritos y clave de YouTube en 1 toque.</p>
+        </div>
+        <button id="closeBackupSyncBtn" class="w-8 h-8 rounded-full glass-pill text-white/75 hover:text-white flex items-center justify-center shrink-0">✕</button>
+      </div>
+
+      <div class="space-y-2 rounded-2xl bg-white/[0.04] border border-white/[0.08] p-3.5">
+        <div class="text-[11.5px] font-semibold text-ice">1. En Chrome (donde ya importaste tus listas)</div>
+        <div class="flex flex-wrap gap-2">
+          <button id="backupCopyCodeBtn" class="flex-1 px-3.5 py-2 rounded-full btn-ice text-[12px] font-bold transition">Copiar código de respaldo</button>
+          <button id="backupDownloadJsonBtn" class="px-3.5 py-2 rounded-full glass-pill text-white/90 text-[12px] font-medium transition">Guardar .json</button>
+        </div>
+      </div>
+
+      <div class="space-y-2.5 rounded-2xl bg-white/[0.04] border border-white/[0.08] p-3.5">
+        <div class="text-[11.5px] font-semibold text-ice">2. En la APK de SONA (pega y restaura)</div>
+        <textarea id="backupPasteArea" rows="3" placeholder="Pega aquí el código SONA1:... copiado desde Chrome" class="w-full rounded-xl bg-black/40 border border-white/[0.14] px-3 py-2 text-[12px] font-mono text-white placeholder-white/40 focus:outline-none focus:border-white/35 resize-none"></textarea>
+        <div class="flex flex-wrap gap-2">
+          <button id="backupApplyCodeBtn" class="flex-1 px-3.5 py-2 rounded-full btn-ice text-[12px] font-bold transition">Restaurar listas y datos</button>
+          <label class="px-3.5 py-2 rounded-full glass-pill text-white/90 text-[12px] font-medium cursor-pointer transition inline-flex items-center">
+            <span>Subir .json</span>
+            <input id="backupFileInput" type="file" accept=".json,application/json,text/plain" class="hidden" />
+          </label>
+        </div>
+      </div>
     </div>
   </div>
 
@@ -2625,6 +2660,7 @@
       shuffle: false, repeatMode: 'autoplay', // 'autoplay' | 'all' | 'one' | 'off'
       reverbPreset: 'off', reverbWet: 0, reverbSize: 40, speed: 1.0, is8D: false,
       eqEnabled: true, eqValues: [0, 0, 0, 0, 0], timerSec: 0,
+      usingNativeAudio: false, nativePosSec: 0, nativeDurSec: 0,
       lyricsLines: [], lyricsSource: 'Letra sincronizada', lyricCandidates: [], lyricCandIdx: 0,
       lyricOffset: 0, activeLyricIdx: -1, lyricUserScrollUntil: 0, lyricTrackKey: '',
       moodRec: { kind: 'maxiflaix', title: 'Fiesta MaxiFlaix', desc: 'Sesión 1 h · EQ Club potente', rev: 'off', eq: [4,2,0,3,4], wet: 18, size: 50, speed: 1.0, is8D: false, badge: 'FIESTA' }
@@ -2663,7 +2699,7 @@
       const AC = window.AudioContext || window.webkitAudioContext;
       if (!AC) return false;
       if (!audioCtx) {
-        audioCtx = new AC();
+        try { audioCtx = new AC({ latencyHint: 'playback' }); } catch { audioCtx = new AC(); }
         eqNodes = [60, 230, 910, 3600, 14000].map((f, i) => {
           const bq = audioCtx.createBiquadFilter();
           bq.type = i === 0 ? 'lowshelf' : (i === 4 ? 'highshelf' : 'peaking');
@@ -2774,17 +2810,17 @@
     function applyPlaybackRate(el, overrideRate = null, itemRef = null) {
       const targetItem = itemRef || state.current;
       try {
-        if ('preservesPitch' in el) el.preservesPitch = false;
-        if ('mozPreservesPitch' in el) el.mozPreservesPitch = false;
-        if ('webkitPreservesPitch' in el) el.webkitPreservesPitch = false;
         let rate = overrideRate !== null ? overrideRate : state.speed;
         if (targetItem && (targetItem.type === 'radio' || targetItem.type === 'hifi')) {
-          // Live FM/Hi-Fi streams support Slowed (<= 1.0x) smoothly, clamp >1.0 to avoid live buffer starvation
           rate = Math.max(0.75, Math.min(1.0, rate));
         } else if (!canSpeedShift(targetItem)) {
           rate = 1.0;
         }
-        el.playbackRate = rate;
+        const shifted = Math.abs(rate - 1.0) > 0.01;
+        if ('preservesPitch' in el) el.preservesPitch = !shifted;
+        if ('mozPreservesPitch' in el) el.mozPreservesPitch = !shifted;
+        if ('webkitPreservesPitch' in el) el.webkitPreservesPitch = !shifted;
+        if (el.playbackRate !== rate) el.playbackRate = rate;
       } catch {}
     }
 
@@ -2838,6 +2874,7 @@
       });
     }
     fallbackEl.addEventListener('playing', () => { state.isPlaying = true; updateMediaSession(); updatePlayerUI(); });
+    fallbackEl.addEventListener('ended', () => { if (state.usingFallback && !state.djMixing && canSpeedShift(state.current)) handleTrackEnded(); });
 
     // ==================== YOUTUBE OFFICIAL IFRAME (SONA CINEMA) ====================
     let ytPlayer = null, ytReady = false, pendingYtId = null;
@@ -3022,6 +3059,83 @@
       }
     }
 
+    function isDspActive() {
+      const eqDirty = state.eqEnabled && Array.isArray(state.eqValues) && state.eqValues.some(v => Math.abs(Number(v) || 0) > 0.01);
+      return Boolean(state.reverbPreset !== 'off' || state.reverbWet > 0 || state.is8D || Math.abs((state.speed || 1) - 1) > 0.01 || eqDirty);
+    }
+
+    function canUseNativeExoPlayer(item) {
+      return Boolean(
+        window.SonaAndroid &&
+        typeof window.SonaAndroid.playNativeStream === 'function' &&
+        item &&
+        item.streamUrl &&
+        /^https?:\/\//i.test(item.streamUrl) &&
+        !offlineMap[item.id] &&
+        !isDspActive() &&
+        !state.djMixing
+      );
+    }
+
+    async function promoteToWebDspIfNeeded() {
+      const item = state.current;
+      if (!item || item.type === 'youtube' || !state.isPlaying) return;
+      if (!state.usingNativeAudio && !state.usingFallback) return;
+      const resumeSec = canSpeedShift(item) ? getCurTime() : 0;
+      const playSrc = activeOfflineBlobUrl || item.streamUrl;
+      if (!playSrc) return;
+      try {
+        if (state.usingNativeAudio) {
+          try { window.SonaAndroid?.stopNativeStream?.(); } catch {}
+          state.usingNativeAudio = false;
+        }
+        if (state.usingFallback) {
+          try { fallbackEl.pause(); fallbackEl.removeAttribute('src'); fallbackEl.load(); } catch {}
+          state.usingFallback = false;
+        }
+        ensureWebAudio();
+        state.activeDeck = 'A';
+        if (audioCtx) {
+          const now = audioCtx.currentTime;
+          deckGain.A.gain.setValueAtTime(1.0, now); deckGain.B.gain.setValueAtTime(0.0, now);
+          deckBass.A.gain.setValueAtTime(0, now); deckBass.B.gain.setValueAtTime(0, now);
+        }
+        deckEls.A.src = playSrc;
+        if (resumeSec > 1) {
+          deckEls.A.addEventListener('loadedmetadata', () => { try { deckEls.A.currentTime = resumeSec; } catch {} }, { once: true });
+        }
+        applyPlaybackRate(deckEls.A, null, item);
+        await deckEls.A.play();
+        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        syncDSP();
+      } catch {}
+    }
+
+    function restoreNativeAudioIfClean() {
+      const item = state.current;
+      if (!item || item.type === 'youtube' || !state.isPlaying || state.djMixing || isDspActive()) return;
+      if (!canUseNativeExoPlayer(item) || state.usingNativeAudio) return;
+      const resumeMs = canSpeedShift(item) ? Math.round((getCurTime() || 0) * 1000) : 0;
+      for (const k of ['A', 'B']) { try { deckEls[k].pause(); deckEls[k].removeAttribute('src'); deckEls[k].load(); } catch {} }
+      try { fallbackEl.pause(); fallbackEl.removeAttribute('src'); fallbackEl.load(); } catch {}
+      state.usingFallback = false;
+      state.usingNativeAudio = true;
+      state.nativePosSec = resumeMs / 1000;
+      try {
+        window.SonaAndroid.playNativeStream(JSON.stringify({
+          id: item.id,
+          type: item.type || 'radio',
+          title: item.title || 'SONA',
+          artist: item.artist || '',
+          album: item.album || '',
+          cover: upgradeCoverUrl(item.cover || ''),
+          streamUrl: item.streamUrl,
+          startPositionMs: resumeMs,
+          volume: Number(document.getElementById('masterVol').value) / 100
+        }));
+      } catch {}
+    }
+
     function stopAll() {
       if (!inSmoothMixSwitch) {
         mixSessionId++;
@@ -3030,6 +3144,12 @@
         restoreMasterVolumeNow();
       }
       if (activeOfflineBlobUrl) { try { URL.revokeObjectURL(activeOfflineBlobUrl); } catch {} activeOfflineBlobUrl = null; }
+      if (state.usingNativeAudio) {
+        try { window.SonaAndroid?.stopNativeStream?.(); } catch {}
+      }
+      state.usingNativeAudio = false;
+      state.nativePosSec = 0;
+      state.nativeDurSec = 0;
       state.usingFallback = false;
       manualLoadedDeck.A = false; manualLoadedDeck.B = false;
       for (const k of ['A', 'B']) { try { deckEls[k].pause(); deckEls[k].removeAttribute('src'); deckEls[k].load(); } catch {} }
@@ -3057,8 +3177,6 @@
       const outgoing = state.current;
       if (!skipHistory) pushTrackHistory(outgoing, item);
       stopAll();
-      // IMPORTANT: Initialize & resume AudioContext synchronously inside user gesture before .play()!
-      ensureWebAudio();
       state.activeDeck = 'A';
       state.current = item;
       state.deckItem.A = item;
@@ -3075,16 +3193,41 @@
         renderDjQueue();
       }
 
-      if (audioCtx) {
-        const now = audioCtx.currentTime;
-        deckGain.A.gain.cancelScheduledValues(now); deckGain.B.gain.cancelScheduledValues(now);
-        deckBass.A.gain.cancelScheduledValues(now); deckBass.B.gain.cancelScheduledValues(now);
-        deckGain.A.gain.setValueAtTime(1.0, now); deckGain.B.gain.setValueAtTime(0.0, now);
-        deckBass.A.gain.setValueAtTime(0, now); deckBass.B.gain.setValueAtTime(0, now);
-      }
       if (!inSmoothMixSwitch) document.getElementById('djCrossfader').value = 0;
       syncYouTubePosition();
       updatePlayerUI();
+
+      // Path 1: Inside Android APK with flat DSP -> 100% native Media3 ExoPlayer (crystal-clear hardware audio + lockscreen/car stability!)
+      if (canUseNativeExoPlayer(item)) {
+        try {
+          state.usingNativeAudio = true;
+          state.isPlaying = true;
+          state.nativePosSec = 0;
+          state.nativeDurSec = item.duration || 0;
+          window.SonaAndroid.playNativeStream(JSON.stringify({
+            id: item.id,
+            type: item.type || 'radio',
+            title: item.title || 'SONA',
+            artist: item.artist || '',
+            album: item.album || '',
+            cover: upgradeCoverUrl(item.cover || ''),
+            streamUrl: item.streamUrl,
+            startPositionMs: 0,
+            volume: Number(document.getElementById('masterVol').value) / 100
+          }));
+          updatePlayerUI();
+          if (item.type === 'audius') {
+            fetchExactLyrics(item.artist, item.title, item.duration || 0);
+          } else if (item.type === 'maxiflaix') {
+            setStaticLyrics([{ t: 0, text: item.title }, { t: 4, text: 'Sesión continua de 1 hora · Flaix FM' }], 'MaxiFlaix');
+          } else {
+            setStaticLyrics([{ t: 0, text: item.title }, { t: 4, text: 'Emisión en directo 24/7' }], 'Radio en directo');
+          }
+          return;
+        } catch {
+          state.usingNativeAudio = false;
+        }
+      }
 
       // Check local offline Cache API first if downloaded!
       let playSrc = item.streamUrl;
@@ -3100,22 +3243,46 @@
         } catch {}
       }
 
-      try {
-        deckEls.A.src = playSrc;
-        applyPlaybackRate(deckEls.A, null, item);
-        await deckEls.A.play();
-        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
-        syncDSP();
-      } catch {
+      // Path 2: Clean native <audio> when DSP is flat (avoids Web Audio PCM resampling artifacts on radios!)
+      if (!isDspActive() && !state.djMixing) {
         try {
-          deckEls.A.pause(); deckEls.A.removeAttribute('src'); deckEls.A.load();
           state.usingFallback = true;
           fallbackEl.volume = Number(document.getElementById('masterVol').value) / 100;
           fallbackEl.src = playSrc;
           await fallbackEl.play();
+          state.isPlaying = true;
           updatePlayerUI();
         } catch {
+          state.usingFallback = false;
           toast('No se pudo conectar esta señal ahora');
+        }
+      } else {
+        // Path 3: Web Audio DSP graph (only engaged when Reverb/8D/Slowed/EQ/DJ Mix is active!)
+        ensureWebAudio();
+        if (audioCtx) {
+          const now = audioCtx.currentTime;
+          deckGain.A.gain.cancelScheduledValues(now); deckGain.B.gain.cancelScheduledValues(now);
+          deckBass.A.gain.cancelScheduledValues(now); deckBass.B.gain.cancelScheduledValues(now);
+          deckGain.A.gain.setValueAtTime(1.0, now); deckGain.B.gain.setValueAtTime(0.0, now);
+          deckBass.A.gain.setValueAtTime(0, now); deckBass.B.gain.setValueAtTime(0, now);
+        }
+        try {
+          deckEls.A.src = playSrc;
+          applyPlaybackRate(deckEls.A, null, item);
+          await deckEls.A.play();
+          if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+          syncDSP();
+        } catch {
+          try {
+            deckEls.A.pause(); deckEls.A.removeAttribute('src'); deckEls.A.load();
+            state.usingFallback = true;
+            fallbackEl.volume = Number(document.getElementById('masterVol').value) / 100;
+            fallbackEl.src = playSrc;
+            await fallbackEl.play();
+            updatePlayerUI();
+          } catch {
+            toast('No se pudo conectar esta señal ahora');
+          }
         }
       }
 
@@ -3463,6 +3630,14 @@
           if (state.isPlaying) { ytPlayer.pauseVideo(); state.isPlaying = false; }
           else { ytPlayer.playVideo(); state.isPlaying = true; }
         }
+      } else if (state.usingNativeAudio) {
+        if (state.isPlaying) {
+          try { window.SonaAndroid?.pauseNativeStream?.(); } catch {}
+          state.isPlaying = false;
+        } else {
+          try { window.SonaAndroid?.resumeNativeStream?.(); } catch {}
+          state.isPlaying = true;
+        }
       } else if (state.usingFallback) {
         if (fallbackEl.paused) { fallbackEl.play().catch(() => {}); state.isPlaying = true; }
         else { fallbackEl.pause(); state.isPlaying = false; }
@@ -3680,6 +3855,7 @@
     function getCurTime() {
       if (!state.current) return 0;
       if (state.current.type === 'youtube' && ytReady && ytPlayer?.getCurrentTime) return ytPlayer.getCurrentTime() || 0;
+      if (state.usingNativeAudio) return state.nativePosSec || 0;
       if (state.usingFallback) return fallbackEl.currentTime || 0;
       return deckEls[state.activeDeck].currentTime || 0;
     }
@@ -3687,6 +3863,8 @@
     function getDurTime() {
       if (!state.current) return 0;
       if (state.current.type === 'youtube' && ytReady && ytPlayer?.getDuration) return ytPlayer.getDuration() || state.current.duration || 0;
+      if (state.usingNativeAudio) return canSpeedShift(state.current) ? (state.nativeDurSec || state.current.duration || 0) : 0;
+      if (state.usingFallback) return canSpeedShift(state.current) ? (fallbackEl.duration || state.current.duration || 0) : 0;
       if (canSpeedShift(state.current)) return deckEls[state.activeDeck].duration || state.current.duration || 0;
       return 0;
     }
@@ -3696,6 +3874,11 @@
       const clamped = dur > 0 ? Math.max(0, Math.min(dur - 0.5, sec)) : Math.max(0, sec);
       if (state.current?.type === 'youtube' && ytReady && ytPlayer?.seekTo) {
         ytPlayer.seekTo(clamped, true);
+      } else if (state.usingNativeAudio && canSpeedShift(state.current)) {
+        state.nativePosSec = clamped;
+        try { window.SonaAndroid?.seekNativeStream?.(Math.round(clamped * 1000)); } catch {}
+      } else if (state.usingFallback && canSpeedShift(state.current)) {
+        try { fallbackEl.currentTime = clamped; } catch {}
       } else if (canSpeedShift(state.current)) {
         try { deckEls[state.activeDeck].currentTime = clamped; } catch {}
       }
@@ -4960,7 +5143,9 @@
       document.getElementById('revSizeSlider').value = p.size;
       document.getElementById('revSpeedSlider').value = Math.round(p.speed * 100);
       document.querySelectorAll('.rev-preset-btn').forEach(b => { b.className = b.dataset.rp === key ? 'rev-preset-btn px-3 py-2.5 rounded-2xl text-[12px] btn-ice' : 'rev-preset-btn px-3 py-2.5 rounded-2xl text-[12px] font-medium glass-pill text-white/85'; });
-      ensureWebAudio(); updateReverbRoom(); syncDSP(); updatePlayerUI();
+      if (isDspActive()) { ensureWebAudio(); updateReverbRoom(); syncDSP(); promoteToWebDspIfNeeded(); }
+      else { syncDSP(); restoreNativeAudioIfClean(); }
+      updatePlayerUI();
       if (showMsg) {
         if (state.current?.type === 'youtube' && (key === 'slowed' || key === 'nightcore' || key === 'off')) {
           const ytSpd = p.speed <= 0.90 ? '0.75x' : (p.speed >= 1.12 ? '1.25x' : '1.0x');
@@ -4984,11 +5169,11 @@
       el.innerHTML = freqs.map((f, i) => `<div class="flex flex-col items-center gap-1.5"><span class="text-[11px] font-mono text-white/85" id="eqv_${i}">${fmtEqDb(state.eqValues[i])}</span><input type="range" min="-6" max="6" value="${state.eqValues[i]}" data-i="${i}" class="eq-slider" /><span class="text-[10.5px] text-white/50">${f}</span></div>`).join('');
       el.querySelectorAll('.eq-slider').forEach(sl => {
         sl.oninput = () => {
-          ensureWebAudio();
           const i = Number(sl.dataset.i);
           state.eqValues[i] = Number(sl.value);
           document.getElementById(`eqv_${i}`).textContent = fmtEqDb(state.eqValues[i]);
-          syncDSP();
+          if (isDspActive()) { ensureWebAudio(); syncDSP(); promoteToWebDspIfNeeded(); }
+          else { syncDSP(); restoreNativeAudioIfClean(); }
         };
       });
     }
@@ -5499,6 +5684,7 @@
       saveLS('playlists', userPlaylists);
       renderHomePlaylists();
       renderCarLists();
+      if (typeof syncAndroidLibrary === 'function') syncAndroidLibrary();
     }
 
     function createPlaylistObj(name, source = 'SONA', tracks = []) {
@@ -6689,6 +6875,7 @@
       if (masterGain && audioCtx) masterGain.gain.setTargetAtTime(v, audioCtx.currentTime, 0.03);
       fallbackEl.volume = v;
       if (ytReady && ytPlayer?.setVolume) ytPlayer.setVolume(Math.round(v * 100));
+      try { window.SonaAndroid?.setNativeVolume?.(v); } catch {}
     };
     document.getElementById('miniPlayer').onclick = e => { if (!e.target.closest('button')) setPlayerOpen(true); };
     document.getElementById('miniPlayBtn').onclick = e => { e.stopPropagation(); togglePlay(); };
@@ -7727,12 +7914,13 @@
       if (e.data?.type === 'sona-pause' && state.isPlaying) { stopAll(); updatePlayerUI(); }
     });
 
-    // ==================== NATIVE ANDROID APK BRIDGE (MediaSession · Android Auto · OTA Updater) ====================
+    // ==================== NATIVE ANDROID APK BRIDGE (ExoPlayer · MediaSession · Android Auto · OTA Updater) ====================
     let lastAndroidPlaybackSig = '';
     function syncAndroidPlayback(force = false) {
       if (!window.SonaAndroid || typeof window.SonaAndroid.syncPlayback !== 'function') return;
       try {
         const tr = state.current;
+        const isFav = Boolean(tr && favItems.some(x => x.id === tr.id));
         const payload = {
           id: tr?.id || '',
           title: tr?.title || 'SONA',
@@ -7740,11 +7928,14 @@
           album: tr?.album || '',
           cover: upgradeCoverUrl(tr?.cover || ''),
           type: tr?.type || '',
+          streamUrl: tr?.streamUrl || '',
           isPlaying: Boolean(state.isPlaying),
+          isFav,
+          usingNativeAudio: Boolean(state.usingNativeAudio),
           positionMs: Math.max(0, Math.round((getCurTime() || 0) * 1000)),
           durationMs: Math.max(0, Math.round((getDurTime() || 0) * 1000))
         };
-        const sig = `${payload.id}|${payload.isPlaying}|${payload.title}|${Math.floor(payload.positionMs / 4000)}`;
+        const sig = `${payload.id}|${payload.isPlaying}|${payload.isFav}|${payload.title}|${Math.floor(payload.positionMs / 4000)}`;
         if (!force && sig === lastAndroidPlaybackSig) return;
         lastAndroidPlaybackSig = sig;
         window.SonaAndroid.syncPlayback(JSON.stringify(payload));
@@ -7754,17 +7945,36 @@
     function syncAndroidLibrary() {
       if (!window.SonaAndroid || typeof window.SonaAndroid.syncLibrary !== 'function') return;
       try {
-        const compact = (arr, kind) => (arr || []).slice(0, 24).map(it => ({
+        const compact = (arr, kind) => (arr || []).slice(0, 32).map(it => ({
           kind,
           id: it.id || '',
+          type: it.type || kind,
           title: it.title || 'SONA',
           artist: it.artist || '',
-          cover: upgradeCoverUrl(it.cover || '')
+          album: it.album || '',
+          cover: upgradeCoverUrl(it.cover || ''),
+          streamUrl: it.streamUrl || ''
+        }));
+        const playlists = (userPlaylists || []).slice(0, 20).map(pl => ({
+          id: pl.id || '',
+          name: pl.name || 'Playlist',
+          cover: upgradeCoverUrl(pl.tracks?.[0]?.cover || ''),
+          tracks: (pl.tracks || []).slice(0, 40).map(t => ({
+            kind: 'pltrack',
+            id: t.id || '',
+            type: t.type || 'youtube',
+            title: t.title || 'Sin título',
+            artist: t.artist || '',
+            album: pl.name || '',
+            cover: upgradeCoverUrl(t.cover || ''),
+            streamUrl: t.streamUrl || ''
+          }))
         }));
         const data = {
           recent: compact(recentHistory, 'recent'),
           maxiflaix: compact(maxiFlaixEps, 'maxiflaix'),
-          radios: compact([...URBAN_RADIOS_ES, ...HIFI_STATIONS], 'radio')
+          radios: compact([...URBAN_RADIOS_ES, ...HIFI_STATIONS], 'radio'),
+          playlists
         };
         window.SonaAndroid.syncLibrary(JSON.stringify(data));
       } catch {}
@@ -7777,10 +7987,18 @@
       togglePlay() { if (!state.current) playDirectItem(recentHistory[0] || URBAN_RADIOS_ES[1]); else togglePlay(); syncAndroidPlayback(true); },
       next() { nextItem(false); syncAndroidPlayback(true); },
       prev() { prevItem(); syncAndroidPlayback(true); },
+      toggleFav() {
+        document.getElementById('fpLikeBtn')?.click();
+        syncAndroidPlayback(true);
+      },
+      playRandomMaxi() {
+        if (!maxiFlaixEps.length) return false;
+        maxiFlaixQueue = [...maxiFlaixEps];
+        playDirectItem(maxiFlaixEps[Math.floor(Math.random() * maxiFlaixEps.length)]);
+        return true;
+      },
       seekTo(ms) {
-        const sec = Math.max(0, Number(ms || 0) / 1000);
-        if (state.current?.type === 'youtube' && ytPlayer?.seekTo) ytPlayer.seekTo(sec, true);
-        else if (activeAudioEl() && isFinite(activeAudioEl().duration)) activeAudioEl().currentTime = sec;
+        seekToSeconds(Math.max(0, Number(ms || 0) / 1000));
         syncAndroidPlayback(true);
       },
       playById(kind, id) {
@@ -7789,16 +8007,67 @@
           if (it) { playRecentItem(it); syncAndroidPlayback(true); return true; }
         }
         if (kind === 'maxiflaix') {
+          if (id === '__latest__' && maxiFlaixEps.length) {
+            maxiFlaixQueue = [...maxiFlaixEps];
+            playDirectItem(maxiFlaixEps[0]);
+            syncAndroidPlayback(true);
+            return true;
+          }
+          if (id === '__random__' && maxiFlaixEps.length) {
+            return window.SonaWebBridge.playRandomMaxi();
+          }
           const ep = maxiFlaixEps.find(x => x.id === id);
           if (ep) { maxiFlaixQueue = [...maxiFlaixEps]; playDirectItem(ep); syncAndroidPlayback(true); return true; }
+        }
+        if (kind === 'pltrack') {
+          for (const pl of (userPlaylists || [])) {
+            const idx = (pl.tracks || []).findIndex(t => t.id === id);
+            if (idx >= 0) {
+              const queue = pl.tracks.slice(idx + 1);
+              playAnyItem(pl.tracks[idx], queue, false);
+              syncAndroidPlayback(true);
+              return true;
+            }
+          }
         }
         const st = [...URBAN_RADIOS_ES, ...HIFI_STATIONS].find(x => x.id === id);
         if (st) { playDirectItem(st); syncAndroidPlayback(true); return true; }
         return false;
       },
+      onNativeState(jsonStr) {
+        try {
+          const st = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr;
+          if (!st) return;
+          if (st.ended && state.usingNativeAudio && canSpeedShift(state.current)) {
+            handleTrackEnded();
+            return;
+          }
+          if (st.id && (!state.current || state.current.id !== st.id)) {
+            const found = [...URBAN_RADIOS_ES, ...HIFI_STATIONS, ...maxiFlaixEps, ...recentHistory].find(x => x.id === st.id);
+            state.current = found || {
+              id: st.id,
+              type: st.type || 'radio',
+              title: st.title || 'SONA',
+              artist: st.artist || '',
+              album: st.album || '',
+              cover: st.cover || FALLBACK_ART,
+              streamUrl: st.streamUrl || '',
+              tint: '#1c1c24'
+            };
+            state.usingNativeAudio = true;
+            recordRecent(state.current);
+          }
+          if (state.usingNativeAudio) {
+            state.isPlaying = Boolean(st.isPlaying);
+            state.nativePosSec = Math.max(0, Number(st.positionMs || 0) / 1000);
+            state.nativeDurSec = Math.max(0, Number(st.durationMs || 0) / 1000);
+            updatePlayerUI();
+          }
+        } catch {}
+      },
       openDrive(flag = true) { openCarMode(Boolean(flag)); },
       handleBack() {
-        const openSheet = ['actionSheet', 'queueSheet', 'plPickerSheet', 'createPlModal', 'importPlModal', 'creditsModal', 'timerModal', 'sonaDjPopover']
+        const openSheet = ['backupSyncModal', 'trackMenuSheet', 'playlistPickerModal', 'importPlaylistModal', 'creditsModal', 'timerModal', 'ytConnectModal', 'jamModal', 'memoryModal', 'accountModal', 'sonaDjPopover']
           .find(id => { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); });
         if (openSheet) { document.getElementById(openSheet).classList.add('hidden'); return true; }
         if (state.playerOpen) { setPlayerOpen(false); return true; }
@@ -7831,6 +8100,111 @@
       }
     };
 
+    // ==================== 1-TAP BACKUP / TRANSFER (CHROME <-> ANDROID APK, 0 €) ====================
+    function buildSonaBackupObject() {
+      return {
+        v: 1,
+        exportedAt: new Date().toISOString(),
+        playlists: userPlaylists || [],
+        favs: favItems || [],
+        pinned: pinnedItems || [],
+        recent: (recentHistory || []).slice(0, 16),
+        ytApiKey: ytApiKey || '',
+        memories: MEMORIES || {}
+      };
+    }
+
+    function encodeBackupCode(obj) {
+      const json = JSON.stringify(obj);
+      const bytes = new TextEncoder().encode(json);
+      let bin = '';
+      for (let i = 0; i < bytes.length; i++) bin += String.fromCharCode(bytes[i]);
+      return 'SONA1:' + btoa(bin);
+    }
+
+    function decodeBackupCode(raw) {
+      const trimmed = String(raw || '').trim();
+      if (!trimmed) throw new Error('Código vacío');
+      if (trimmed.startsWith('{')) return JSON.parse(trimmed);
+      const b64 = trimmed.startsWith('SONA1:') ? trimmed.slice(6).trim() : trimmed;
+      const bin = atob(b64);
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return JSON.parse(new TextDecoder().decode(bytes));
+    }
+
+    function applySonaBackupObject(data) {
+      if (!data || typeof data !== 'object') throw new Error('Formato no válido');
+      let addedPl = 0, addedFav = 0;
+      if (Array.isArray(data.playlists)) {
+        const existingNames = new Set(userPlaylists.map(p => norm(p.name)));
+        for (const pl of data.playlists) {
+          if (!pl || !pl.name) continue;
+          const idx = userPlaylists.findIndex(p => p.id === pl.id || norm(p.name) === norm(pl.name));
+          if (idx >= 0) {
+            const curIds = new Set((userPlaylists[idx].tracks || []).map(t => t.id));
+            const extra = (pl.tracks || []).filter(t => t && !curIds.has(t.id));
+            userPlaylists[idx].tracks = [...(userPlaylists[idx].tracks || []), ...extra];
+          } else if (!existingNames.has(norm(pl.name))) {
+            userPlaylists.unshift({
+              id: pl.id || `pl_${Date.now()}_${Math.random().toString(36).slice(2, 6)}`,
+              name: pl.name,
+              source: pl.source || 'SONA',
+              tracks: Array.isArray(pl.tracks) ? pl.tracks : []
+            });
+            addedPl++;
+          }
+        }
+        saveLS('playlists', userPlaylists);
+      }
+      if (Array.isArray(data.favs)) {
+        const seen = new Set(favItems.map(x => x.id));
+        for (const f of data.favs) {
+          if (f && f.id && !seen.has(f.id)) { favItems.push(f); seen.add(f.id); addedFav++; }
+        }
+        saveLS('favs', favItems.slice(0, 80));
+      }
+      if (Array.isArray(data.pinned) && data.pinned.length) {
+        const seenP = new Set(pinnedItems.map(x => x.id));
+        for (const p of data.pinned) { if (p && p.id && !seenP.has(p.id)) { pinnedItems.push(p); seenP.add(p.id); } }
+        saveLS('pinned', pinnedItems.slice(0, 8));
+      }
+      if (Array.isArray(data.recent) && data.recent.length && !recentHistory.length) {
+        recentHistory = data.recent.slice(0, 16);
+        saveLS('recent', recentHistory);
+      }
+      if (data.ytApiKey && typeof data.ytApiKey === 'string' && data.ytApiKey.trim().length >= 20 && !ytApiKey) {
+        ytApiKey = data.ytApiKey.trim();
+        saveLS('ytApiKey', ytApiKey);
+        const inp = document.getElementById('ytApiKeyInput');
+        if (inp) inp.value = ytApiKey;
+        const st = document.getElementById('ytKeyStatus');
+        if (st) st.textContent = 'Clave de YouTube restaurada y activa';
+      }
+      if (data.memories && typeof data.memories === 'object') {
+        MEMORIES = { ...data.memories, ...MEMORIES };
+        saveLS('memories', MEMORIES);
+      }
+      renderHomePlaylists();
+      renderSidebarSaved();
+      renderFavs();
+      renderRecentShelf();
+      renderPinnedQuickAccess();
+      renderCarLists();
+      renderCarRecent();
+      syncAndroidLibrary();
+      toast(`Datos importados: ${userPlaylists.length} listas · ${favItems.length} favoritos${data.ytApiKey ? ' · Clave YouTube lista' : ''}`);
+    }
+
+    function openBackupSyncModal() {
+      const m = document.getElementById('backupSyncModal');
+      const sum = document.getElementById('backupSummaryLine');
+      const area = document.getElementById('backupPasteArea');
+      if (sum) sum.textContent = `Aquí tienes: ${userPlaylists.length} listas · ${favItems.length} favoritos · ${ytApiKey ? 'Clave YouTube guardada' : 'Sin clave YouTube'}`;
+      if (area) area.value = '';
+      if (m) m.classList.remove('hidden');
+    }
+
     function initAndroidApkUI() {
       const verBadge = document.getElementById('apkVersionBadge');
       const statusSub = document.getElementById('apkStatusSub');
@@ -7838,6 +8212,70 @@
       const dlLink = document.getElementById('apkDirectDownloadLink');
       const installBtn = document.getElementById('apkUpdateInstallBtn');
       const dismissBtn = document.getElementById('apkUpdateDismissBtn');
+
+      ['homeSyncDataBtn', 'settingsSyncDataBtn'].forEach(id => {
+        const b = document.getElementById(id);
+        if (b) b.onclick = () => openBackupSyncModal();
+      });
+      const closeBk = document.getElementById('closeBackupSyncBtn');
+      if (closeBk) closeBk.onclick = () => document.getElementById('backupSyncModal')?.classList.add('hidden');
+      const bkBackdrop = document.getElementById('backupSyncModal');
+      if (bkBackdrop) bkBackdrop.onclick = e => { if (e.target === bkBackdrop) bkBackdrop.classList.add('hidden'); };
+
+      const copyBkBtn = document.getElementById('backupCopyCodeBtn');
+      if (copyBkBtn) copyBkBtn.onclick = async () => {
+        const code = encodeBackupCode(buildSonaBackupObject());
+        const area = document.getElementById('backupPasteArea');
+        if (area) area.value = code;
+        try {
+          await navigator.clipboard.writeText(code);
+          toast('Código de respaldo copiado · Pégalo ahora en la APK de SONA');
+        } catch {
+          if (area) { area.select(); document.execCommand('copy'); }
+          toast('Código generado en el cuadro · Cópialo y pégalo en la APK');
+        }
+      };
+
+      const dlBkBtn = document.getElementById('backupDownloadJsonBtn');
+      if (dlBkBtn) dlBkBtn.onclick = () => {
+        const blob = new Blob([JSON.stringify(buildSonaBackupObject(), null, 2)], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url; a.download = 'sona-respaldo.json';
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+        toast('Archivo sona-respaldo.json descargado');
+      };
+
+      const applyBkBtn = document.getElementById('backupApplyCodeBtn');
+      if (applyBkBtn) applyBkBtn.onclick = async () => {
+        const area = document.getElementById('backupPasteArea');
+        let raw = (area?.value || '').trim();
+        if (!raw && navigator.clipboard?.readText) {
+          try { raw = (await navigator.clipboard.readText()).trim(); if (area && raw) area.value = raw; } catch {}
+        }
+        try {
+          applySonaBackupObject(decodeBackupCode(raw));
+          document.getElementById('backupSyncModal')?.classList.add('hidden');
+        } catch {
+          toast('Pega primero el código SONA1:... copiado desde Chrome');
+        }
+      };
+
+      const fileBkInp = document.getElementById('backupFileInput');
+      if (fileBkInp) fileBkInp.onchange = async e => {
+        const f = e.target.files?.[0];
+        if (!f) return;
+        try {
+          const txt = await f.text();
+          applySonaBackupObject(decodeBackupCode(txt));
+          document.getElementById('backupSyncModal')?.classList.add('hidden');
+        } catch {
+          toast('Archivo de respaldo no válido');
+        }
+        fileBkInp.value = '';
+      };
+
       if (installBtn) {
         installBtn.onclick = () => {
           if (window.SonaAndroid?.downloadAndInstallUpdate && pendingApkUpdateUrl) {
@@ -7853,7 +8291,7 @@
       if (window.SonaAndroid) {
         const ver = typeof window.SonaAndroid.getAppVersion === 'function' ? window.SonaAndroid.getAppVersion() : '1.0.0';
         if (verBadge) verBadge.textContent = `APK v${ver} · Activa`;
-        if (statusSub) statusSub.textContent = 'Actualizaciones web automáticas al abrir + actualizador nativo de APK integrado.';
+        if (statusSub) statusSub.textContent = 'Audio nativo ExoPlayer en radios/MaxiFlaix · Actualizaciones web automáticas + actualizador APK integrado.';
         if (dlLink) dlLink.classList.add('hidden');
         if (checkBtn) {
           checkBtn.classList.remove('hidden');

@@ -5,7 +5,6 @@ import android.annotation.SuppressLint
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
-import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.view.View
@@ -45,12 +44,21 @@ class MainActivity : AppCompatActivity() {
     private lateinit var webView: SonaWebView
     private var customFullscreenView: View? = null
     private var customFullscreenCallback: WebChromeClient.CustomViewCallback? = null
+    private var filePathCallback: android.webkit.ValueCallback<Array<android.net.Uri>>? = null
     private var initialUpdateChecked = false
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
 
     private val notifPermLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
-    ) { /* Permission result handled gracefully */ }
+    ) { /* Handled gracefully */ }
+
+    private val fileChooserLauncher = registerForActivityResult(
+        ActivityResultContracts.OpenDocument()
+    ) { uri ->
+        val cb = filePathCallback
+        filePathCallback = null
+        cb?.onReceiveValue(if (uri != null) arrayOf(uri) else null)
+    }
 
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -94,8 +102,7 @@ class MainActivity : AppCompatActivity() {
 
     private fun startMediaService() {
         try {
-            val svcIntent = Intent(this, SonaMediaService::class.java)
-            startService(svcIntent)
+            startService(Intent(this, SonaMediaService::class.java))
         } catch (_: Exception) {
         }
     }
@@ -126,7 +133,6 @@ class MainActivity : AppCompatActivity() {
         settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
         settings.cacheMode = WebSettings.LOAD_DEFAULT
         settings.javaScriptCanOpenWindowsAutomatically = true
-        // Standard modern mobile Chrome UA so YouTube IFrame and streams work reliably
         settings.userAgentString = settings.userAgentString.replace("; wv)", ")")
 
         CookieManager.getInstance().setAcceptCookie(true)
@@ -206,12 +212,26 @@ class MainActivity : AppCompatActivity() {
                 customFullscreenCallback = null
                 setImmersiveSystemBars(false)
             }
+
+            override fun onShowFileChooser(
+                webView: WebView?,
+                filePathCallback: android.webkit.ValueCallback<Array<android.net.Uri>>?,
+                fileChooserParams: FileChooserParams?
+            ): Boolean {
+                this@MainActivity.filePathCallback?.onReceiveValue(null)
+                this@MainActivity.filePathCallback = filePathCallback
+                return try {
+                    fileChooserLauncher.launch(arrayOf("*/*"))
+                    true
+                } catch (_: Exception) {
+                    this@MainActivity.filePathCallback = null
+                    false
+                }
+            }
         }
     }
 
     private fun loadFreshSonaApp() {
-        // Clear HTTP cache only (preserves localStorage: playlists, favorites, history, YT API key!)
-        // so every update pushed to GitHub Pages appears automatically on app launch.
         webView.clearCache(true)
         val cacheBust = System.currentTimeMillis() / 15000L
         val carParam = if (intent?.getBooleanExtra("open_drive", false) == true) "&car=1" else ""
@@ -291,6 +311,55 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun syncLibrary(jsonStr: String) {
             SonaBridgeBus.updateLibraryFromJson(applicationContext, jsonStr)
+        }
+
+        @JavascriptInterface
+        fun playNativeStream(jsonStr: String) {
+            try {
+                startMediaService()
+                val o = JSONObject(jsonStr)
+                val streamUrl = o.optString("streamUrl", "")
+                if (streamUrl.isBlank()) return
+                SonaBridgeBus.sendNativeAudioCommand(
+                    NativeAudioCommand.Play(
+                        id = o.optString("id", ""),
+                        type = o.optString("type", "radio"),
+                        title = o.optString("title", "SONA"),
+                        artist = o.optString("artist", ""),
+                        album = o.optString("album", ""),
+                        cover = o.optString("cover", ""),
+                        streamUrl = streamUrl,
+                        startPositionMs = o.optLong("startPositionMs", 0L),
+                        volume = o.optDouble("volume", 1.0).toFloat()
+                    )
+                )
+            } catch (_: Exception) {
+            }
+        }
+
+        @JavascriptInterface
+        fun pauseNativeStream() {
+            SonaBridgeBus.sendNativeAudioCommand(NativeAudioCommand.Pause)
+        }
+
+        @JavascriptInterface
+        fun resumeNativeStream() {
+            SonaBridgeBus.sendNativeAudioCommand(NativeAudioCommand.Resume)
+        }
+
+        @JavascriptInterface
+        fun stopNativeStream() {
+            SonaBridgeBus.sendNativeAudioCommand(NativeAudioCommand.Stop)
+        }
+
+        @JavascriptInterface
+        fun seekNativeStream(positionMs: Long) {
+            SonaBridgeBus.sendNativeAudioCommand(NativeAudioCommand.Seek(positionMs))
+        }
+
+        @JavascriptInterface
+        fun setNativeVolume(volume: Float) {
+            SonaBridgeBus.sendNativeAudioCommand(NativeAudioCommand.Volume(volume))
         }
 
         @JavascriptInterface

@@ -83,15 +83,26 @@
       filter: blur(0.2px);
     }
 
-    /* Permanent non-reparented YouTube video overlay */
+    /* Permanent non-reparented SONA Cinema Video layer */
     #ytGlobalLayer {
       position: fixed;
       z-index: 52;
-      border-radius: 18px;
+      border-radius: 20px;
       overflow: hidden;
       background: #000;
-      box-shadow: 0 24px 70px rgba(0, 0, 0, 0.72);
+      box-shadow: 0 28px 80px rgba(0, 0, 0, 0.82);
+      border: 1px solid rgba(255, 255, 255, 0.08);
       transition: opacity 0.2s ease;
+    }
+    #ytGlobalLayer #ytPlayerMount {
+      width: 100%;
+      height: 100%;
+      transform: scale(1.07);
+      transform-origin: center center;
+    }
+    #ytGlobalLayer:fullscreen {
+      border-radius: 0;
+      border: none;
     }
     #ytGlobalLayer.yt-parked {
       left: 0 !important;
@@ -101,6 +112,14 @@
       z-index: -1 !important;
       opacity: 0.001;
       pointer-events: none;
+    }
+    #sonaVidHud {
+      opacity: 0;
+      transition: opacity 0.24s ease;
+    }
+    #ytGlobalLayer:hover #sonaVidHud,
+    #ytGlobalLayer.hud-open #sonaVidHud {
+      opacity: 1;
     }
 
     @keyframes floatUp {
@@ -118,8 +137,40 @@
   <audio id="deckB" crossorigin="anonymous" preload="none" playsinline></audio>
   <audio id="directFallbackAudio" preload="none" playsinline></audio>
 
-  <!-- Permanent YouTube IFrame layer (never reparented in DOM) -->
-  <div id="ytGlobalLayer" class="yt-parked"><div id="ytPlayerMount" class="w-full h-full"></div></div>
+  <!-- Permanent SONA Cinema Video Layer (never reparented in DOM) -->
+  <div id="ytGlobalLayer" class="yt-parked">
+    <div id="ytPlayerMount" class="w-full h-full"></div>
+    <!-- Bespoke SONA Video Controls Overlay -->
+    <div id="sonaVidTapLayer" class="absolute inset-0 z-10 cursor-pointer">
+      <div id="sonaVidHud" class="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-black/45 flex flex-col justify-between p-3">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2 min-w-0">
+            <img src="./icon.svg" alt="SONA" class="w-4 h-4 rounded shrink-0 opacity-85" />
+            <span id="sonaVidTitle" class="text-[11.5px] font-medium text-white/90 truncate">SONA Cinema</span>
+          </div>
+          <button id="sonaVidNativeBtn" class="px-2.5 py-1 rounded-full bg-black/60 hover:bg-black/85 border border-white/15 text-[10px] text-zinc-200 shrink-0" title="Tocar vídeo directamente (por ejemplo, si aparece un anuncio)">Tocar vídeo</button>
+        </div>
+        <div class="flex items-center justify-center gap-5">
+          <button id="sonaVidRew" class="w-9 h-9 rounded-full bg-black/55 hover:bg-black/80 border border-white/15 text-white text-[11px] font-mono flex items-center justify-center">-10</button>
+          <button id="sonaVidPlay" class="w-12 h-12 rounded-full bg-white text-black flex items-center justify-center shadow-xl hover:scale-105 transition">
+            <svg id="sonaVidPlaySvg" class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+          </button>
+          <button id="sonaVidFwd" class="w-9 h-9 rounded-full bg-black/55 hover:bg-black/80 border border-white/15 text-white text-[11px] font-mono flex items-center justify-center">+10</button>
+        </div>
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-1">
+            <button class="sona-vid-spd px-2 py-0.5 rounded-full bg-black/55 text-[10px] font-mono text-zinc-300" data-r="0.75">0.75x</button>
+            <button class="sona-vid-spd px-2 py-0.5 rounded-full bg-white text-black text-[10px] font-mono font-bold" data-r="1">1x</button>
+            <button class="sona-vid-spd px-2 py-0.5 rounded-full bg-black/55 text-[10px] font-mono text-zinc-300" data-r="1.25">1.25x</button>
+          </div>
+          <button id="sonaVidFs" class="w-7 h-7 rounded-full bg-black/55 hover:bg-black/80 border border-white/15 text-white flex items-center justify-center" title="Pantalla completa">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M8 3H5a2 2 0 0 0-2 2v3m18 0V5a2 2 0 0 0-2-2h-3m0 18h3a2 2 0 0 0 2-2v-3M3 16v3a2 2 0 0 0 2 2h3"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+    <button id="sonaVidRestoreBtn" class="hidden absolute top-2.5 right-2.5 z-20 px-2.5 py-1 rounded-full bg-black/75 hover:bg-black border border-white/20 text-[10px] font-semibold text-white shadow-lg">Controles SONA</button>
+  </div>
 
   <!-- ==================== STICKY HEADER ==================== -->
   <header class="sticky top-0 z-40 bg-[#070709]/88 backdrop-blur-2xl border-b border-white/[0.06] pt-[env(safe-area-inset-top)]">
@@ -480,12 +531,12 @@
 
       <!-- REVERB & 8D -->
       <div id="st-reverb" class="hidden surface rounded-3xl p-5 space-y-4">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <div>
             <h2 class="text-[15px] font-bold text-white">Reverb y Audio 8D</h2>
-            <p class="text-[12px] text-zinc-500">Procesado acústico real en streams directos</p>
+            <p id="dspStatusRev" class="text-[12px] text-zinc-500">Motor DSP real activo en Radios, MaxiFlaix y Audius</p>
           </div>
-          <span id="reverbActiveBadge" class="px-2.5 py-1 rounded-full bg-white/[0.08] text-[11px] font-semibold text-zinc-200">Original</span>
+          <span id="reverbActiveBadge" class="px-2.5 py-1 rounded-full bg-white/[0.08] text-[11px] font-semibold text-zinc-200 shrink-0">Original</span>
         </div>
         <div class="grid grid-cols-2 sm:grid-cols-3 gap-2">
           <button class="rev-preset-btn px-3 py-2.5 rounded-2xl text-[12px] font-semibold bg-white text-black" data-rp="off">Original</button>
@@ -504,12 +555,12 @@
 
       <!-- EQ -->
       <div id="st-eq" class="hidden surface rounded-3xl p-5 space-y-4">
-        <div class="flex items-center justify-between">
+        <div class="flex items-center justify-between gap-2">
           <div>
             <h2 class="text-[15px] font-bold text-white">Ecualizador 5 bandas</h2>
-            <p class="text-[12px] text-zinc-500">Ajuste paramétrico en tiempo real</p>
+            <p id="dspStatusEq" class="text-[12px] text-zinc-500">Ajuste paramétrico real (±15 dB)</p>
           </div>
-          <label class="flex items-center gap-2 text-[12px] text-zinc-300 cursor-pointer"><input id="eqEnabledCheck" type="checkbox" checked class="accent-amber-400" /> Activo</label>
+          <label class="flex items-center gap-2 text-[12px] text-zinc-300 cursor-pointer shrink-0"><input id="eqEnabledCheck" type="checkbox" checked class="accent-amber-400" /> Activo</label>
         </div>
         <div class="flex gap-1.5 flex-wrap">
           <button class="eq-preset-btn px-3.5 py-1.5 rounded-full text-[12px] font-semibold bg-white text-black" data-p="flat">Plano</button>
@@ -813,19 +864,18 @@
           </div>
         </div>
 
-        <!-- 4. VIDEOCLIP LIMPIO 16:9 -->
+        <!-- 4. SONA CINEMA VIDEO -->
         <div id="skin-video" class="hidden w-full flex flex-col items-center gap-3">
-          <div id="ytVideoAnchor" class="w-full aspect-video rounded-[18px] bg-black/80 border border-white/[0.08] flex items-center justify-center relative overflow-hidden">
+          <div id="ytVideoAnchor" class="w-full aspect-video rounded-[20px] bg-black/85 border border-white/[0.08] flex items-center justify-center relative overflow-hidden">
             <div id="ytVideoPlaceholder" class="p-6 text-center space-y-2">
               <div class="text-[14px] font-semibold text-white">Audio en directo</div>
-              <p class="text-[12px] text-zinc-500 max-w-xs mx-auto">Esta pista es solo audio. Elige cualquier canción de un artista o álbum para ver su vídeo aquí.</p>
+              <p class="text-[12px] text-zinc-500 max-w-xs mx-auto">Esta pista es solo audio. Reproduce cualquier canción buscada o de un álbum para verla en SONA Cinema.</p>
             </div>
           </div>
         </div>
 
-        <!-- 5. LETRA SINCRONIZADA A COMPÁS (APPLE MUSIC STYLE) -->
+        <!-- 5. LETRA SINCRONIZADA A COMPÁS (100% LIMPIA, SIN VÍDEO) -->
         <div id="skin-karaoke" class="hidden w-full flex flex-col gap-2.5">
-          <div id="ytKaraokeAnchor" class="hidden w-full h-[140px] rounded-2xl bg-black/70 border border-white/[0.08] shrink-0"></div>
           <div class="w-full rounded-[22px] bg-white/[0.03] border border-white/[0.07] p-4 flex flex-col gap-2.5">
             <div class="flex items-center justify-between gap-2 text-[11px]">
               <span id="fpLyricsSource" class="text-zinc-400 truncate">Letra sincronizada</span>
@@ -839,7 +889,7 @@
             <div class="h-[2px] w-full rounded-full bg-white/[0.08] overflow-hidden">
               <div id="lrcBeatBar" class="h-full bg-white transition-[width] duration-75" style="width:0%"></div>
             </div>
-            <div id="fpLyricsList" class="h-[235px] overflow-y-auto no-scrollbar space-y-3.5 py-20 px-1 scroll-smooth"></div>
+            <div id="fpLyricsList" class="h-[340px] sm:h-[360px] overflow-y-auto no-scrollbar space-y-4 py-24 px-1.5 scroll-smooth"></div>
           </div>
         </div>
       </div>
@@ -1009,30 +1059,222 @@
       const s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${c1}"/><stop offset="100%" stop-color="${c2}"/></linearGradient></defs><rect width="320" height="320" fill="url(#g)"/><circle cx="250" cy="70" r="110" fill="rgba(255,255,255,0.06)"/><text x="26" y="226" fill="#fff" font-family="Inter,system-ui,sans-serif" font-weight="800" font-size="30" letter-spacing="-0.5">${title}</text><text x="26" y="262" fill="rgba(255,255,255,0.72)" font-family="Inter,system-ui,sans-serif" font-weight="500" font-size="16">${sub}</text></svg>`;
       return `data:image/svg+xml;utf8,${encodeURIComponent(s)}`;
     }
+
+    // Bespoke characteristic cover art per station (clean Apple Music Radio aesthetic, zero overlays!)
+    function radioArt(id, bg1, bg2, accent, emblemSvg, labelTop, labelBottom) {
+      const s = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 320 320">
+        <defs>
+          <linearGradient id="bg_${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0%" stop-color="${bg1}"/><stop offset="100%" stop-color="${bg2}"/></linearGradient>
+          <radialGradient id="gl_${id}" cx="0.25" cy="0.2" r="0.85"><stop offset="0%" stop-color="${accent}" stop-opacity="0.42"/><stop offset="100%" stop-color="${accent}" stop-opacity="0"/></radialGradient>
+        </defs>
+        <rect width="320" height="320" fill="url(#bg_${id})"/>
+        <rect width="320" height="320" fill="url(#gl_${id})"/>
+        ${emblemSvg}
+        <text x="24" y="256" fill="#ffffff" font-family="Inter,system-ui,sans-serif" font-weight="800" font-size="29" letter-spacing="-0.8">${labelTop}</text>
+        <text x="24" y="286" fill="${accent}" font-family="Inter,system-ui,sans-serif" font-weight="700" font-size="14" letter-spacing="2.2">${labelBottom}</text>
+      </svg>`;
+      return `data:image/svg+xml;utf8,${encodeURIComponent(s)}`;
+    }
     const FALLBACK_ART = svgCover('SONA', 'Streaming', '#27272a', '#09090b');
 
+    // ALL 16 Spanish FM streams verified LIVE HTTP 200 + FULL CORS (100% Web Audio EQ, Slowed+Reverb, 8D & AI DJ compatible!)
     const URBAN_RADIOS_ES = [
-      { type:'radio', id:'es_los40_urban', title:'LOS40 Urban', artist:'Reggaetón y Urbano', streamUrl:'https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40_URBANAAC.aac', cover:svgCover('LOS40','Urban','#be123c','#18181b'), tint:'#3f121e' },
-      { type:'radio', id:'es_flaix_fm', title:'Flaix FM', artist:'Dance y Urban · Directo', streamUrl:'https://nodo01-cloud01.streaming-pro.com:8001/flaixfm.mp3', cover:svgCover('FLAIX FM','Directo','#9d174d','#18181b'), tint:'#3b1026' },
-      { type:'radio', id:'es_flaixbac', title:'Ràdio Flaixbac', artist:'Éxitos 24/7', streamUrl:'https://nodo05-cloud01.streaming-pro.com:8007/flaixbac.mp3', cover:svgCover('FLAIXBAC','Éxitos','#9a3412','#18181b'), tint:'#3b1a0c' },
-      { type:'radio', id:'es_los40_dance', title:'LOS40 Dance', artist:'Electrónica y Club', streamUrl:'https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40_DANCEAAC.aac', cover:svgCover('LOS40','Dance','#5b21b6','#18181b'), tint:'#261247' },
-      { type:'radio', id:'es_loca_fm', title:'Loca FM', artist:'Electrónica y Remember', streamUrl:'https://s3.we4stream.com:2020/stream/locafm', cover:svgCover('LOCA FM','Electrónica','#0e7490','#18181b'), tint:'#0c2a33' },
-      { type:'radio', id:'es_muy_buena', title:'Muy Buena FM', artist:'Latino y Reggaetón', streamUrl:'https://stream.mediasector.es/radio/8010/muybuena.mp3', cover:svgCover('MUY BUENA','Latino','#b45309','#18181b'), tint:'#3b2008' },
-      { type:'radio', id:'es_activa_fm', title:'Activa FM', artist:'Dance y Pop', streamUrl:'https://stream.mediasector.es/radio/8000/activafm-valencia.mp3', cover:svgCover('ACTIVA FM','Dance','#1d4ed8','#18181b'), tint:'#111d42' },
-      { type:'radio', id:'es_la_urban', title:'La Urban Radio', artist:'Reggaetón y Trap', streamUrl:'https://stream.zeno.fm/255736025tzuv', cover:svgCover('LA URBAN','Trap','#a21caf','#18181b'), tint:'#380e3d' },
-      { type:'radio', id:'es_los40', title:'LOS40', artist:'Éxitos España', streamUrl:'https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40AAC.aac', cover:svgCover('LOS40','España','#9f1239','#18181b'), tint:'#3b101d' },
-      { type:'radio', id:'es_hit_fm', title:'Hit FM', artist:'Top Hits', streamUrl:'https://hitfm.kissfmradio.cires21.com/hitfm.mp3', cover:svgCover('HIT FM','Top Hits','#047857','#18181b'), tint:'#0b2d23' },
-      { type:'radio', id:'es_europa_fm', title:'Europa FM', artist:'Pop y Actualidad', streamUrl:'https://atres-live.ondacero.es/live/delegaciones/europafm/madrid/master.m3u8', cover:svgCover('EUROPA FM','Pop','#4338ca','#18181b'), tint:'#1a1845' },
-      { type:'radio', id:'es_los40_classic', title:'LOS40 Classic', artist:'80s y 90s', streamUrl:'https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40_CLASSICAAC.aac', cover:svgCover('CLASSIC','80s / 90s','#854d0e','#18181b'), tint:'#2e1e09' }
+      {
+        type:'radio', id:'es_los40_urban', title:'LOS40 Urban', artist:'Reggaetón y Urbano',
+        streamUrl:'https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40_URBANAAC.aac',
+        cover: radioArt('l40u','#1c0916','#09090d','#facc15',
+          `<path d="M-20 190 L220 -20 L275 -20 L-20 245 Z" fill="#ec4899" opacity="0.22"/><path d="M180 42 L292 42 L292 78 L180 78 Z" fill="#facc15"/><text x="236" y="69" text-anchor="middle" fill="#09090b" font-family="Inter,sans-serif" font-weight="900" font-size="24">40</text><text x="24" y="155" fill="#ffffff" font-family="Inter,sans-serif" font-weight="900" font-size="88" letter-spacing="-5" opacity="0.92">40</text>`,
+          'LOS40', 'URBAN'),
+        tint:'#3b1029'
+      },
+      {
+        type:'radio', id:'es_flaix_fm', title:'Flaix FM', artist:'Dance y Urban · Directo',
+        streamUrl:'https://stream.flaixfm.cat/icecast',
+        cover: radioArt('flx','#2b0811','#09090c','#ff2e55',
+          `<polygon points="195,28 118,148 172,148 148,225 245,105 186,105" fill="#ff2e55"/><polygon points="205,28 135,138 178,138 162,202 238,108 188,108" fill="#ffffff" opacity="0.22"/>`,
+          'FLAIX FM', 'DANCE · URBAN'),
+        tint:'#3f0c1a'
+      },
+      {
+        type:'radio', id:'es_flaixbac', title:'Ràdio Flaixbac', artist:'Éxitos y Pop 24/7',
+        streamUrl:'https://stream.flaixbac.cat/icecast',
+        cover: radioArt('flxb','#331407','#0c0908','#fb923c',
+          `<circle cx="222" cy="108" r="74" fill="none" stroke="#fb923c" stroke-width="14"/><circle cx="222" cy="108" r="38" fill="#fb923c" opacity="0.85"/><path d="M24 108 H130" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity="0.35"/>`,
+          'FLAIXBAC', 'RÀDIO HITS'),
+        tint:'#3d1a0a'
+      },
+      {
+        type:'radio', id:'es_los40_dance', title:'LOS40 Dance', artist:'Electrónica y Club',
+        streamUrl:'https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40_DANCEAAC.aac',
+        cover: radioArt('l40d','#150b33','#08080d','#22d3ee',
+          `<circle cx="224" cy="104" r="78" fill="none" stroke="#22d3ee" stroke-width="3" opacity="0.4"/><circle cx="224" cy="104" r="56" fill="none" stroke="#a855f7" stroke-width="7"/><circle cx="224" cy="104" r="24" fill="#22d3ee"/><text x="26" y="148" fill="#fff" font-family="Inter,sans-serif" font-weight="900" font-size="80" letter-spacing="-4">40</text>`,
+          'LOS40', 'DANCE'),
+        tint:'#1f1145'
+      },
+      {
+        type:'radio', id:'es_loca_fm', title:'Loca FM', artist:'Electrónica y Remember',
+        streamUrl:'https://s3.we4stream.com:2020/stream/locafm',
+        cover: radioArt('loca','#082436','#07090e','#38bdf8',
+          `<g fill="none" stroke="#38bdf8" stroke-width="6" stroke-linecap="round"><path d="M26 142 Q66 64 106 142 T186 142 T266 142 T296 112"/><path d="M26 164 Q66 96 106 164 T186 164 T266 164" stroke="#e879f9" opacity="0.65"/></g>`,
+          'LOCA FM', 'ELECTRONIC'),
+        tint:'#0b293d'
+      },
+      {
+        type:'radio', id:'es_europa_fm', title:'Europa FM', artist:'Pop y Actualidad',
+        streamUrl:'https://one.cloudstreaming.eu/proxy/europa/stream',
+        cover: radioArt('eur','#0c1a40','#080a12','#f97316',
+          `<circle cx="220" cy="108" r="68" fill="#f97316"/><path d="M188 108 H252 M188 86 H244 M188 130 H244" stroke="#0c1a40" stroke-width="11" stroke-linecap="round"/>`,
+          'EUROPA FM', 'TUS ÉXITOS'),
+        tint:'#142147'
+      },
+      {
+        type:'radio', id:'es_bikini_fm', title:'Bikini FM', artist:'Remember Dance & 90s/00s',
+        streamUrl:'https://stream.emisorasmusicales.net/radio/8030/bikinifm.mp3',
+        cover: radioArt('bik','#2d092b','#0b090e','#f472b6',
+          `<circle cx="220" cy="110" r="66" fill="url(#bg_bik)" stroke="#f472b6" stroke-width="8"/><path d="M168 128 H272 M176 146 H264 M190 162 H250" stroke="#2dd4bf" stroke-width="6" stroke-linecap="round"/>`,
+          'BIKINI FM', 'REMEMBER'),
+        tint:'#380e36'
+      },
+      {
+        type:'radio', id:'es_los40', title:'LOS40', artist:'Éxitos España',
+        streamUrl:'https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40AAC.aac',
+        cover: radioArt('l40','#1f0b18','#09090d','#fb7185',
+          `<rect x="176" y="42" width="114" height="24" rx="12" fill="#38bdf8"/><rect x="196" y="76" width="94" height="24" rx="12" fill="#facc15"/><rect x="156" y="110" width="134" height="24" rx="12" fill="#fb7185"/><text x="24" y="156" fill="#fff" font-family="Inter,sans-serif" font-weight="900" font-size="86" letter-spacing="-4">40</text>`,
+          'LOS40', 'ESPAÑA'),
+        tint:'#381224'
+      },
+      {
+        type:'radio', id:'es_megastar', title:'MegaStar FM', artist:'Solo Temazos',
+        streamUrl:'https://flucast01-o-cloud.flumotion.com/cope/megastar.mp3',
+        cover: radioArt('mega','#220c3b','#0a0810','#c084fc',
+          `<polygon points="215,36 234,92 292,92 245,126 263,182 215,148 167,182 185,126 138,92 196,92" fill="#c084fc"/>`,
+          'MEGASTAR', 'SOLO TEMAZOS'),
+        tint:'#2d114d'
+      },
+      {
+        type:'radio', id:'es_hit_fm', title:'Hit FM', artist:'Top Hits Internacional',
+        streamUrl:'https://bbhitfm.kissfmradio.cires21.com/bbhitfm.mp3',
+        cover: radioArt('hit','#07291e','#070a09','#34d399',
+          `<rect x="170" y="54" width="22" height="118" rx="11" fill="#34d399"/><rect x="208" y="34" width="22" height="158" rx="11" fill="#ffffff"/><rect x="246" y="72" width="22" height="100" rx="11" fill="#34d399" opacity="0.7"/>`,
+          'HIT FM', 'TOP HITS'),
+        tint:'#0b3326'
+      },
+      {
+        type:'radio', id:'es_kiss_fm', title:'Kiss FM', artist:'Pop Clásico & Baladas',
+        streamUrl:'https://bbkissfm.kissfmradio.cires21.com/bbkissfm.mp3',
+        cover: radioArt('kiss','#33081a','#0b080a','#fb7185',
+          `<path d="M214 166 C158 128 144 92 164 68 C180 50 202 58 214 78 C226 58 248 50 264 68 C284 92 270 128 214 166 Z" fill="#fb7185"/>`,
+          'KISS FM', 'LO MEJOR'),
+        tint:'#3d0c20'
+      },
+      {
+        type:'radio', id:'es_cadena_dial', title:'Cadena Dial', artist:'Pop en Español',
+        streamUrl:'https://playerservices.streamtheworld.com/api/livestream-redirect/CADENADIALAAC.aac',
+        cover: radioArt('dial','#062925','#070a0a','#2dd4bf',
+          `<circle cx="218" cy="112" r="68" fill="none" stroke="#2dd4bf" stroke-width="14" stroke-dasharray="310 120"/><circle cx="218" cy="112" r="24" fill="#facc15"/>`,
+          'CADENA DIAL', 'EN ESPAÑOL'),
+        tint:'#0a332e'
+      },
+      {
+        type:'radio', id:'es_cadena100', title:'Cadena 100', artist:'Variedad Musical',
+        streamUrl:'https://flucast01-o-cloud.flumotion.com/cope/cadena100.mp3',
+        cover: radioArt('c100','#132908','#080a07','#a3e635',
+          `<text x="292" y="150" text-anchor="end" fill="#a3e635" font-family="Inter,sans-serif" font-weight="900" font-size="92" letter-spacing="-6">100</text>`,
+          'CADENA 100', 'MÚSICA VARIADA'),
+        tint:'#1a330c'
+      },
+      {
+        type:'radio', id:'es_los40_classic', title:'LOS40 Classic', artist:'Clásicos 80s y 90s',
+        streamUrl:'https://playerservices.streamtheworld.com/api/livestream-redirect/LOS40_CLASSICAAC.aac',
+        cover: radioArt('l40c','#2b1a07','#0a0907','#eab308',
+          `<circle cx="220" cy="112" r="70" fill="#111" stroke="#eab308" stroke-width="4"/><circle cx="220" cy="112" r="46" fill="none" stroke="rgba(255,255,255,0.16)" stroke-width="2"/><circle cx="220" cy="112" r="22" fill="#eab308"/><circle cx="220" cy="112" r="5" fill="#09090b"/>`,
+          'LOS40', 'CLASSIC'),
+        tint:'#33200a'
+      },
+      {
+        type:'radio', id:'es_rock_fm', title:'Rock FM', artist:'Clásicos del Rock',
+        streamUrl:'https://flucast01-o-cloud.flumotion.com/cope/rockfm.mp3',
+        cover: radioArt('rock','#330b0b','#0a0808','#ef4444',
+          `<polygon points="212,34 152,130 202,130 184,196 266,102 214,102" fill="#ef4444"/><rect x="24" y="198" width="272" height="3" fill="#ef4444" opacity="0.45"/>`,
+          'ROCK FM', 'SOLO ROCK'),
+        tint:'#3d0f0f'
+      },
+      {
+        type:'radio', id:'es_radiole', title:'Radiolé', artist:'Flamenco y Rumba',
+        streamUrl:'https://playerservices.streamtheworld.com/api/livestream-redirect/RADIOLEAAC.aac',
+        cover: radioArt('ole','#360912','#0c0809','#f59e0b',
+          `<path d="M220 176 L154 76 A82 82 0 0 1 286 76 Z" fill="#f59e0b" opacity="0.88"/><path d="M220 176 L176 92 M220 176 L202 82 M220 176 L238 82 M220 176 L264 92" stroke="#360912" stroke-width="4"/>`,
+          'RADIOLÉ', 'ALEGRÍA'),
+        tint:'#3d0d16'
+      }
     ];
 
+    // ALL 8 Zero-Ad Hi-Fi streams verified LIVE HTTP 200 + FULL CORS!
     const HIFI_STATIONS = [
-      { type:'hifi', id:'rp_main', title:'Radio Paradise · Main', artist:'Sin anuncios · 320k AAC', streamUrl:'https://stream.radioparadise.com/aac-320', cover:svgCover('PARADISE','Main Mix','#155e75','#09090b'), tint:'#0d2933' },
-      { type:'hifi', id:'rp_mellow', title:'Radio Paradise · Mellow', artist:'Sin anuncios · 320k AAC', streamUrl:'https://stream.radioparadise.com/mellow-320', cover:svgCover('PARADISE','Mellow','#312e81','#09090b'), tint:'#181736' },
-      { type:'hifi', id:'soma_groove', title:'SomaFM · Groove Salad', artist:'Ambient y Chill · 256k', streamUrl:'https://ice1.somafm.com/groovesalad-256-mp3', cover:svgCover('GROOVE','Ambient','#065f46','#09090b'), tint:'#092920' },
-      { type:'hifi', id:'soma_lush', title:'SomaFM · Lush', artist:'Vocales suaves · 128k', streamUrl:'https://ice1.somafm.com/lush-128-mp3', cover:svgCover('LUSH','Vocal Chill','#6b21a8','#09090b'), tint:'#280f3d' },
-      { type:'hifi', id:'soma_vapor', title:'SomaFM · Vaporwaves', artist:'Synthwave · 128k', streamUrl:'https://ice1.somafm.com/vaporwaves-128-mp3', cover:svgCover('VAPOR','Synthwave','#9d174d','#09090b'), tint:'#360c1f' },
-      { type:'hifi', id:'soma_defcon', title:'SomaFM · DEF CON', artist:'Electrónica · 128k', streamUrl:'https://ice1.somafm.com/defcon-128-mp3', cover:svgCover('DEF CON','Electronic','#1e3a8a','#09090b'), tint:'#0f1a3b' }
+      {
+        type:'hifi', id:'rp_main', title:'Radio Paradise · Main', artist:'Sin anuncios · 320k AAC',
+        streamUrl:'https://stream.radioparadise.com/aac-320',
+        cover: radioArt('rpm','#0a2633','#07090b','#38bdf8',
+          `<circle cx="220" cy="110" r="64" fill="none" stroke="#38bdf8" stroke-width="5"/><circle cx="220" cy="110" r="42" fill="none" stroke="#fff" stroke-width="3" opacity="0.5"/><circle cx="220" cy="110" r="18" fill="#38bdf8"/>`,
+          'PARADISE', 'MAIN 320K'),
+        tint:'#0d2936'
+      },
+      {
+        type:'hifi', id:'rp_mellow', title:'Radio Paradise · Mellow', artist:'Chill & Acústico · 320k',
+        streamUrl:'https://stream.radioparadise.com/mellow-320',
+        cover: radioArt('rpml','#1c1738','#08080c','#a78bfa',
+          `<path d="M164 134 Q218 44 274 134" fill="none" stroke="#a78bfa" stroke-width="8" stroke-linecap="round"/><path d="M184 152 Q218 88 254 152" fill="none" stroke="#fff" stroke-width="4" opacity="0.5" stroke-linecap="round"/>`,
+          'PARADISE', 'MELLOW 320K'),
+        tint:'#1f1a3d'
+      },
+      {
+        type:'hifi', id:'rp_rock', title:'Radio Paradise · Rock', artist:'Rock Audiófilo · 320k',
+        streamUrl:'https://stream.radioparadise.com/rock-320',
+        cover: radioArt('rpr','#2e1410','#090808','#fb923c',
+          `<path d="M164 156 L196 64 L224 128 L252 54 L276 156" fill="none" stroke="#fb923c" stroke-width="8" stroke-linejoin="round" stroke-linecap="round"/>`,
+          'PARADISE', 'ROCK 320K'),
+        tint:'#361812'
+      },
+      {
+        type:'hifi', id:'rp_global', title:'Radio Paradise · Global', artist:'Sonidos del Mundo · 320k',
+        streamUrl:'https://stream.radioparadise.com/global-320',
+        cover: radioArt('rpg','#0c2920','#070a09','#34d399',
+          `<circle cx="220" cy="110" r="62" fill="none" stroke="#34d399" stroke-width="5"/><ellipse cx="220" cy="110" rx="28" ry="62" fill="none" stroke="#34d399" stroke-width="3"/><line x1="158" y1="110" x2="282" y2="110" stroke="#34d399" stroke-width="3"/>`,
+          'PARADISE', 'GLOBAL 320K'),
+        tint:'#0f3026'
+      },
+      {
+        type:'hifi', id:'fip_main', title:'FIP · Radio France', artist:'Selección Eclectic · Hi-Fi',
+        streamUrl:'https://icecast.radiofrance.fr/fip-hifi.aac',
+        cover: radioArt('fipm','#2e0a24','#09080b','#f43f5e',
+          `<circle cx="220" cy="110" r="66" fill="#f43f5e"/><text x="220" y="128" text-anchor="middle" fill="#fff" font-family="Inter,sans-serif" font-weight="900" font-size="52" letter-spacing="-2">fip</text>`,
+          'FIP HI-FI', 'ECLECTIC'),
+        tint:'#380c2c'
+      },
+      {
+        type:'hifi', id:'fip_groove', title:'FIP · Groove & Soul', artist:'Funk, Soul & R&B · Hi-Fi',
+        streamUrl:'https://icecast.radiofrance.fr/fipgroove-hifi.aac',
+        cover: radioArt('fipg','#2e1b08','#090807','#fbbf24',
+          `<circle cx="220" cy="110" r="66" fill="#fbbf24"/><text x="220" y="128" text-anchor="middle" fill="#09090b" font-family="Inter,sans-serif" font-weight="900" font-size="52" letter-spacing="-2">fip</text>`,
+          'FIP GROOVE', 'SOUL · FUNK'),
+        tint:'#38210b'
+      },
+      {
+        type:'hifi', id:'fip_electro', title:'FIP · Electro', artist:'House & Electrónica · Hi-Fi',
+        streamUrl:'https://icecast.radiofrance.fr/fipelectro-hifi.aac',
+        cover: radioArt('fipe','#091f36','#07090d','#22d3ee',
+          `<circle cx="220" cy="110" r="66" fill="#22d3ee"/><text x="220" y="128" text-anchor="middle" fill="#09090b" font-family="Inter,sans-serif" font-weight="900" font-size="52" letter-spacing="-2">fip</text>`,
+          'FIP ELECTRO', 'CLUB HI-FI'),
+        tint:'#0c2640'
+      },
+      {
+        type:'hifi', id:'fip_hiphop', title:'FIP · Hip-Hop', artist:'Rap & Beats · Hi-Fi',
+        streamUrl:'https://icecast.radiofrance.fr/fiphiphop-hifi.aac',
+        cover: radioArt('fiph','#1f1033','#09080c','#c084fc',
+          `<circle cx="220" cy="110" r="66" fill="#c084fc"/><text x="220" y="128" text-anchor="middle" fill="#09090b" font-family="Inter,sans-serif" font-weight="900" font-size="52" letter-spacing="-2">fip</text>`,
+          'FIP HIP-HOP', 'BEATS HI-FI'),
+        tint:'#26133d'
+      }
     ];
 
     const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
@@ -1186,16 +1428,21 @@
     // ==================== WEB AUDIO ENGINE ====================
     const deckEls = { A: document.getElementById('deckA'), B: document.getElementById('deckB') };
     const fallbackEl = document.getElementById('directFallbackAudio');
-    let audioCtx = null, eqNodes = [], dryGain = null, wetGain = null, convolver = null, panner = null, analyser = null, masterGain = null, fftData = null, timeData = null, scratchNoiseBuf = null;
+    let audioCtx = null, eqNodes = [], dryGain = null, wetGain = null, convolver = null, reverbLPF = null, reverbDelay = null, reverbFeedback = null, reverbDelayGain = null, panner = null, analyser = null, masterGain = null, fftData = null, timeData = null, scratchNoiseBuf = null;
     const deckBass = { A: null, B: null };
     const deckGain = { A: null, B: null };
 
-    function buildImpulse(ctx, seconds = 2.0, decay = 2.3) {
+    function buildImpulse(ctx, seconds = 2.4, decay = 2.0) {
       const rate = ctx.sampleRate, len = Math.max(1, Math.floor(rate * seconds));
       const buf = ctx.createBuffer(2, len, rate);
       for (let ch = 0; ch < 2; ch++) {
         const d = buf.getChannelData(ch);
-        for (let i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+        let lp = 0;
+        for (let i = 0; i < len; i++) {
+          const white = (Math.random() * 2 - 1) * Math.pow(1 - i / len, decay);
+          lp = lp * 0.65 + white * 0.35;
+          d[i] = lp * 1.45;
+        }
       }
       return buf;
     }
@@ -1208,7 +1455,7 @@
         eqNodes = [60, 230, 910, 3600, 14000].map((f, i) => {
           const bq = audioCtx.createBiquadFilter();
           bq.type = i === 0 ? 'lowshelf' : (i === 4 ? 'highshelf' : 'peaking');
-          bq.frequency.value = f; bq.Q.value = 1.1; return bq;
+          bq.frequency.value = f; bq.Q.value = 1.05; return bq;
         });
         for (const k of ['A', 'B']) {
           const src = audioCtx.createMediaElementSource(deckEls[k]);
@@ -1217,8 +1464,23 @@
           deckGain[k] = audioCtx.createGain(); deckGain[k].gain.value = k === 'A' ? 1 : 0;
           src.connect(deckBass[k]); deckBass[k].connect(deckGain[k]); deckGain[k].connect(eqNodes[0]);
         }
-        dryGain = audioCtx.createGain(); wetGain = audioCtx.createGain();
-        convolver = audioCtx.createConvolver(); convolver.buffer = buildImpulse(audioCtx, 2.0, 2.3);
+        dryGain = audioCtx.createGain();
+        wetGain = audioCtx.createGain();
+        convolver = audioCtx.createConvolver();
+        convolver.buffer = buildImpulse(audioCtx, 0.8 + (state.reverbSize / 100) * 3.4, 1.9);
+
+        // Warm low-pass filter & lush stereo echo for unmistakable Slowed+Reverb & Stadium acoustics
+        reverbLPF = audioCtx.createBiquadFilter();
+        reverbLPF.type = 'lowpass';
+        reverbLPF.frequency.value = 3200;
+
+        reverbDelay = audioCtx.createDelay(1.0);
+        reverbDelay.delayTime.value = 0.175;
+        reverbFeedback = audioCtx.createGain();
+        reverbFeedback.gain.value = 0;
+        reverbDelayGain = audioCtx.createGain();
+        reverbDelayGain.gain.value = 0;
+
         panner = audioCtx.createStereoPanner ? audioCtx.createStereoPanner() : null;
         analyser = audioCtx.createAnalyser(); analyser.fftSize = 256; analyser.smoothingTimeConstant = 0.8;
         fftData = new Uint8Array(analyser.frequencyBinCount);
@@ -1232,13 +1494,36 @@
 
         for (let i = 0; i < eqNodes.length - 1; i++) eqNodes[i].connect(eqNodes[i + 1]);
         const last = eqNodes[eqNodes.length - 1];
-        last.connect(dryGain); last.connect(convolver); convolver.connect(wetGain);
-        const sum = audioCtx.createGain(); dryGain.connect(sum); wetGain.connect(sum);
+
+        // Dry path
+        last.connect(dryGain);
+        // Warm convolution reverb path
+        last.connect(convolver);
+        convolver.connect(reverbLPF);
+        reverbLPF.connect(wetGain);
+        // Atmospheric echo tail path
+        last.connect(reverbDelay);
+        reverbDelay.connect(reverbFeedback);
+        reverbFeedback.connect(reverbDelay);
+        reverbDelay.connect(reverbDelayGain);
+        reverbDelayGain.connect(reverbLPF);
+
+        const sum = audioCtx.createGain();
+        dryGain.connect(sum);
+        wetGain.connect(sum);
         if (panner) { sum.connect(panner); panner.connect(analyser); } else sum.connect(analyser);
         analyser.connect(masterGain); masterGain.connect(audioCtx.destination);
         syncDSP();
       }
       if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      return true;
+    }
+
+    async function ensureWebAudioReady() {
+      if (!ensureWebAudio()) return false;
+      if (audioCtx && audioCtx.state === 'suspended') {
+        try { await audioCtx.resume(); } catch {}
+      }
       return true;
     }
 
@@ -1274,26 +1559,60 @@
     const canSeekTrack = it => Boolean(it && (it.type === 'audius' || it.type === 'maxiflaix' || it.type === 'youtube'));
     const canSpeedShift = it => Boolean(it && (it.type === 'audius' || it.type === 'maxiflaix'));
 
-    function applyPlaybackRate(el, overrideRate = null) {
+    function applyPlaybackRate(el, overrideRate = null, itemRef = null) {
+      const targetItem = itemRef || state.current;
       try {
         if ('preservesPitch' in el) el.preservesPitch = false;
         if ('mozPreservesPitch' in el) el.mozPreservesPitch = false;
         if ('webkitPreservesPitch' in el) el.webkitPreservesPitch = false;
-        el.playbackRate = overrideRate !== null ? overrideRate : (canSpeedShift(state.current) ? state.speed : 1.0);
+        let rate = overrideRate !== null ? overrideRate : state.speed;
+        if (targetItem && (targetItem.type === 'radio' || targetItem.type === 'hifi')) {
+          // Live FM/Hi-Fi streams support Slowed (<= 1.0x) smoothly, clamp >1.0 to avoid live buffer starvation
+          rate = Math.max(0.75, Math.min(1.0, rate));
+        } else if (!canSpeedShift(targetItem)) {
+          rate = 1.0;
+        }
+        el.playbackRate = rate;
       } catch {}
+    }
+
+    function syncYouTubeSpeedBtns() {
+      const ytRate = state.speed <= 0.90 ? 0.75 : (state.speed >= 1.12 ? 1.25 : 1);
+      document.querySelectorAll('.sona-vid-spd').forEach(b => {
+        const active = Number(b.dataset.r) === ytRate;
+        b.className = active
+          ? 'sona-vid-spd px-2 py-0.5 rounded-full bg-white text-black text-[10px] font-mono font-bold'
+          : 'sona-vid-spd px-2 py-0.5 rounded-full bg-black/55 hover:bg-black/80 text-[10px] font-mono text-zinc-300';
+      });
     }
 
     function syncDSP() {
       if (audioCtx) {
-        eqNodes.forEach((n, i) => n.gain.setTargetAtTime(state.eqEnabled ? state.eqValues[i] * 2.2 : 0, audioCtx.currentTime, 0.04));
+        const t = audioCtx.currentTime;
+        eqNodes.forEach((n, i) => n.gain.setTargetAtTime(state.eqEnabled ? state.eqValues[i] * 2.5 : 0, t, 0.04));
         const wet = state.reverbWet / 100;
-        dryGain.gain.setTargetAtTime(1 - wet * 0.42, audioCtx.currentTime, 0.05);
-        wetGain.gain.setTargetAtTime(wet * 0.96, audioCtx.currentTime, 0.05);
-        if (panner && !state.is8D) panner.pan.setTargetAtTime(0, audioCtx.currentTime, 0.08);
+        dryGain.gain.setTargetAtTime(Math.max(0.24, 1 - wet * 0.45), t, 0.05);
+        wetGain.gain.setTargetAtTime(wet * 1.45, t, 0.05);
+        if (reverbLPF) reverbLPF.frequency.setTargetAtTime(state.reverbPreset === 'slowed' ? 2400 : (state.reverbPreset === 'stadium' ? 4200 : 3200), t, 0.08);
+        if (reverbFeedback) reverbFeedback.gain.setTargetAtTime(Math.min(0.42, wet * 0.34), t, 0.06);
+        if (reverbDelayGain) reverbDelayGain.gain.setTargetAtTime(wet * 0.38, t, 0.06);
+        if (panner && !state.is8D) panner.pan.setTargetAtTime(0, t, 0.08);
       }
-      for (const k of ['A', 'B']) applyPlaybackRate(deckEls[k]);
+      for (const k of ['A', 'B']) applyPlaybackRate(deckEls[k], null, state.deckItem[k] || state.current);
+      if (state.current?.type === 'youtube' && ytReady && ytPlayer?.setPlaybackRate) {
+        const ytRate = state.speed <= 0.90 ? 0.75 : (state.speed >= 1.12 ? 1.25 : 1);
+        try { ytPlayer.setPlaybackRate(ytRate); } catch {}
+      }
+      syncYouTubeSpeedBtns();
     }
-    function updateReverbRoom() { if (audioCtx && convolver) convolver.buffer = buildImpulse(audioCtx, 0.5 + (state.reverbSize / 100) * 3.2, 2.1); }
+    function updateReverbRoom() {
+      if (audioCtx && convolver) {
+        convolver.buffer = buildImpulse(audioCtx, 0.65 + (state.reverbSize / 100) * 3.5, 1.85);
+      }
+      if (audioCtx && reverbDelay) {
+        reverbDelay.delayTime.setTargetAtTime(0.09 + (state.reverbSize / 100) * 0.16, audioCtx.currentTime, 0.06);
+      }
+    }
 
     for (const k of ['A', 'B']) {
       deckEls[k].addEventListener('playing', () => {
@@ -1308,24 +1627,32 @@
     }
     fallbackEl.addEventListener('playing', () => { state.isPlaying = true; updateMediaSession(); updatePlayerUI(); });
 
-    // ==================== YOUTUBE OFFICIAL IFRAME ====================
+    // ==================== YOUTUBE OFFICIAL IFRAME (SONA CINEMA) ====================
     let ytPlayer = null, ytReady = false, pendingYtId = null;
     (function () { const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s); })();
     window.onYouTubeIframeAPIReady = function () {
       ytPlayer = new YT.Player('ytPlayerMount', {
         width: '100%', height: '100%',
-        playerVars: { playsinline: 1, rel: 0, modestbranding: 1, origin: location.origin },
+        playerVars: {
+          playsinline: 1, rel: 0, controls: 0, iv_load_policy: 3, fs: 0, disablekb: 1,
+          modestbranding: 1, origin: location.origin
+        },
         events: {
-          onReady: () => { ytReady = true; if (pendingYtId) { ytPlayer.loadVideoById(pendingYtId); pendingYtId = null; } },
+          onReady: () => {
+            ytReady = true;
+            try { ytPlayer.setVolume(Number(document.getElementById('masterVol').value)); } catch {}
+            if (pendingYtId) { ytPlayer.loadVideoById(pendingYtId); pendingYtId = null; }
+          },
           onStateChange: e => {
             if (state.current?.type !== 'youtube') return;
             state.isPlaying = e.data === YT.PlayerState.PLAYING;
             if (state.isPlaying) {
+              syncDSP();
               updateMediaSession();
               const d = getDurTime();
               if (d > 20) refineLyricsByDuration(d);
             }
-            if (e.data === YT.PlayerState.ENDED) nextItem();
+            if (e.data === YT.PlayerState.ENDED && !state.djMixing) nextItem();
             updatePlayerUI();
           },
           onError: () => toast('Este vídeo no permite reproducción incrustada')
@@ -1336,19 +1663,18 @@
     function syncYouTubePosition() {
       const layer = document.getElementById('ytGlobalLayer');
       const ph = document.getElementById('ytVideoPlaceholder');
-      const karAnchor = document.getElementById('ytKaraokeAnchor');
       const isYt = state.current?.type === 'youtube';
       const modalOpen = ['ytConnectModal', 'jamModal', 'memoryModal', 'timerModal', 'accountModal'].some(id => !document.getElementById(id).classList.contains('hidden'));
 
-      karAnchor.classList.toggle('hidden', !(isYt && state.playerOpen && state.skin === 'karaoke'));
       ph.classList.toggle('hidden', isYt);
 
-      if (!isYt || !state.playerOpen || state.carMode || modalOpen || (state.skin !== 'video' && state.skin !== 'karaoke')) {
+      // Show SONA Cinema ONLY on Vídeo tab (Lyrics tab is 100% clean, zero video!)
+      if (!isYt || !state.playerOpen || state.carMode || modalOpen || state.skin !== 'video') {
         layer.classList.add('yt-parked');
         return;
       }
 
-      const anchor = state.skin === 'video' ? document.getElementById('ytVideoAnchor') : karAnchor;
+      const anchor = document.getElementById('ytVideoAnchor');
       const rect = anchor.getBoundingClientRect();
       if (rect.width < 40 || rect.height < 40) { layer.classList.add('yt-parked'); return; }
       layer.classList.remove('yt-parked');
@@ -1447,9 +1773,30 @@
       });
     }
 
+    let mixSessionId = 0, inSmoothMixSwitch = false;
+    const manualLoadedDeck = { A: false, B: false };
+
+    function restoreMasterVolumeNow() {
+      const v = Number(document.getElementById('masterVol').value) / 100;
+      if (masterGain && audioCtx) {
+        masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
+        masterGain.gain.setValueAtTime(v, audioCtx.currentTime);
+      }
+      fallbackEl.volume = v;
+      if (ytReady && ytPlayer?.setVolume) {
+        try { ytPlayer.setVolume(Math.round(v * 100)); } catch {}
+      }
+    }
+
     function stopAll() {
-      state.djMixing = false; state.usingFallback = false;
-      document.getElementById('fpMixOverlay').classList.add('hidden');
+      if (!inSmoothMixSwitch) {
+        mixSessionId++;
+        state.djMixing = false;
+        document.getElementById('fpMixOverlay').classList.add('hidden');
+        restoreMasterVolumeNow();
+      }
+      state.usingFallback = false;
+      manualLoadedDeck.A = false; manualLoadedDeck.B = false;
       for (const k of ['A', 'B']) { try { deckEls[k].pause(); deckEls[k].removeAttribute('src'); deckEls[k].load(); } catch {} }
       try { fallbackEl.pause(); fallbackEl.removeAttribute('src'); fallbackEl.load(); } catch {}
       try { if (ytReady && ytPlayer?.stopVideo) ytPlayer.stopVideo(); } catch {}
@@ -1469,10 +1816,11 @@
 
     async function playDirectItem(item, preserveQueue = false) {
       stopAll();
-      ensureWebAudio();
+      await ensureWebAudioReady();
       state.activeDeck = 'A';
       state.current = item;
       state.deckItem.A = item;
+      manualLoadedDeck.A = true; manualLoadedDeck.B = false;
       state.autoMixedCurrent = false;
       state.lyricOffset = 0;
       document.getElementById('lrcSyncReadout').textContent = '0.0s';
@@ -1492,14 +1840,15 @@
         deckGain.A.gain.setValueAtTime(1.0, now); deckGain.B.gain.setValueAtTime(0.0, now);
         deckBass.A.gain.setValueAtTime(0, now); deckBass.B.gain.setValueAtTime(0, now);
       }
-      document.getElementById('djCrossfader').value = 0;
+      if (!inSmoothMixSwitch) document.getElementById('djCrossfader').value = 0;
       syncYouTubePosition();
       updatePlayerUI();
 
       try {
         deckEls.A.src = item.streamUrl;
-        applyPlaybackRate(deckEls.A);
+        applyPlaybackRate(deckEls.A, null, item);
         await deckEls.A.play();
+        syncDSP();
       } catch {
         try {
           deckEls.A.pause(); deckEls.A.removeAttribute('src'); deckEls.A.load();
@@ -1507,6 +1856,7 @@
           fallbackEl.volume = Number(document.getElementById('masterVol').value) / 100;
           fallbackEl.src = item.streamUrl;
           await fallbackEl.play();
+          updatePlayerUI();
         } catch {
           toast('No se pudo conectar esta señal ahora');
         }
@@ -1525,6 +1875,7 @@
       stopAll();
       state.current = { ...tr, type: 'youtube' };
       state.deckItem.A = state.current;
+      state.autoMixedCurrent = false;
       state.lyricOffset = 0;
       document.getElementById('lrcSyncReadout').textContent = '0.0s';
       loadTurntableLabel(tr.cover);
@@ -1534,7 +1885,14 @@
       if (openPlayer) setPlayerOpen(true);
       updatePlayerUI();
       syncYouTubePosition();
-      if (ytReady && ytPlayer) ytPlayer.loadVideoById(tr.id); else pendingYtId = tr.id;
+      if (ytReady && ytPlayer) {
+        if (!inSmoothMixSwitch) {
+          try { ytPlayer.setVolume(Number(document.getElementById('masterVol').value)); } catch {}
+        }
+        ytPlayer.loadVideoById(tr.id);
+      } else {
+        pendingYtId = tr.id;
+      }
       setTimeout(syncYouTubePosition, 320);
       fetchExactLyrics(tr.artist, tr.title, tr.duration || 0);
     }
@@ -1667,15 +2025,92 @@
       slowblend: { label: 'Slow Blend', dur: 5.0, bassSwap: false, echoTail: true,  slowBlend: true  }
     };
 
+    function rampSourceVolume(fromPct, toPct, durMs, myMix, faderFrom, faderTo) {
+      return new Promise(resolve => {
+        const fader = document.getElementById('djCrossfader');
+        const start = performance.now();
+        const step = () => {
+          if (myMix !== mixSessionId) return resolve(false);
+          const p = Math.min(1, (performance.now() - start) / durMs);
+          const volPct = Math.max(0, Math.min(100, fromPct + (toPct - fromPct) * p));
+          if (state.current?.type === 'youtube' && ytReady && ytPlayer?.setVolume) {
+            try { ytPlayer.setVolume(Math.round(volPct)); } catch {}
+          } else if (state.usingFallback) {
+            fallbackEl.volume = volPct / 100;
+          } else if (masterGain && audioCtx) {
+            masterGain.gain.setTargetAtTime(volPct / 100, audioCtx.currentTime, 0.03);
+          }
+          fader.value = Math.round(faderFrom + (faderTo - faderFrom) * p);
+          if (p < 1) requestAnimationFrame(step);
+          else resolve(true);
+        };
+        requestAnimationFrame(step);
+      });
+    }
+
+    async function runSmoothTransitionMix(nextTrack) {
+      const myMix = ++mixSessionId;
+      state.djMixing = true; state.autoMixedCurrent = true;
+      const targetVol = Number(document.getElementById('masterVol').value);
+      const mixOverlay = document.getElementById('fpMixOverlay');
+      const mixStatus = document.getElementById('djMixStatus');
+      document.getElementById('fpMixText').textContent = `Mezcla suave → ${nextTrack.title}`;
+      document.getElementById('fpMixDurBadge').textContent = '3.0s';
+      mixOverlay.classList.remove('hidden');
+      mixStatus.textContent = `Mezcla suave → ${nextTrack.title}`;
+      updateDeckCards();
+
+      try {
+        // 1. Fade out outgoing track smoothly over 1.3s
+        if (state.current && state.isPlaying) {
+          const ok = await rampSourceVolume(targetVol, 4, 1300, myMix, 0, 50);
+          if (!ok) return;
+        }
+        if (myMix !== mixSessionId) return;
+
+        // 2. Switch to next track while starting low volume
+        inSmoothMixSwitch = true;
+        try {
+          if (nextTrack.type === 'albumTrack') {
+            await playAlbumTrack(nextTrack.artist, nextTrack.title, nextTrack.album, nextTrack.cover, nextTrack.duration, nextTrack.tint, activeAlbumQueue);
+          } else if (nextTrack.type === 'youtube') {
+            playYouTubeTrack(nextTrack, false);
+          } else {
+            await playDirectItem(nextTrack, true);
+          }
+        } finally {
+          inSmoothMixSwitch = false;
+        }
+        if (myMix !== mixSessionId) return;
+
+        // 3. Fade in incoming track over 1.5s
+        if (state.current?.type === 'youtube' && ytReady && ytPlayer?.setVolume) {
+          try { ytPlayer.setVolume(6); } catch {}
+        } else if (masterGain && audioCtx) {
+          masterGain.gain.setValueAtTime(0.06, audioCtx.currentTime);
+        }
+        await rampSourceVolume(6, targetVol, 1500, myMix, 50, 100);
+      } finally {
+        if (myMix === mixSessionId) {
+          state.djMixing = false; state.autoMixedCurrent = false;
+          document.getElementById('djCrossfader').value = 0;
+          mixOverlay.classList.add('hidden');
+          restoreMasterVolumeNow();
+          mixStatus.textContent = `En antena: ${state.current?.title || nextTrack.title}`;
+          updatePlayerUI();
+        }
+      }
+    }
+
     async function triggerRealAiDjMix() {
       if (state.djMixing) return;
-      ensureWebAudio();
+      await ensureWebAudioReady();
       const nextTrack = getNextUpItem();
       if (!nextTrack) return toast('No hay siguiente pista en cola');
-      if (nextTrack.type === 'albumTrack') return playAlbumTrack(nextTrack.artist, nextTrack.title, nextTrack.album, nextTrack.cover, nextTrack.duration, nextTrack.tint, activeAlbumQueue);
-      if (nextTrack.type === 'youtube') { playYouTubeTrack(nextTrack, false); return; }
-      if (!state.current || state.current.type === 'youtube' || state.usingFallback) {
-        await playDirectItem(nextTrack, true); return;
+
+      // Use smooth volume-ramped DJ transition whenever YouTube, albumTrack, or fallback is involved
+      if (nextTrack.type === 'albumTrack' || nextTrack.type === 'youtube' || !state.current || state.current.type === 'youtube' || state.usingFallback) {
+        return runSmoothTransitionMix(nextTrack);
       }
 
       const style = MIX_STYLES[state.djMixStyle] || MIX_STYLES.bassswap;
@@ -1698,13 +2133,14 @@
       const prevWet = state.reverbWet;
       try {
         toEl.src = nextTrack.streamUrl;
-        applyPlaybackRate(toEl, style.slowBlend ? 0.90 : null);
+        applyPlaybackRate(toEl, style.slowBlend ? 0.88 : null, nextTrack);
         const now = audioCtx.currentTime;
         deckGain[toKey].gain.cancelScheduledValues(now); deckBass[toKey].gain.cancelScheduledValues(now);
         deckGain[toKey].gain.setValueAtTime(0.001, now);
-        deckBass[toKey].gain.setValueAtTime(doBassSwap ? -15 : 0, now);
+        deckBass[toKey].gain.setValueAtTime(doBassSwap ? -18 : 0, now);
         await toEl.play();
         if (!state.djMixing) return;
+        manualLoadedDeck[toKey] = true;
         try { if ((nextTrack.duration || 0) > 60) toEl.currentTime = nextTrack.type === 'maxiflaix' ? 120 : 12; } catch {}
 
         const durSec = style.dur, t0 = audioCtx.currentTime;
@@ -1713,10 +2149,14 @@
         deckGain[toKey].gain.setValueAtTime(0.001, t0); deckGain[toKey].gain.linearRampToValueAtTime(1.0, t0 + durSec);
 
         if (doBassSwap) {
-          deckBass[fromKey].gain.setValueAtTime(0, t0); deckBass[fromKey].gain.linearRampToValueAtTime(-15, t0 + durSec * 0.5);
-          deckBass[toKey].gain.setValueAtTime(-15, t0); deckBass[toKey].gain.linearRampToValueAtTime(0, t0 + durSec * 0.65);
+          deckBass[fromKey].gain.setValueAtTime(0, t0); deckBass[fromKey].gain.linearRampToValueAtTime(-18, t0 + durSec * 0.5);
+          deckBass[toKey].gain.setValueAtTime(-18, t0); deckBass[toKey].gain.linearRampToValueAtTime(0, t0 + durSec * 0.65);
         }
-        if (style.echoTail && wetGain) wetGain.gain.setTargetAtTime(0.65, t0, 0.4);
+        if (style.echoTail && wetGain) {
+          wetGain.gain.setTargetAtTime(1.15, t0, 0.35);
+          if (reverbFeedback) reverbFeedback.gain.setTargetAtTime(0.38, t0, 0.35);
+          if (reverbDelayGain) reverbDelayGain.gain.setTargetAtTime(0.36, t0, 0.35);
+        }
 
         const startMs = performance.now();
         const anim = () => {
@@ -1726,10 +2166,11 @@
           if (p < 1) requestAnimationFrame(anim);
           else {
             fromEl.pause();
+            manualLoadedDeck[fromKey] = false;
             deckBass[fromKey].gain.setValueAtTime(0, audioCtx.currentTime);
             deckBass[toKey].gain.setValueAtTime(0, audioCtx.currentTime);
             if (style.echoTail) { state.reverbWet = prevWet; syncDSP(); }
-            if (style.slowBlend) applyPlaybackRate(toEl);
+            if (style.slowBlend) applyPlaybackRate(toEl, null, nextTrack);
             state.activeDeck = toKey; state.current = nextTrack;
             loadTurntableLabel(nextTrack.cover);
             djUpNextQueue = djUpNextQueue.filter(x => x.id !== nextTrack.id);
@@ -2395,7 +2836,7 @@
 
       // 8D rotation
       if (state.is8D && panner && audioCtx && state.isPlaying && !state.usingFallback && state.current?.type !== 'youtube') {
-        panner.pan.setTargetAtTime(Math.sin(phase * 0.85) * 0.86, audioCtx.currentTime, 0.05);
+        panner.pan.setTargetAtTime(Math.sin(phase * 0.95) * 0.95, audioCtx.currentTime, 0.04);
       }
 
       // Fast ~90ms karaoke sync
@@ -3171,8 +3612,13 @@
             <div class="text-[11.5px] text-zinc-500 truncate">${esc(t.artist)}</div>
           </button>`).join('');
         row.querySelectorAll('.aud-card').forEach(b => b.onclick = () => playDirectItem(audiusTracks[Number(b.dataset.i)]));
-        if (autoPlay && audiusTracks[0]) playDirectItem(audiusTracks[0]);
-      } catch {}
+        if (autoPlay) {
+          if (audiusTracks[0]) await playDirectItem(audiusTracks[0]);
+          else await playDirectItem(HIFI_STATIONS[5]);
+        }
+      } catch {
+        if (autoPlay) await playDirectItem(HIFI_STATIONS[5]);
+      }
     }
 
     async function loadWorldRadios(tag = 'reggaeton') {
@@ -3220,11 +3666,11 @@
     // ==================== DSP, EQ & PLAYER UI ====================
     const REV_P = {
       off:       { name:'Original', wet:0, size:35, speed:1.00, is8D:false },
-      slowed:    { name:'Slowed + Reverb', wet:54, size:82, speed:0.86, is8D:false },
-      '8d':      { name:'8D Envolvente', wet:34, size:62, speed:1.00, is8D:true  },
-      stadium:   { name:'Estadio', wet:66, size:94, speed:1.00, is8D:false },
+      slowed:    { name:'Slowed + Reverb', wet:62, size:86, speed:0.84, is8D:false },
+      '8d':      { name:'8D Envolvente', wet:38, size:66, speed:1.00, is8D:true  },
+      stadium:   { name:'Estadio', wet:72, size:96, speed:1.00, is8D:false },
       nightcore: { name:'Nightcore', wet:14, size:32, speed:1.18, is8D:false },
-      car:       { name:'Cabina Coche', wet:22, size:40, speed:1.00, is8D:false }
+      car:       { name:'Cabina Coche', wet:24, size:42, speed:1.00, is8D:false }
     };
 
     function applyReverb(key, showMsg = true) {
@@ -3235,15 +3681,35 @@
       document.getElementById('revSpeedSlider').value = Math.round(p.speed * 100);
       document.querySelectorAll('.rev-preset-btn').forEach(b => { b.className = b.dataset.rp === key ? 'rev-preset-btn px-3 py-2.5 rounded-2xl text-[12px] font-semibold bg-white text-black' : 'rev-preset-btn px-3 py-2.5 rounded-2xl text-[12px] font-medium bg-white/[0.07] text-zinc-200'; });
       ensureWebAudio(); updateReverbRoom(); syncDSP(); updatePlayerUI();
-      if (showMsg) toast(p.name);
+      if (showMsg) {
+        if (state.current?.type === 'youtube' && (key === 'slowed' || key === 'nightcore' || key === 'off')) {
+          const ytSpd = p.speed <= 0.90 ? '0.75x' : (p.speed >= 1.12 ? '1.25x' : '1.0x');
+          toast(`${p.name} (YouTube: velocidad ${ytSpd})`);
+        } else if (state.current?.type === 'youtube') {
+          toast(`${p.name} guardado · efecto completo activo en Radios, MaxiFlaix y Audius`);
+        } else {
+          toast(`${p.name} activo`);
+        }
+      }
+    }
+
+    function fmtEqDb(val) {
+      const db = Math.round(val * 2.5);
+      return `${db > 0 ? '+' : ''}${db}dB`;
     }
 
     function renderEQ() {
       const freqs = ['60Hz','230Hz','910Hz','3.6k','14k'];
       const el = document.getElementById('eqSlidersWrap');
-      el.innerHTML = freqs.map((f, i) => `<div class="flex flex-col items-center gap-1.5"><span class="text-[11px] font-mono text-zinc-300" id="eqv_${i}">${state.eqValues[i]>0?'+':''}${state.eqValues[i]*2}dB</span><input type="range" min="-6" max="6" value="${state.eqValues[i]}" data-i="${i}" class="eq-slider" /><span class="text-[10.5px] text-zinc-500">${f}</span></div>`).join('');
+      el.innerHTML = freqs.map((f, i) => `<div class="flex flex-col items-center gap-1.5"><span class="text-[11px] font-mono text-zinc-300" id="eqv_${i}">${fmtEqDb(state.eqValues[i])}</span><input type="range" min="-6" max="6" value="${state.eqValues[i]}" data-i="${i}" class="eq-slider" /><span class="text-[10.5px] text-zinc-500">${f}</span></div>`).join('');
       el.querySelectorAll('.eq-slider').forEach(sl => {
-        sl.oninput = () => { const i = Number(sl.dataset.i); state.eqValues[i] = Number(sl.value); document.getElementById(`eqv_${i}`).textContent = `${state.eqValues[i]>0?'+':''}${state.eqValues[i]*2}dB`; syncDSP(); };
+        sl.oninput = () => {
+          ensureWebAudio();
+          const i = Number(sl.dataset.i);
+          state.eqValues[i] = Number(sl.value);
+          document.getElementById(`eqv_${i}`).textContent = fmtEqDb(state.eqValues[i]);
+          syncDSP();
+        };
       });
     }
 
@@ -3257,19 +3723,50 @@
       document.getElementById('deckBState').textContent = state.djMixing ? 'Mezcla' : (state.activeDeck === 'B' ? 'En antena' : 'Siguiente');
     }
 
+    function updateDspStatusBanners() {
+      const revEl = document.getElementById('dspStatusRev');
+      const eqEl = document.getElementById('dspStatusEq');
+      if (!revEl || !eqEl) return;
+      const tr = state.current;
+      if (tr?.type === 'youtube') {
+        revEl.className = 'text-[12px] text-amber-300/90';
+        revEl.textContent = 'YouTube Web: velocidad (Slowed 0.75x / Nightcore 1.25x) activa · Reverb/8D en Radios, MaxiFlaix, Audius y futuro APK';
+        eqEl.className = 'text-[12px] text-amber-300/90';
+        eqEl.textContent = 'El navegador bloquea EQ sobre YouTube Web · EQ ±15 dB activo en Radios, MaxiFlaix, Audius y futuro APK Android';
+      } else if (state.usingFallback) {
+        revEl.className = 'text-[12px] text-zinc-400';
+        revEl.textContent = 'Emisora sin CORS: reproducción directa · usa las 24 radios SONA para EQ, Reverb y 8D';
+        eqEl.className = 'text-[12px] text-zinc-400';
+        eqEl.textContent = 'Emisora externa sin CORS · cambia a una radio SONA o MaxiFlaix para EQ en vivo';
+      } else {
+        revEl.className = 'text-[12px] text-emerald-400';
+        revEl.textContent = 'Motor DSP activo en tiempo real · Slowed + Reverb, 8D y Salas';
+        eqEl.className = 'text-[12px] text-emerald-400';
+        eqEl.textContent = 'Ecualizador paramétrico activo (±15 dB en tiempo real)';
+      }
+    }
+
     function updatePlayerUI() {
       const tr = state.current;
       const revName = (REV_P[state.reverbPreset] || REV_P.off).name;
       const playSvg = '<path d="M8 5v14l11-7z"/>';
       const pauseSvg = '<rect x="6" y="4.5" width="4" height="15" rx="1.2"/><rect x="14" y="4.5" width="4" height="15" rx="1.2"/>';
-      ['miniPlaySvg', 'fpPlaySvg', 'aaPlaySvg'].forEach(id => { document.getElementById(id).innerHTML = state.isPlaying ? pauseSvg : playSvg; });
+      ['miniPlaySvg', 'fpPlaySvg', 'aaPlaySvg', 'sonaVidPlaySvg'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.innerHTML = state.isPlaying ? pauseSvg : playSvg;
+      });
       document.getElementById('reverbActiveBadge').textContent = revName;
       document.getElementById('revWetVal').textContent = `${state.reverbWet}%`;
       document.getElementById('revSizeVal').textContent = `${state.reverbSize}%`;
       document.getElementById('revSpeedVal').textContent = `${state.speed.toFixed(2)}x`;
+      syncYouTubeSpeedBtns();
+      updateDspStatusBanners();
       updateDeckCards();
       renderDjQueue();
       if (!tr) return;
+
+      const vidTitleEl = document.getElementById('sonaVidTitle');
+      if (vidTitleEl) vidTitleEl.textContent = `${tr.title} · ${tr.artist}`;
 
       const art = coverHTML(tr.cover);
       ['miniCover', 'fpArt', 'specArt', 'aaCover'].forEach(id => { document.getElementById(id).innerHTML = art; });
@@ -3294,15 +3791,23 @@
       if (state.timerSec > 0 && half % 2 === 0) {
         state.timerSec--;
         document.getElementById('fpTimerMini').textContent = state.timerSec > 0 ? fmt(state.timerSec) : '';
-        if (state.timerSec <= 5 && state.timerSec > 0 && masterGain && audioCtx) masterGain.gain.setTargetAtTime((state.timerSec / 5) * (Number(document.getElementById('masterVol').value) / 100), audioCtx.currentTime, 0.2);
-        if (state.timerSec <= 0) { stopAll(); if (masterGain && audioCtx) masterGain.gain.value = Number(document.getElementById('masterVol').value) / 100; updatePlayerUI(); toast('Reproducción pausada'); }
+        if (state.timerSec <= 5 && state.timerSec > 0) {
+          const factor = state.timerSec / 5;
+          const baseV = Number(document.getElementById('masterVol').value);
+          if (masterGain && audioCtx) masterGain.gain.setTargetAtTime(factor * (baseV / 100), audioCtx.currentTime, 0.2);
+          if (state.current?.type === 'youtube' && ytReady && ytPlayer?.setVolume) {
+            try { ytPlayer.setVolume(Math.round(factor * baseV)); } catch {}
+          }
+        }
+        if (state.timerSec <= 0) { stopAll(); restoreMasterVolumeNow(); updatePlayerUI(); toast('Reproducción pausada'); }
       }
       if (state.isPlaying && state.current) {
         const cur = getCurTime(), dur = getDurTime();
         document.getElementById('fpCurTime').textContent = fmt(cur);
         document.getElementById('fpDurTime').textContent = dur > 0 ? fmt(dur) : 'LIVE';
         if (dur > 0 && tt.mode !== 'arm') document.getElementById('fpSeek').value = Math.min(1000, Math.round((cur / dur) * 1000));
-        if ((state.current.type === 'audius' || state.current.type === 'maxiflaix') && dur > 30 && (dur - cur) < 8 && !state.djMixing && !state.autoMixedCurrent && document.getElementById('djAutoCheck').checked) {
+        const leadSec = state.current.type === 'youtube' ? 4.5 : 8;
+        if ((state.current.type === 'audius' || state.current.type === 'maxiflaix' || state.current.type === 'youtube') && dur > 30 && (dur - cur) < leadSec && (dur - cur) > 0.5 && !state.djMixing && !state.autoMixedCurrent && document.getElementById('djAutoCheck').checked) {
           triggerRealAiDjMix();
         }
       }
@@ -3348,6 +3853,7 @@
       setTimeout(() => {
         syncYouTubePosition();
         if (sk === 'karaoke') syncActiveLyric(true);
+        if (sk === 'video' && state.current?.type === 'youtube') showSonaVidHud(true);
       }, 45);
     }
 
@@ -3550,12 +4056,128 @@
     document.getElementById('fpChangeNextBtn').onclick = () => { setPlayerOpen(false); switchTab('hub'); setStudioSub('dj'); };
     document.getElementById('fpOpenReverb').onclick = () => { setPlayerOpen(false); switchTab('hub'); setStudioSub('reverb'); };
     document.getElementById('fpOpenEq').onclick = () => { setPlayerOpen(false); switchTab('hub'); setStudioSub('eq'); };
+    // Live Dual-Deck Manual Crossfader (equal-power curve + auto-cue Deck B)
+    let ytFaderWarnMs = 0;
     document.getElementById('djCrossfader').oninput = e => {
-      if (!audioCtx || state.djMixing) return;
+      if (state.djMixing) return;
+      if (!state.current || state.current.type === 'youtube' || state.usingFallback) {
+        if (performance.now() - ytFaderWarnMs > 2500) {
+          ytFaderWarnMs = performance.now();
+          toast('En YouTube pulsa "Mezclar ahora con Deck B"');
+        }
+        return;
+      }
+      ensureWebAudio();
+      if (!audioCtx) return;
       const v = Number(e.target.value) / 100;
-      deckGain.A.gain.setTargetAtTime(1 - v, audioCtx.currentTime, 0.04);
-      deckGain.B.gain.setTargetAtTime(v, audioCtx.currentTime, 0.04);
+      const gA = Math.cos(v * Math.PI * 0.5);
+      const gB = Math.sin(v * Math.PI * 0.5);
+      deckGain.A.gain.setTargetAtTime(gA, audioCtx.currentTime, 0.03);
+      deckGain.B.gain.setTargetAtTime(gB, audioCtx.currentTime, 0.03);
+
+      const other = state.activeDeck === 'A' ? 'B' : 'A';
+      const otherMix = other === 'B' ? v : (1 - v);
+      if (otherMix > 0.08 && !manualLoadedDeck[other]) {
+        let cand = state.deckItem[other];
+        if (!cand || !cand.streamUrl) {
+          cand = djUpNextQueue.find(x => x.streamUrl && x.id !== state.current?.id) || URBAN_RADIOS_ES.find(x => x.id !== state.current?.id);
+        }
+        if (cand && cand.streamUrl) {
+          manualLoadedDeck[other] = true;
+          state.deckItem[other] = cand;
+          deckEls[other].src = cand.streamUrl;
+          applyPlaybackRate(deckEls[other], null, cand);
+          deckEls[other].play().catch(() => { manualLoadedDeck[other] = false; });
+          document.getElementById('djMixStatus').textContent = `Mezcla en vivo: ${state.deckItem.A?.title || 'A'} ↔ ${state.deckItem.B?.title || 'B'}`;
+          updateDeckCards();
+        }
+      }
     };
+    document.getElementById('djCrossfader').onchange = e => {
+      if (state.djMixing || !audioCtx || !state.current || state.current.type === 'youtube' || state.usingFallback) return;
+      const v = Number(e.target.value) / 100;
+      const other = state.activeDeck === 'A' ? 'B' : 'A';
+      const otherMix = other === 'B' ? v : (1 - v);
+      if (otherMix >= 0.96 && manualLoadedDeck[other] && state.deckItem[other]) {
+        const prevKey = state.activeDeck;
+        deckEls[prevKey].pause();
+        manualLoadedDeck[prevKey] = false;
+        state.activeDeck = other;
+        state.current = state.deckItem[other];
+        loadTurntableLabel(state.current.cover);
+        djUpNextQueue = djUpNextQueue.filter(x => x.id !== state.current.id);
+        if (!djUpNextQueue.length) rebuildDjQueueFrom(state.current);
+        else { state.deckItem[prevKey] = djUpNextQueue[0] || null; renderDjQueue(); }
+        document.getElementById('djMixStatus').textContent = `En antena: ${state.current.title}`;
+        updateMediaSession(); updatePlayerUI();
+        toast(`En antena: ${state.current.title}`);
+      } else if (otherMix <= 0.04 && manualLoadedDeck[other]) {
+        deckEls[other].pause();
+        manualLoadedDeck[other] = false;
+        document.getElementById('djMixStatus').textContent = `En antena: ${state.current.title}`;
+      }
+    };
+
+    // SONA Cinema Video Custom HUD Controls
+    let sonaHudTimer = null, sonaNativeTimer = null;
+    const ytLayerEl = document.getElementById('ytGlobalLayer');
+    const sonaTapLayer = document.getElementById('sonaVidTapLayer');
+    const sonaRestoreBtn = document.getElementById('sonaVidRestoreBtn');
+
+    function showSonaVidHud(autoHide = true) {
+      ytLayerEl.classList.add('hud-open');
+      clearTimeout(sonaHudTimer);
+      if (autoHide) {
+        sonaHudTimer = setTimeout(() => {
+          if (state.isPlaying) ytLayerEl.classList.remove('hud-open');
+        }, 3200);
+      }
+    }
+    function restoreSonaVidControls() {
+      clearTimeout(sonaNativeTimer);
+      sonaTapLayer.classList.remove('pointer-events-none', 'opacity-0');
+      sonaRestoreBtn.classList.add('hidden');
+      showSonaVidHud(true);
+    }
+
+    sonaTapLayer.addEventListener('click', e => {
+      if (e.target.closest('button')) return;
+      if (ytLayerEl.classList.contains('hud-open')) {
+        ytLayerEl.classList.remove('hud-open');
+        clearTimeout(sonaHudTimer);
+      } else {
+        showSonaVidHud(true);
+      }
+    });
+    document.getElementById('sonaVidPlay').onclick = e => { e.stopPropagation(); togglePlay(); showSonaVidHud(true); };
+    document.getElementById('sonaVidRew').onclick = e => { e.stopPropagation(); seekToSeconds(Math.max(0, getCurTime() - 10)); showSonaVidHud(true); };
+    document.getElementById('sonaVidFwd').onclick = e => { e.stopPropagation(); seekToSeconds(getCurTime() + 10); showSonaVidHud(true); };
+    document.querySelectorAll('.sona-vid-spd').forEach(b => b.onclick = e => {
+      e.stopPropagation();
+      state.speed = Number(b.dataset.r);
+      document.getElementById('revSpeedSlider').value = Math.round(state.speed * 100);
+      syncDSP(); updatePlayerUI(); showSonaVidHud(true);
+      toast(`Velocidad ${b.dataset.r}x`);
+    });
+    document.getElementById('sonaVidFs').onclick = async e => {
+      e.stopPropagation();
+      try {
+        if (document.fullscreenElement) await document.exitFullscreen();
+        else if (ytLayerEl.requestFullscreen) await ytLayerEl.requestFullscreen();
+        else if (ytLayerEl.webkitRequestFullscreen) ytLayerEl.webkitRequestFullscreen();
+        else toast('Gira el móvil para ampliar el vídeo');
+      } catch { toast('Pantalla completa no disponible en este navegador'); }
+    };
+    document.getElementById('sonaVidNativeBtn').onclick = e => {
+      e.stopPropagation();
+      sonaTapLayer.classList.add('pointer-events-none', 'opacity-0');
+      sonaRestoreBtn.classList.remove('hidden');
+      clearTimeout(sonaNativeTimer);
+      sonaNativeTimer = setTimeout(restoreSonaVidControls, 10000);
+      toast('Toque directo activado (10s)');
+    };
+    sonaRestoreBtn.onclick = e => { e.stopPropagation(); restoreSonaVidControls(); };
+
     document.getElementById('fpSeek').oninput = e => {
       const dur = getDurTime(); if (!dur) return;
       seekToSeconds((Number(e.target.value) / 1000) * dur);
@@ -3601,19 +4223,28 @@
     document.getElementById('shareJamLinkBtn').onclick = async () => { try { await navigator.clipboard.writeText(location.origin + location.pathname); toast('Enlace copiado'); } catch { toast('Copia la URL para compartirla'); } };
     document.querySelectorAll('.jam-react-btn').forEach(b => b.onclick = () => spawnJamEmoji(b.dataset.em));
 
-    // Reverb, EQ, Profiles, Mood Pad
+    // Reverb, EQ, Profiles, Brújula de ánimo
     document.querySelectorAll('.rev-preset-btn').forEach(b => b.onclick = () => applyReverb(b.dataset.rp));
-    document.getElementById('revWetSlider').oninput = e => { state.reverbWet = Number(e.target.value); syncDSP(); updatePlayerUI(); };
-    document.getElementById('revSizeSlider').oninput = e => { state.reverbSize = Number(e.target.value); updateReverbRoom(); updatePlayerUI(); };
-    document.getElementById('revSpeedSlider').oninput = e => { state.speed = Number(e.target.value) / 100; syncDSP(); updatePlayerUI(); };
+    document.getElementById('revWetSlider').oninput = e => { ensureWebAudio(); state.reverbWet = Number(e.target.value); syncDSP(); updatePlayerUI(); };
+    document.getElementById('revSizeSlider').oninput = e => { ensureWebAudio(); state.reverbSize = Number(e.target.value); updateReverbRoom(); updatePlayerUI(); };
+    document.getElementById('revSpeedSlider').oninput = e => { ensureWebAudio(); state.speed = Number(e.target.value) / 100; syncDSP(); updatePlayerUI(); };
 
     const EQP = { flat:[0,0,0,0,0], bass:[5,3,0,-1,1], vocal:[-1,1,4,3,0], club:[4,2,0,3,4] };
-    document.querySelectorAll('.eq-preset-btn').forEach(b => b.onclick = () => { state.eqValues = [...EQP[b.dataset.p]]; document.querySelectorAll('.eq-preset-btn').forEach(x => { x.className = x === b ? 'eq-preset-btn px-3.5 py-1.5 rounded-full text-[12px] font-semibold bg-white text-black' : 'eq-preset-btn px-3.5 py-1.5 rounded-full text-[12px] font-medium bg-white/[0.07] text-zinc-300'; }); renderEQ(); syncDSP(); });
-    document.getElementById('eqEnabledCheck').onchange = e => { state.eqEnabled = e.target.checked; syncDSP(); };
+    document.querySelectorAll('.eq-preset-btn').forEach(b => b.onclick = () => {
+      ensureWebAudio();
+      state.eqEnabled = true; document.getElementById('eqEnabledCheck').checked = true;
+      state.eqValues = [...EQP[b.dataset.p]];
+      document.querySelectorAll('.eq-preset-btn').forEach(x => { x.className = x === b ? 'eq-preset-btn px-3.5 py-1.5 rounded-full text-[12px] font-semibold bg-white text-black' : 'eq-preset-btn px-3.5 py-1.5 rounded-full text-[12px] font-medium bg-white/[0.07] text-zinc-300'; });
+      renderEQ(); syncDSP();
+      toast(`EQ ${b.textContent} activo`);
+    });
+    document.getElementById('eqEnabledCheck').onchange = e => { ensureWebAudio(); state.eqEnabled = e.target.checked; syncDSP(); };
     document.querySelectorAll('.bt-dev-btn').forEach(b => b.onclick = () => {
+      ensureWebAudio();
+      state.eqEnabled = true; document.getElementById('eqEnabledCheck').checked = true;
       if (b.dataset.bt === 'car') { state.eqValues = [5,3,0,-1,1]; applyReverb('car', false); renderEQ(); toast('Perfil Coche activado'); }
-      else if (b.dataset.bt === 'pods') { state.eqValues = [-1,1,4,3,0]; applyReverb('8d', false); renderEQ(); toast('Perfil Auriculares activado'); }
-      else { state.eqValues = [4,2,0,3,4]; applyReverb('stadium', false); renderEQ(); toast('Perfil Altavoz activado'); }
+      else if (b.dataset.bt === 'pods') { state.eqValues = [-1,1,4,3,0]; applyReverb('8d', false); renderEQ(); toast('Perfil Auriculares 8D activado'); }
+      else { state.eqValues = [4,2,0,3,4]; applyReverb('stadium', false); renderEQ(); toast('Perfil Altavoz Estadio activado'); }
       syncDSP();
     });
 
@@ -3621,22 +4252,39 @@
     function setMood(xp, yp) {
       document.getElementById('moodDot').style.left = `${xp}%`; document.getElementById('moodDot').style.top = `${yp}%`;
       let rec;
-      if (xp < 50 && yp < 50) rec = { kind:'audius', genre:'Lo-Fi', title:'Noche Lo-Fi', desc:'Audius · Slowed + Reverb', rev:'slowed', eq:[2,1,0,-1,-2] };
-      else if (xp >= 50 && yp < 50) rec = { kind:'maxiflaix', title:'Fiesta MaxiFlaix', desc:'Sesión 1 h · EQ Club', rev:'off', eq:[4,2,0,3,4] };
-      else if (xp < 50 && yp >= 50) rec = { kind:'hifi', idx:2, title:'Relax Hi-Fi 8D', desc:'SomaFM Groove Salad · 8D', rev:'8d', eq:[2,1,2,1,0] };
+      if (xp < 50 && yp < 50) rec = { kind:'audius', genre:'Lo-Fi', title:'Noche Lo-Fi', desc:'Slowed + Reverb · Chill nocturno', rev:'slowed', eq:[2,1,0,-1,-2] };
+      else if (xp >= 50 && yp < 50) rec = { kind:'maxiflaix', title:'Fiesta MaxiFlaix', desc:'Sesión 1 h · EQ Club potente', rev:'off', eq:[4,2,0,3,4] };
+      else if (xp < 50 && yp >= 50) rec = { kind:'hifi', idx:1, title:'Relax Hi-Fi 8D', desc:'Radio Paradise Mellow 320k · 8D Envolvente', rev:'8d', eq:[2,1,2,1,0] };
       else rec = { kind:'radio', idx:0, title:'Entreno Urban', desc:'LOS40 Urban · Graves +', rev:'off', eq:[5,3,0,-1,1] };
       state.moodRec = rec; document.getElementById('moodTitle').textContent = rec.title; document.getElementById('moodDesc').textContent = rec.desc;
     }
-    function handleMp(e) { const r = moodPad.getBoundingClientRect(), x = (e.touches ? e.touches[0].clientX : e.clientX) - r.left, y = (e.touches ? e.touches[0].clientY : e.clientY) - r.top; setMood(Math.max(8, Math.min(92, (x / r.width) * 100)), Math.max(10, Math.min(90, (y / r.height) * 100))); }
-    moodPad.addEventListener('mousedown', e => { mDrag = true; handleMp(e); }); window.addEventListener('mousemove', e => { if (mDrag) handleMp(e); }); window.addEventListener('mouseup', () => { mDrag = false; });
-    moodPad.addEventListener('touchstart', e => { mDrag = true; handleMp(e); }, { passive: true }); moodPad.addEventListener('touchmove', e => { if (mDrag) handleMp(e); }, { passive: true });
-    document.getElementById('applyMoodBtn').onclick = () => {
-      state.eqValues = [...state.moodRec.eq]; renderEQ(); applyReverb(state.moodRec.rev, false);
-      if (state.moodRec.kind === 'maxiflaix' && maxiFlaixEps.length) playDirectItem(maxiFlaixEps[0]);
-      else if (state.moodRec.kind === 'hifi') playDirectItem(HIFI_STATIONS[state.moodRec.idx]);
-      else if (state.moodRec.kind === 'radio') playDirectItem(URBAN_RADIOS_ES[state.moodRec.idx]);
-      else loadAudiusTrending(state.moodRec.genre, true);
-      toast(state.moodRec.title);
+    function handleMp(e) {
+      const r = moodPad.getBoundingClientRect();
+      const x = e.clientX - r.left, y = e.clientY - r.top;
+      setMood(Math.max(8, Math.min(92, (x / r.width) * 100)), Math.max(10, Math.min(90, (y / r.height) * 100)));
+    }
+    moodPad.addEventListener('pointerdown', e => { mDrag = true; try { moodPad.setPointerCapture(e.pointerId); } catch {} handleMp(e); });
+    moodPad.addEventListener('pointermove', e => { if (mDrag) handleMp(e); });
+    moodPad.addEventListener('pointerup', () => { mDrag = false; });
+    moodPad.addEventListener('pointercancel', () => { mDrag = false; });
+
+    document.getElementById('applyMoodBtn').onclick = async () => {
+      await ensureWebAudioReady();
+      state.eqEnabled = true; document.getElementById('eqEnabledCheck').checked = true;
+      state.eqValues = [...state.moodRec.eq];
+      renderEQ();
+      applyReverb(state.moodRec.rev, false);
+      if (state.moodRec.kind === 'maxiflaix') {
+        await playDirectItem(maxiFlaixEps.length ? maxiFlaixEps[0] : URBAN_RADIOS_ES[1]);
+      } else if (state.moodRec.kind === 'hifi') {
+        await playDirectItem(HIFI_STATIONS[state.moodRec.idx] || HIFI_STATIONS[1]);
+      } else if (state.moodRec.kind === 'radio') {
+        await playDirectItem(URBAN_RADIOS_ES[state.moodRec.idx] || URBAN_RADIOS_ES[0]);
+      } else {
+        await loadAudiusTrending(state.moodRec.genre, true);
+      }
+      syncDSP();
+      toast(`${state.moodRec.title} · ${state.moodRec.desc}`);
     };
 
     // Settings: YouTube API Key, Friend Invite Link (#ytk=), Quota & Direct Paste

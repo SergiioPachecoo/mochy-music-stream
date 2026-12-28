@@ -1018,10 +1018,18 @@
           <p id="mfSyncInfo" class="text-[12.5px] text-white/60">Sesiones de viernes 23:00 a madrugada del domingo · recopilación automática cada domingo a las 20:00</p>
         </div>
         <div class="flex flex-wrap gap-2 shrink-0">
+          <button id="mfResumeBtn" class="hidden px-4 py-2.5 rounded-full btn-ice text-[12.5px] font-bold">Continuar sesión</button>
           <button id="mfPlayWeekend" class="px-4 py-2.5 rounded-full btn-ice text-[12.5px]">Reproducir finde</button>
           <button id="mfPlayLiveFlaix" class="px-4 py-2.5 rounded-full glass-pill text-white text-[12.5px] font-medium transition">Flaix FM directo</button>
           <button id="mfPlayRandom" class="px-4 py-2.5 rounded-full glass-pill text-white text-[12.5px] font-medium transition">Aleatorio</button>
         </div>
+      </div>
+
+      <div id="mfStatusChips" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
+        <button class="mf-status px-3.5 py-1.5 rounded-full text-[12px] btn-ice shrink-0" data-s="all">Todos</button>
+        <button class="mf-status px-3.5 py-1.5 rounded-full text-[12px] font-medium glass-pill text-white/80 shrink-0" data-s="in_progress">A medias</button>
+        <button class="mf-status px-3.5 py-1.5 rounded-full text-[12px] font-medium glass-pill text-white/80 shrink-0" data-s="unplayed">Sin escuchar</button>
+        <button class="mf-status px-3.5 py-1.5 rounded-full text-[12px] font-medium glass-pill text-white/80 shrink-0" data-s="completed">Completados</button>
       </div>
 
       <div id="mfWeekChips" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-1"></div>
@@ -1475,9 +1483,12 @@
 
             <!-- Inline Controls + Scrubber (effortless glance while driving) -->
             <div class="flex flex-col sm:flex-row items-center gap-2.5 sm:gap-4">
-              <div class="flex items-center justify-center sm:justify-start gap-2.5 sm:gap-3 shrink-0">
+              <div class="flex items-center justify-center sm:justify-start gap-2 sm:gap-2.5 shrink-0">
                 <button id="aaShuffle" title="Aleatorio" class="w-8 h-8 rounded-full text-white/55 hover:text-white hover:bg-white/[0.1] flex items-center justify-center transition">
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+                </button>
+                <button id="aaBack30" title="Retroceder 30 segundos" class="hidden sona-skip30-ctrl w-9 h-9 sm:w-10 sm:h-10 rounded-full fp-ghost-btn text-white/90 hover:text-white items-center justify-center transition" aria-label="Retroceder 30 segundos">
+                  <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="currentColor"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/><text x="12" y="15.8" text-anchor="middle" font-size="7.2" font-weight="800" font-family="Inter,sans-serif">30</text></svg>
                 </button>
                 <button id="aaPrev" title="Anterior" class="w-10 h-10 sm:w-11 sm:h-11 rounded-full fp-ghost-btn text-white/95 hover:text-white flex items-center justify-center">
                   <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
@@ -1487,6 +1498,9 @@
                 </button>
                 <button id="aaNext" title="Siguiente" class="w-10 h-10 sm:w-11 sm:h-11 rounded-full fp-ghost-btn text-white/95 hover:text-white flex items-center justify-center">
                   <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
+                </button>
+                <button id="aaFwd30" title="Avanzar 30 segundos" class="hidden sona-skip30-ctrl w-9 h-9 sm:w-10 sm:h-10 rounded-full fp-ghost-btn text-white/90 hover:text-white items-center justify-center transition" aria-label="Avanzar 30 segundos">
+                  <svg class="w-[19px] h-[19px]" viewBox="0 0 24 24" fill="currentColor"><path d="M18 13c0 3.31-2.69 6-6 6s-6-2.69-6-6 2.69-6 6-6v4l5-5-5-5v4c-4.42 0-8 3.58-8 8s3.58 8 8 8 8-3.58 8-8h-2z"/><text x="12" y="15.8" text-anchor="middle" font-size="7.2" font-weight="800" font-family="Inter,sans-serif">30</text></svg>
                 </button>
                 <button id="aaRepeat" title="Modo repetición" class="h-8 px-2 rounded-full text-white/60 hover:text-white hover:bg-white/[0.1] flex items-center gap-1 transition">
                   <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
@@ -1548,18 +1562,20 @@
       </div>
 
       <!-- ============== CAR TAB 3: DEDICATED MAXIFLAIX TAB ============== -->
-      <div id="car-maxiflaix" class="hidden flex-1 flex flex-col gap-3 min-h-0">
+      <div id="car-maxiflaix" class="hidden flex-1 flex flex-col gap-2.5 min-h-0">
         <div class="flex flex-wrap items-center justify-between gap-2 px-1 shrink-0">
           <div>
             <h2 class="text-[17px] sm:text-[19px] font-bold text-white">MaxiFlaix · Sesiones 1 h</h2>
             <p id="aaMaxiSub" class="text-[11.5px] text-white/55">Recopilación semanal automática de fin de semana</p>
           </div>
-          <div class="flex items-center gap-2 shrink-0">
+          <div class="flex flex-wrap items-center gap-2 shrink-0">
+            <button id="aaMfResumeBtn" class="hidden px-3.5 py-1.5 rounded-full btn-ice text-[11.5px] font-bold transition">Continuar</button>
             <button id="aaMfMarathonBtn" class="px-3.5 py-1.5 rounded-full btn-ice text-[11.5px] font-bold transition">Maratón finde</button>
-            <button id="aaMfLatestBtn" class="px-3 py-1.5 rounded-full glass-pill text-[11.5px] font-semibold text-white/90 hover:text-white transition">Última sesión</button>
-            <button id="aaMfRandomBtn" class="px-3 py-1.5 rounded-full glass-pill text-[11.5px] font-semibold text-white/90 hover:text-white transition">Aleatoria 1h</button>
+            <button id="aaMfLatestBtn" class="px-3.5 py-1.5 rounded-full glass-pill text-[11.5px] font-semibold text-white/90 hover:text-white transition">Última sesión</button>
+            <button id="aaMfRandomBtn" class="px-3.5 py-1.5 rounded-full glass-pill text-[11.5px] font-semibold text-white/90 hover:text-white transition">Aleatoria 1h</button>
           </div>
         </div>
+        <div id="aaMfStatusChips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0 px-0.5"></div>
         <div id="aaMfWeekChips" class="flex items-center gap-1.5 overflow-x-auto no-scrollbar shrink-0 px-0.5"></div>
         <div id="aaMaxiGrid" class="flex-1 overflow-y-auto no-scrollbar grid grid-cols-2 sm:grid-cols-4 md:grid-cols-5 gap-3.5 sm:gap-4 content-start pb-2"></div>
       </div>
@@ -1634,10 +1650,13 @@
         </div>
 
         <!-- Zone 2: Center Transport + Thin Seek Scrubber -->
-        <div class="flex-1 max-w-[490px] flex flex-col items-center gap-1">
-          <div class="flex items-center gap-3.5">
+        <div class="flex-1 max-w-[520px] flex flex-col items-center gap-1">
+          <div class="flex items-center gap-2.5">
             <button id="dockShuffleBtn" title="Aleatorio" class="w-7 h-7 rounded-full text-white/55 hover:text-white flex items-center justify-center transition">
               <svg class="w-[15px] h-[15px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+            </button>
+            <button id="dockBack30" title="Retroceder 30 segundos" class="hidden sona-skip30-ctrl w-7 h-7 rounded-full text-white/75 hover:text-white hover:bg-white/[0.08] items-center justify-center transition" aria-label="Retroceder 30 segundos">
+              <svg class="w-[17px] h-[17px]" viewBox="0 0 24 24" fill="currentColor"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/><text x="12" y="15.8" text-anchor="middle" font-size="7.2" font-weight="800" font-family="Inter,sans-serif">30</text></svg>
             </button>
             <button id="dockPrevBtn" title="Anterior" class="w-8 h-8 rounded-full text-white/85 hover:text-white hover:bg-white/[0.08] flex items-center justify-center transition">
               <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
@@ -1647,6 +1666,9 @@
             </button>
             <button id="dockNextBtn" title="Siguiente" class="w-8 h-8 rounded-full text-white/85 hover:text-white hover:bg-white/[0.08] flex items-center justify-center transition">
               <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
+            </button>
+            <button id="dockFwd30" title="Avanzar 30 segundos" class="hidden sona-skip30-ctrl w-7 h-7 rounded-full text-white/75 hover:text-white hover:bg-white/[0.08] items-center justify-center transition" aria-label="Avanzar 30 segundos">
+              <svg class="w-[17px] h-[17px]" viewBox="0 0 24 24" fill="currentColor"><path d="M18 13c0 3.31-2.69 6-6 6s-6-2.69-6-6 2.69-6 6-6v4l5-5-5-5v4c-4.42 0-8 3.58-8 8s3.58 8 8 8 8-3.58 8-8h-2z"/><text x="12" y="15.8" text-anchor="middle" font-size="7.2" font-weight="800" font-family="Inter,sans-serif">30</text></svg>
             </button>
             <button id="dockRepeatBtn" title="Modo repetición" class="px-1.5 h-7 rounded-full text-ice hover:text-white flex items-center gap-1 transition">
               <svg class="w-[14px] h-[14px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
@@ -1917,18 +1939,29 @@
             <span id="fpCurTime" class="hidden lg:inline text-[11px] font-mono tabular-nums text-white/55 w-9 text-right shrink-0">0:00</span>
             <input id="fpSeek" type="range" min="0" max="1000" value="0" class="w-full lg:flex-1 clean-range" />
             <span id="fpDurTime" class="hidden lg:inline text-[11px] font-mono tabular-nums text-white/55 w-9 shrink-0">0:00</span>
-            <!-- Mobile time readout mirrors values smoothly -->
-            <div class="flex lg:hidden justify-between text-[10.5px] font-mono tabular-nums text-white/55">
+            <!-- Mobile time readout mirrors values smoothly + compact ±30s skip buttons (0 extra vertical height!) -->
+            <div class="flex lg:hidden items-center justify-between text-[10.5px] font-mono tabular-nums text-white/55">
               <span id="fpCurTimeMob">0:00</span>
-              <span id="fpTimerMini" class="text-ice"></span>
+              <div class="flex items-center gap-2">
+                <button id="fpBack30Mob" title="Retroceder 30 s" class="hidden sona-skip30-ctrl px-2 py-0.5 rounded-full bg-white/[0.08] hover:bg-white/[0.16] text-white/85 text-[10px] font-sans font-semibold items-center gap-1 transition">
+                  <span>−30s</span>
+                </button>
+                <span id="fpTimerMini" class="text-ice"></span>
+                <button id="fpFwd30Mob" title="Avanzar 30 s" class="hidden sona-skip30-ctrl px-2 py-0.5 rounded-full bg-white/[0.08] hover:bg-white/[0.16] text-white/85 text-[10px] font-sans font-semibold items-center gap-1 transition">
+                  <span>+30s</span>
+                </button>
+              </div>
               <span id="fpDurTimeMob">0:00</span>
             </div>
           </div>
 
           <!-- Transport Controls (centered on mobile, left of horizon pill on desktop!) -->
-          <div class="lg:order-1 flex items-center justify-between lg:justify-start lg:gap-2 px-1 sm:px-4 lg:px-0 shrink-0">
+          <div class="lg:order-1 flex items-center justify-between lg:justify-start lg:gap-1.5 px-1 sm:px-4 lg:px-0 shrink-0">
             <button id="fpShuffleBtn" title="Aleatorio" class="w-9 h-9 rounded-full text-white/55 hover:text-white flex items-center justify-center transition relative">
               <svg class="w-[17px] h-[17px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M16 3h5v5M4 20L21 3M21 16v5h-5M15 15l6 6M4 4l5 5"/></svg>
+            </button>
+            <button id="fpBack30" title="Retroceder 30 segundos" class="hidden sona-skip30-desk w-8 h-8 rounded-full text-white/80 hover:text-white hover:bg-white/[0.1] items-center justify-center transition" aria-label="Retroceder 30 segundos">
+              <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="currentColor"><path d="M12 5V1L7 6l5 5V7c3.31 0 6 2.69 6 6s-2.69 6-6 6-6-2.69-6-6H4c0 4.42 3.58 8 8 8s8-3.58 8-8-3.58-8-8-8z"/><text x="12" y="15.8" text-anchor="middle" font-size="7.2" font-weight="800" font-family="Inter,sans-serif">30</text></svg>
             </button>
             <button id="fpPrev" class="w-10 h-10 rounded-full text-white hover:bg-white/[0.1] flex items-center justify-center transition">
               <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
@@ -1938,6 +1971,9 @@
             </button>
             <button id="fpNext" class="w-10 h-10 rounded-full text-white hover:bg-white/[0.1] flex items-center justify-center transition">
               <svg class="w-5 h-5" viewBox="0 0 24 24" fill="currentColor"><path d="M16 6h2v12h-2zM6 18l8.5-6L6 6z"/></svg>
+            </button>
+            <button id="fpFwd30" title="Avanzar 30 segundos" class="hidden sona-skip30-desk w-8 h-8 rounded-full text-white/80 hover:text-white hover:bg-white/[0.1] items-center justify-center transition" aria-label="Avanzar 30 segundos">
+              <svg class="w-[18px] h-[18px]" viewBox="0 0 24 24" fill="currentColor"><path d="M18 13c0 3.31-2.69 6-6 6s-6-2.69-6-6 2.69-6 6-6v4l5-5-5-5v4c-4.42 0-8 3.58-8 8s3.58 8 8 8 8-3.58 8-8h-2z"/><text x="12" y="15.8" text-anchor="middle" font-size="7.2" font-weight="800" font-family="Inter,sans-serif">30</text></svg>
             </button>
             <button id="fpRepeatBtn" title="Modo de repetición / sugerencias" class="w-9 h-9 rounded-full text-ice hover:text-white flex flex-col items-center justify-center transition relative">
               <svg class="w-[16px] h-[16px]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M17 1l4 4-4 4"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><path d="M7 23l-4-4 4-4"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
@@ -2602,10 +2638,10 @@
     const fmt = s => { const n = Math.max(0, Math.floor(s || 0)); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; };
     const coverHTML = url => `<img src="${esc(url || FALLBACK_ART)}" class="w-full h-full object-cover" loading="lazy" onerror="this.src='${FALLBACK_ART}'" />`;
     const loadLS = (k, d) => { try { const v = localStorage.getItem('sona_' + k); return v ? JSON.parse(v) : d; } catch { return d; } };
-    const SYNCED_LS_KEYS = new Set(['playlists', 'favs', 'pinned', 'recent', 'ytApiKey', 'memories']);
-    const saveLS = (k, v) => {
+    const SYNCED_LS_KEYS = new Set(['playlists', 'favs', 'pinned', 'recent', 'ytApiKey', 'memories', 'maxiProgress']);
+    const saveLS = (k, v, skipCloud = false) => {
       try { localStorage.setItem('sona_' + k, JSON.stringify(v)); } catch {}
-      if (!window.__sonaApplyingCloud && SYNCED_LS_KEYS.has(k) && window.SonaCloud?.schedulePush) {
+      if (!skipCloud && !window.__sonaApplyingCloud && SYNCED_LS_KEYS.has(k) && window.SonaCloud?.schedulePush) {
         window.SonaCloud.schedulePush();
       }
     };
@@ -2651,9 +2687,185 @@
 
     let favItems = loadLS('favs', []);
     let MEMORIES = loadLS('memories', {});
+    let maxiProgress = loadLS('maxiProgress', {}); // { [epId]: { p: sec, d: durSec, done: bool, u: unixSec } }
     let liveJamQueue = loadLS('jamLive', []);
     let sharedPlaylist = loadLS('jamList', []);
     let ytApiKey = loadLS('ytApiKey', '');
+
+    // ==================== MAXIFLAIX PROGRESS, RESUME & COMPLETION ENGINE ====================
+    const MAXI_START_MIN_SEC = 15;
+    const MAXI_DONE_RATIO = 0.95;
+    const MAXI_DONE_TAIL_SEC = 45;
+
+    function sanitizeMaxiProgressMap(raw) {
+      const out = {};
+      if (!raw || typeof raw !== 'object') return out;
+      for (const [k, v] of Object.entries(raw)) {
+        if (!k || !v || typeof v !== 'object') continue;
+        const p = Math.max(0, Math.floor(Number(v.p) || 0));
+        const d = Math.max(0, Math.floor(Number(v.d) || 0));
+        const done = Boolean(v.done);
+        const u = Math.max(0, Math.floor(Number(v.u) || 0));
+        if (!done && p < 1 && u === 0) continue;
+        out[k] = { p, d, done, u };
+      }
+      return out;
+    }
+    maxiProgress = sanitizeMaxiProgressMap(maxiProgress);
+
+    function mergeMaxiProgressMaps(baseMap, incomingMap) {
+      const merged = sanitizeMaxiProgressMap(baseMap);
+      const inc = sanitizeMaxiProgressMap(incomingMap);
+      let baseHadNewer = false;
+      for (const [k, iv] of Object.entries(inc)) {
+        const bv = merged[k];
+        if (!bv) {
+          merged[k] = iv;
+        } else if (iv.u > bv.u) {
+          merged[k] = iv;
+        } else if (bv.u > iv.u) {
+          baseHadNewer = true;
+        } else if (iv.done !== bv.done || iv.p !== bv.p) {
+          merged[k] = {
+            p: Math.max(bv.p, iv.p),
+            d: Math.max(bv.d, iv.d),
+            done: bv.done || iv.done,
+            u: Math.max(bv.u, iv.u)
+          };
+        }
+      }
+      for (const k of Object.keys(merged)) {
+        if (!(k in inc)) baseHadNewer = true;
+      }
+      return { merged, baseHadNewer };
+    }
+
+    function getMaxiProg(id, fallbackDur = 3600) {
+      const rec = (maxiProgress && id) ? maxiProgress[id] : null;
+      const d = Math.max(60, Math.floor(Number(rec?.d) || Number(fallbackDur) || 3600));
+      const p = Math.max(0, Math.min(d, Math.floor(Number(rec?.p) || 0)));
+      const done = Boolean(rec?.done);
+      const u = Number(rec?.u) || 0;
+      if (done) {
+        return { p: d, d, done: true, status: 'completed', pct: 100, remainingSec: 0, u };
+      }
+      if (p >= MAXI_START_MIN_SEC) {
+        const pct = Math.max(1, Math.min(99, Math.round((p / d) * 100)));
+        return { p, d, done: false, status: 'in_progress', pct, remainingSec: Math.max(0, d - p), u };
+      }
+      return { p, d, done: false, status: 'unplayed', pct: 0, remainingSec: d, u };
+    }
+
+    function getMaxiResumeSec(ep) {
+      if (!ep || ep.type !== 'maxiflaix') return 0;
+      const info = getMaxiProg(ep.id, ep.duration || 3600);
+      if (info.status !== 'in_progress') return 0;
+      if (info.p >= info.d - 20) return 0;
+      return info.p;
+    }
+
+    function formatRemainingLabel(remSec) {
+      const mins = Math.ceil(Math.max(0, remSec) / 60);
+      if (mins <= 1) return 'Queda <1 min';
+      return `Quedan ${mins} min`;
+    }
+
+    function getLatestInProgressMaxi() {
+      let bestEp = null;
+      let bestU = -1;
+      for (const ep of maxiFlaixEps) {
+        const info = getMaxiProg(ep.id, ep.duration || 3600);
+        if (info.status === 'in_progress' && info.u >= bestU) {
+          bestU = info.u;
+          bestEp = { ep, info };
+        }
+      }
+      return bestEp;
+    }
+
+    function refreshMaxiProgressViews() {
+      if (typeof renderHomeMaxiShelf === 'function') renderHomeMaxiShelf();
+      if (typeof renderMaxiFlaixList === 'function') renderMaxiFlaixList();
+      if (typeof renderCarMaxiFlaix === 'function') renderCarMaxiFlaix();
+    }
+
+    function syncMaxiProgressToAndroid() {
+      try {
+        if (window.SonaAndroid && typeof window.SonaAndroid.syncMaxiProgress === 'function') {
+          window.SonaAndroid.syncMaxiProgress(JSON.stringify(maxiProgress || {}));
+        }
+      } catch {}
+    }
+
+    let lastMaxiUiSig = '';
+    function saveMaxiProgress(id, posSec, durSec, opts = {}) {
+      if (!id) return;
+      const ep = maxiFlaixEps.find(x => x.id === id);
+      const prev = maxiProgress[id] || null;
+      const d = Math.max(60, Math.floor(Number(durSec) || Number(prev?.d) || Number(ep?.duration) || 3600));
+      let p = Math.max(0, Math.min(d, Math.floor(Number(posSec) || 0)));
+      const nowU = Math.floor(Date.now() / 1000);
+      let done = false;
+
+      if (opts.forceReset) {
+        p = 0;
+        done = false;
+      } else if (opts.forceDone) {
+        p = d;
+        done = true;
+      } else {
+        const autoDone = d >= 180 && (p / d >= MAXI_DONE_RATIO || (d - p) <= MAXI_DONE_TAIL_SEC);
+        if (autoDone) {
+          p = d;
+          done = true;
+        } else if (p < MAXI_START_MIN_SEC && !opts.allowEarlyOverwrite) {
+          // Don't accidentally wipe an already-completed or further-along marker on instant skip (<15s)
+          if (prev && (prev.done || prev.p >= MAXI_START_MIN_SEC)) return;
+          return;
+        }
+      }
+
+      const prevStatus = prev?.done ? 'c' : ((prev?.p || 0) >= MAXI_START_MIN_SEC ? 'i' : 'u');
+      const nextStatus = done ? 'c' : (p >= MAXI_START_MIN_SEC ? 'i' : 'u');
+      maxiProgress[id] = { p, d, done, u: nowU };
+      saveLS('maxiProgress', maxiProgress, !opts.pushCloud);
+      syncMaxiProgressToAndroid();
+
+      const uiSig = `${id}|${nextStatus}|${Math.floor(p / 15)}`;
+      if (opts.refreshUi || prevStatus !== nextStatus || uiSig !== lastMaxiUiSig) {
+        lastMaxiUiSig = uiSig;
+        refreshMaxiProgressViews();
+      }
+    }
+
+    function toggleMaxiDone(id) {
+      if (!id) return;
+      const ep = maxiFlaixEps.find(x => x.id === id);
+      const info = getMaxiProg(id, ep?.duration || 3600);
+      if (info.done) {
+        saveMaxiProgress(id, 0, info.d, { forceReset: true, pushCloud: true, refreshUi: true });
+        toast('Sesión marcada como sin escuchar (0:00)');
+      } else {
+        saveMaxiProgress(id, info.d, info.d, { forceDone: true, pushCloud: true, refreshUi: true });
+        toast('Sesión marcada como completada ✓');
+      }
+    }
+
+    function resetMaxiProgress(id) {
+      if (!id) return;
+      const ep = maxiFlaixEps.find(x => x.id === id);
+      const d = ep?.duration || 3600;
+      saveMaxiProgress(id, 0, d, { forceReset: true, pushCloud: true, refreshUi: true });
+      if (state.current?.id === id) seekToSeconds(0);
+      toast('Progreso reiniciado a 0:00');
+    }
+
+    function flushActiveMaxiProgress(pushCloud = true) {
+      if (state.current?.type !== 'maxiflaix') return;
+      const cur = getCurTime();
+      const dur = getDurTime() || state.current.duration || 3600;
+      saveMaxiProgress(state.current.id, cur, dur, { pushCloud, refreshUi: true });
+    }
 
     // Auto-import key from friend invite link (#ytk=...) and immediately wipe it from the address bar!
     (function importInviteKey() {
@@ -2766,7 +2978,7 @@
     const state = {
       account: ACCOUNTS[0], jamSenderId: 's', jamMode: 'live',
       activeTab: 'home', studioSub: 'dj', carMode: false, carTab: 'now', searchFilter: 'all',
-      mfHourFilter: 'all', mfWeekFilter: 'all', aaMfWeek: 'all',
+      mfHourFilter: 'all', mfWeekFilter: 'all', mfStatusFilter: 'all', aaMfWeek: 'all', aaMfStatus: 'all',
       activeDeck: 'A', usingFallback: false, deckItem: { A: null, B: null }, djMixStyle: 'bassswap',
       current: null, isPlaying: false, djMixing: false, autoMixedCurrent: false,
       playerOpen: false, skin: 'immersive', mediaMode: 'audio', atmoMode: 'fluid',
@@ -3064,6 +3276,10 @@
         navigator.mediaSession.setActionHandler('pause', togglePlay);
         navigator.mediaSession.setActionHandler('nexttrack', () => nextItem(false));
         navigator.mediaSession.setActionHandler('previoustrack', prevItem);
+        const canSeek = Boolean(state.current && (state.current.type === 'maxiflaix' || state.current.type === 'audius' || state.current.type === 'youtube'));
+        navigator.mediaSession.setActionHandler('seekbackward', canSeek ? (d => skipBySeconds(-(d?.seekOffset || 30))) : null);
+        navigator.mediaSession.setActionHandler('seekforward', canSeek ? (d => skipBySeconds(d?.seekOffset || 30)) : null);
+        navigator.mediaSession.setActionHandler('seekto', canSeek ? (d => { if (typeof d?.seekTime === 'number') seekToSeconds(d.seekTime); }) : null);
       } catch {}
     }
 
@@ -3250,7 +3466,27 @@
       } catch {}
     }
 
+    function applyAudioResumePosition(el, resumeSec) {
+      if (!el || !(resumeSec > 0)) return;
+      let applied = false;
+      const seekNow = () => {
+        if (applied) return;
+        const d = Number(el.duration || 0);
+        if (d > 0 && resumeSec >= d - 5) { applied = true; return; }
+        try {
+          el.currentTime = resumeSec;
+          applied = true;
+        } catch {}
+      };
+      if (el.readyState >= 1) seekNow();
+      el.addEventListener('loadedmetadata', seekNow, { once: true });
+      el.addEventListener('canplay', seekNow, { once: true });
+    }
+
     function stopAll() {
+      if (state.current?.type === 'maxiflaix') {
+        flushActiveMaxiProgress(true);
+      }
       if (!inSmoothMixSwitch) {
         mixSessionId++;
         state.djMixing = false;
@@ -3300,6 +3536,8 @@
       document.getElementById('lrcSyncReadout').textContent = '0.0s';
       recordRecent(item);
 
+      const resumeSec = item.type === 'maxiflaix' ? getMaxiResumeSec(item) : 0;
+
       if (!preserveQueue) rebuildDjQueueFrom(item);
       else {
         if (djUpNextQueue.length && sameTrackRef(djUpNextQueue[0], item)) djUpNextQueue.shift();
@@ -3316,7 +3554,7 @@
         try {
           state.usingNativeAudio = true;
           state.isPlaying = true;
-          state.nativePosSec = 0;
+          state.nativePosSec = resumeSec;
           state.nativeDurSec = item.duration || 0;
           window.SonaAndroid.playNativeStream(JSON.stringify({
             id: item.id,
@@ -3326,9 +3564,10 @@
             album: item.album || '',
             cover: upgradeCoverUrl(item.cover || ''),
             streamUrl: item.streamUrl,
-            startPositionMs: 0,
+            startPositionMs: Math.round(resumeSec * 1000),
             volume: Number(document.getElementById('masterVol').value) / 100
           }));
+          if (resumeSec >= MAXI_START_MIN_SEC) toast(`Reanudando en ${fmt(resumeSec)}`);
           updatePlayerUI();
           if (item.type === 'audius') {
             fetchExactLyrics(item.artist, item.title, item.duration || 0);
@@ -3363,8 +3602,10 @@
           state.usingFallback = true;
           fallbackEl.volume = Number(document.getElementById('masterVol').value) / 100;
           fallbackEl.src = playSrc;
+          if (resumeSec > 0) applyAudioResumePosition(fallbackEl, resumeSec);
           await fallbackEl.play();
           state.isPlaying = true;
+          if (resumeSec >= MAXI_START_MIN_SEC) toast(`Reanudando en ${fmt(resumeSec)}`);
           updatePlayerUI();
         } catch {
           state.usingFallback = false;
@@ -3383,8 +3624,10 @@
         try {
           deckEls.A.src = playSrc;
           applyPlaybackRate(deckEls.A, null, item);
+          if (resumeSec > 0) applyAudioResumePosition(deckEls.A, resumeSec);
           await deckEls.A.play();
           if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+          if (resumeSec >= MAXI_START_MIN_SEC) toast(`Reanudando en ${fmt(resumeSec)}`);
           syncDSP();
         } catch {
           try {
@@ -3392,7 +3635,9 @@
             state.usingFallback = true;
             fallbackEl.volume = Number(document.getElementById('masterVol').value) / 100;
             fallbackEl.src = playSrc;
+            if (resumeSec > 0) applyAudioResumePosition(fallbackEl, resumeSec);
             await fallbackEl.play();
+            if (resumeSec >= MAXI_START_MIN_SEC) toast(`Reanudando en ${fmt(resumeSec)}`);
             updatePlayerUI();
           } catch {
             toast('No se pudo conectar esta señal ahora');
@@ -3761,6 +4006,9 @@
         if (el.paused) { el.play().catch(() => {}); state.isPlaying = true; }
         else { el.pause(); state.isPlaying = false; }
       }
+      if (!state.isPlaying && state.current?.type === 'maxiflaix') {
+        flushActiveMaxiProgress(true);
+      }
       updatePlayerUI();
     }
 
@@ -3823,6 +4071,10 @@
 
     async function handleTrackEnded() {
       if (!state.current) return;
+      if (state.current.type === 'maxiflaix') {
+        const d = getDurTime() || state.current.duration || 3600;
+        saveMaxiProgress(state.current.id, d, d, { forceDone: true, pushCloud: true, refreshUi: true });
+      }
       // 1. Repeat ONE (loop current track infinitely)
       if (state.repeatMode === 'one') {
         seekToSeconds(0);
@@ -3983,7 +4235,30 @@
       return 0;
     }
 
-    function seekToSeconds(sec) {
+    function syncTimeDisplayNow(cur, dur) {
+      const curStr = fmt(cur), durStr = dur > 0 ? fmt(dur) : 'LIVE';
+      ['fpCurTime', 'fpCurTimeMob', 'dockCurTime', 'aaCurTime'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = curStr;
+      });
+      ['fpDurTime', 'fpDurTimeMob', 'dockDurTime', 'aaDurTime'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = durStr;
+      });
+      if (dur > 0) {
+        const ratio = Math.max(0, Math.min(1, cur / dur));
+        const sv = Math.round(ratio * 1000);
+        ['fpSeek', 'dockSeek', 'aaSeek'].forEach(id => {
+          const s = document.getElementById(id);
+          if (s) { s.value = sv; syncRangeTrack(s); }
+        });
+        const mpB = document.getElementById('miniProgBar');
+        if (mpB) mpB.style.width = `${(ratio * 100).toFixed(1)}%`;
+      }
+    }
+
+    function seekToSeconds(sec, fromUser = true) {
+      if (!state.current) return;
       const dur = getDurTime();
       const clamped = dur > 0 ? Math.max(0, Math.min(dur - 0.5, sec)) : Math.max(0, sec);
       if (state.current?.type === 'youtube' && ytReady && ytPlayer?.seekTo) {
@@ -3996,8 +4271,31 @@
       } else if (canSpeedShift(state.current)) {
         try { deckEls[state.activeDeck].currentTime = clamped; } catch {}
       }
+      syncTimeDisplayNow(clamped, dur);
       syncActiveLyric(true);
+      if (state.current?.type === 'maxiflaix') {
+        saveMaxiProgress(state.current.id, clamped, dur || state.current.duration || 3600, {
+          allowEarlyOverwrite: fromUser,
+          pushCloud: true,
+          refreshUi: true
+        });
+      }
+      if (typeof syncAndroidPlayback === 'function') syncAndroidPlayback(true);
     }
+
+    function skipBySeconds(deltaSec = 30) {
+      if (!state.current || !canSeekTrack(state.current)) return;
+      const cur = getCurTime();
+      const dur = getDurTime();
+      const target = Math.max(0, dur > 0 ? Math.min(dur - 1, cur + deltaSec) : cur + deltaSec);
+      seekToSeconds(target, true);
+      toast(`${deltaSec > 0 ? '+' : ''}${deltaSec}s · ${fmt(target)}`);
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'hidden') flushActiveMaxiProgress(true);
+    });
+    window.addEventListener('pagehide', () => flushActiveMaxiProgress(true));
 
     // ==================== PRECISION LYRICS ENGINE (VERIFIED ARTIST + TITLE + DURATION!) ====================
     function parseLRC(txt) {
@@ -5078,6 +5376,30 @@
     }
 
     // ==================== MAXIFLAIX ARCHIVE ====================
+    function renderHomeMaxiShelf() {
+      const shelf = document.getElementById('homeMaxiShelf');
+      if (!shelf || !maxiFlaixEps.length) return;
+      shelf.innerHTML = maxiFlaixEps.slice(0, 12).map((e, i) => {
+        const prog = getMaxiProg(e.id, e.duration);
+        const subHtml = prog.status === 'completed'
+          ? `<div class="text-[11px] text-emerald-300/90 font-medium truncate">✓ Completado</div>`
+          : (prog.status === 'in_progress'
+            ? `<div class="text-[11px] text-ice font-medium truncate">Reanudar · ${fmt(prog.p)}</div>
+               <div class="mt-1 h-[3px] w-full rounded-full bg-white/[0.1] overflow-hidden"><div class="h-full bg-[#dfd9fa] rounded-full" style="width:${prog.pct}%"></div></div>`
+            : `<div class="text-[11.5px] text-white/55 truncate">${esc(e.weekLabel)}</div>`);
+        return `
+          <button class="mf-home-card shrink-0 w-[156px] text-left group" data-i="${i}">
+            <div class="w-[156px] h-[156px] rounded-[16px] overflow-hidden bg-black/35 shadow-[0_14px_34px_rgba(0,0,0,0.42)] ring-1 ring-white/10 group-hover:scale-[1.025] transition">${coverHTML(e.cover)}</div>
+            <div class="mt-2.5 text-[13px] font-semibold ${prog.status === 'completed' ? 'text-white/70' : 'text-white'} truncate">${esc(e.title)}</div>
+            ${subHtml}
+          </button>`;
+      }).join('');
+      shelf.querySelectorAll('.mf-home-card').forEach(b => b.onclick = () => {
+        maxiFlaixQueue = [...maxiFlaixEps];
+        playDirectItem(maxiFlaixEps[Number(b.dataset.i)]);
+      });
+    }
+
     async function loadMaxiFlaix() {
       try {
         const data = await fetch('./maxiflaix.json').then(r => r.json());
@@ -5106,13 +5428,7 @@
           renderMaxiFlaixList();
         });
 
-        document.getElementById('homeMaxiShelf').innerHTML = maxiFlaixEps.slice(0, 12).map((e, i) => `
-          <button class="mf-home-card shrink-0 w-[156px] text-left group" data-i="${i}">
-            <div class="w-[156px] h-[156px] rounded-[16px] overflow-hidden bg-black/35 shadow-[0_14px_34px_rgba(0,0,0,0.42)] ring-1 ring-white/10 group-hover:scale-[1.025] transition">${coverHTML(e.cover)}</div>
-            <div class="mt-2.5 text-[13px] font-semibold text-white truncate">${esc(e.title)}</div>
-            <div class="text-[11.5px] text-white/55 truncate">${esc(e.weekLabel)}</div>
-          </button>`).join('');
-        document.querySelectorAll('.mf-home-card').forEach(b => b.onclick = () => { maxiFlaixQueue = [...maxiFlaixEps]; playDirectItem(maxiFlaixEps[Number(b.dataset.i)]); });
+        renderHomeMaxiShelf();
         renderMaxiFlaixList();
         renderRecentShelf();
         renderCarRecent();
@@ -5132,13 +5448,74 @@
       toast(`Maratón MaxiFlaix (${maxiFlaixQueue.length} sesiones)`);
     }
 
+    function matchesMaxiHour(ep, hourFilter) {
+      if (hourFilter === 'all') return true;
+      const h = String(ep.hour || '').trim();
+      const target = String(hourFilter).replace('h', '');
+      return h === hourFilter || h.startsWith(target + ':') || h === target;
+    }
+
     function renderMaxiFlaixList() {
       const box = document.getElementById('maxiFlaixList');
+      if (!box) return;
+
+      // Update Continue session button & live status filter counters
+      let cInProg = 0, cDone = 0, cUnplayed = 0;
+      for (const e of maxiFlaixEps) {
+        const st = getMaxiProg(e.id, e.duration).status;
+        if (st === 'completed') cDone++;
+        else if (st === 'in_progress') cInProg++;
+        else cUnplayed++;
+      }
+      const resBtn = document.getElementById('mfResumeBtn');
+      const latestProg = getLatestInProgressMaxi();
+      if (resBtn) {
+        if (latestProg) {
+          resBtn.textContent = `Continuar · ${fmt(latestProg.info.p)}`;
+          resBtn.title = `Reanudar ${latestProg.ep.title}`;
+          resBtn.classList.remove('hidden');
+          resBtn.onclick = () => {
+            maxiFlaixQueue = maxiFlaixEps.filter(x => x.weekId === latestProg.ep.weekId);
+            playDirectItem(latestProg.ep);
+          };
+        } else {
+          resBtn.classList.add('hidden');
+        }
+      }
+      const stRow = document.getElementById('mfStatusChips');
+      if (stRow) {
+        const labels = {
+          all: `Todos (${maxiFlaixEps.length})`,
+          in_progress: `A medias (${cInProg})`,
+          unplayed: `Sin escuchar (${cUnplayed})`,
+          completed: `Completados (${cDone})`
+        };
+        stRow.querySelectorAll('.mf-status').forEach(b => {
+          const k = b.dataset.s;
+          if (labels[k]) b.textContent = labels[k];
+          b.className = state.mfStatusFilter === k
+            ? 'mf-status px-3.5 py-1.5 rounded-full text-[12px] btn-ice shrink-0'
+            : 'mf-status px-3.5 py-1.5 rounded-full text-[12px] font-medium glass-pill text-white/80 shrink-0';
+          b.onclick = () => {
+            state.mfStatusFilter = k;
+            renderMaxiFlaixList();
+          };
+        });
+      }
+
       let list = maxiFlaixEps;
       if (state.mfWeekFilter !== 'all') list = list.filter(e => e.weekId === state.mfWeekFilter);
-      if (state.mfHourFilter !== 'all') list = list.filter(e => e.hour === state.mfHourFilter);
-      if (!list.length) { box.innerHTML = `<div class="py-10 text-center text-sm text-white/55">Sin sesiones para este filtro.</div>`; return; }
+      if (state.mfHourFilter !== 'all') list = list.filter(e => matchesMaxiHour(e, state.mfHourFilter));
+      if (state.mfStatusFilter !== 'all') list = list.filter(e => getMaxiProg(e.id, e.duration).status === state.mfStatusFilter);
+      if (!list.length) {
+        const emptyMsg = state.mfStatusFilter === 'in_progress'
+          ? 'No tienes sesiones MaxiFlaix a medias ahora mismo.'
+          : (state.mfStatusFilter === 'completed' ? 'Aún no has completado ninguna sesión MaxiFlaix.' : 'Sin sesiones para este filtro.');
+        box.innerHTML = `<div class="py-10 text-center text-sm text-white/55">${emptyMsg}</div>`;
+        return;
+      }
 
+      const curId = state.current?.id;
       const groups = new Map();
       for (const e of list) {
         if (!groups.has(e.weekId)) groups.set(e.weekId, { label: e.weekLabel, items: [] });
@@ -5151,14 +5528,35 @@
             <button class="mf-play-wk px-3.5 py-1.5 rounded-full btn-ice text-[11.5px]" data-w="${esc(wid)}">Reproducir finde</button>
           </div>
           <div class="grid grid-cols-1 sm:grid-cols-2 gap-1.5">
-            ${g.items.map(e => `
-              <button class="mf-ep-btn flex items-center gap-3 p-2 rounded-2xl hover:bg-white/[0.09] text-left transition" data-id="${esc(e.id)}">
-                <div class="w-11 h-11 rounded-xl overflow-hidden shrink-0 bg-black/40 ring-1 ring-white/10">${coverHTML(e.cover)}</div>
-                <div class="min-w-0 flex-1">
-                  <div class="text-[13px] font-medium text-white truncate">${esc(e.title)}</div>
-                  <div class="text-[11px] text-white/55 truncate">${esc(e.date)} · ${fmt(e.duration)}</div>
+            ${g.items.map(e => {
+              const prog = getMaxiProg(e.id, e.duration);
+              const isPlayingThis = curId === e.id;
+              const metaLine = prog.status === 'completed'
+                ? `<span class="text-emerald-300/90 font-medium">✓ Completado</span> · ${esc(e.date)}`
+                : (prog.status === 'in_progress'
+                  ? `<span class="text-ice font-medium">A medias · ${fmt(prog.p)} / ${fmt(prog.d)}</span> · ${formatRemainingLabel(prog.remainingSec)}`
+                  : `${esc(e.date)} · ${fmt(e.duration)}`);
+              const barHtml = prog.status === 'in_progress'
+                ? `<div class="mt-1.5 h-[3px] w-full rounded-full bg-white/[0.1] overflow-hidden"><div class="h-full bg-[#dfd9fa] rounded-full transition-[width] duration-300" style="width:${prog.pct}%"></div></div>`
+                : '';
+              return `
+              <div class="mf-ep-row flex items-center gap-2 p-2 rounded-2xl ${isPlayingThis ? 'bg-white/[0.1] ring-1 ring-[#dfd9fa]/35' : 'hover:bg-white/[0.08]'} transition">
+                <button class="mf-ep-btn flex items-center gap-3 min-w-0 flex-1 text-left" data-id="${esc(e.id)}">
+                  <div class="w-11 h-11 rounded-xl overflow-hidden shrink-0 bg-black/40 ring-1 ring-white/10">${coverHTML(e.cover)}</div>
+                  <div class="min-w-0 flex-1">
+                    <div class="text-[13px] font-medium ${isPlayingThis ? 'text-ice' : (prog.status === 'completed' ? 'text-white/65' : 'text-white')} truncate">${esc(e.title)}</div>
+                    <div class="text-[11px] text-white/55 truncate mt-0.5">${metaLine}</div>
+                    ${barHtml}
+                  </div>
+                </button>
+                <div class="flex items-center gap-1 shrink-0">
+                  ${prog.status === 'in_progress' ? `<button class="mf-reset-btn w-7 h-7 rounded-full text-white/45 hover:text-white hover:bg-white/[0.1] flex items-center justify-center transition" data-id="${esc(e.id)}" title="Reiniciar desde 0:00" aria-label="Reiniciar desde 0:00"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>` : ''}
+                  <button class="mf-done-btn w-7 h-7 rounded-full ${prog.status === 'completed' ? 'text-emerald-300 bg-emerald-400/15 hover:bg-emerald-400/25' : 'text-white/40 hover:text-white hover:bg-white/[0.1]'} flex items-center justify-center transition" data-id="${esc(e.id)}" title="${prog.status === 'completed' ? 'Marcar como sin escuchar' : 'Marcar como completado'}" aria-label="${prog.status === 'completed' ? 'Marcar como sin escuchar' : 'Marcar como completado'}">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
+                  </button>
                 </div>
-              </button>`).join('')}
+              </div>`;
+            }).join('')}
           </div>
         </div>`).join('');
 
@@ -5166,6 +5564,14 @@
       box.querySelectorAll('.mf-ep-btn').forEach(b => b.onclick = () => {
         const ep = maxiFlaixEps.find(x => x.id === b.dataset.id);
         if (ep) { maxiFlaixQueue = maxiFlaixEps.filter(x => x.weekId === ep.weekId); playDirectItem(ep); }
+      });
+      box.querySelectorAll('.mf-done-btn').forEach(b => b.onclick = e => {
+        e.stopPropagation();
+        toggleMaxiDone(b.dataset.id);
+      });
+      box.querySelectorAll('.mf-reset-btn').forEach(b => b.onclick = e => {
+        e.stopPropagation();
+        resetMaxiProgress(b.dataset.id);
       });
     }
 
@@ -5498,6 +5904,17 @@
         card.classList.toggle('ring-[#dfd9fa]/45', activeMatch);
       });
 
+      // Show ±30s skip buttons cleanly on all seekable tracks (MaxiFlaix, songs, Audius), hidden on live FM radios
+      const showSkip30 = Boolean(tr && canSeekTrack(tr));
+      document.querySelectorAll('.sona-skip30-ctrl').forEach(btn => {
+        btn.classList.toggle('hidden', !showSkip30);
+        btn.classList.toggle('flex', showSkip30);
+      });
+      document.querySelectorAll('.sona-skip30-desk').forEach(btn => {
+        btn.classList.toggle('hidden', true);
+        btn.classList.toggle('lg:flex', showSkip30);
+      });
+
       syncYouTubeSpeedBtns();
       updateDspStatusBanners();
       updateDeckCards();
@@ -5528,6 +5945,7 @@
         if (aaLw) { aaLw.textContent = ''; aaLw.classList.add('hidden'); }
         const fpLw = document.getElementById('fpLyricWhisper');
         if (fpLw) { fpLw.textContent = ''; fpLw.classList.add('hidden'); }
+        if (tr.type === 'maxiflaix') refreshMaxiProgressViews();
       }
 
       const coverUrl = upgradeCoverUrl(tr.cover || FALLBACK_ART);
@@ -5623,6 +6041,11 @@
           const aaS = document.getElementById('aaSeek');
           if (mpB) mpB.style.width = dur === 0 ? '100%' : '0%';
           if (aaS) { aaS.value = dur === 0 ? 1000 : 0; syncRangeTrack(aaS); }
+        }
+        if (state.current.type === 'maxiflaix' && half % 10 === 0 && cur > 0) {
+          saveMaxiProgress(state.current.id, cur, dur || state.current.duration || 3600, {
+            pushCloud: half % 60 === 0
+          });
         }
         const leadSec = state.current.type === 'youtube' ? 4.5 : 8;
         if (state.repeatMode !== 'one' && djUpNextQueue.length && (state.current.type === 'audius' || state.current.type === 'maxiflaix' || state.current.type === 'youtube') && dur > 30 && (dur - cur) < leadSec && (dur - cur) > 0.5 && !state.djMixing && !state.autoMixedCurrent && document.getElementById('djAutoCheck').checked) {
@@ -6436,6 +6859,8 @@
     function renderCarMaxiFlaix() {
       const box = document.getElementById('aaMaxiGrid');
       const wkBox = document.getElementById('aaMfWeekChips');
+      const stBox = document.getElementById('aaMfStatusChips');
+      const resBtn = document.getElementById('aaMfResumeBtn');
       const sub = document.getElementById('aaMaxiSub');
       if (!box) return;
       if (!maxiFlaixEps.length) {
@@ -6444,7 +6869,49 @@
       }
       const weeks = [...new Map(maxiFlaixEps.map(e => [e.weekId, e.weekLabel])).entries()];
       if (!state.aaMfWeek) state.aaMfWeek = 'all';
-      if (sub) sub.textContent = `${maxiFlaixEps.length} sesiones de 1 h · ${weeks.length} fines de semana`;
+      if (!state.aaMfStatus) state.aaMfStatus = 'all';
+
+      let cInProg = 0, cDone = 0, cUnplayed = 0;
+      for (const e of maxiFlaixEps) {
+        const st = getMaxiProg(e.id, e.duration).status;
+        if (st === 'completed') cDone++;
+        else if (st === 'in_progress') cInProg++;
+        else cUnplayed++;
+      }
+
+      const latestProg = getLatestInProgressMaxi();
+      if (resBtn) {
+        if (latestProg) {
+          resBtn.textContent = `Continuar · ${fmt(latestProg.info.p)}`;
+          resBtn.classList.remove('hidden');
+          resBtn.onclick = () => {
+            maxiFlaixQueue = maxiFlaixEps.filter(x => x.weekId === latestProg.ep.weekId);
+            playDirectItem(latestProg.ep);
+            setCarTab('now');
+          };
+        } else {
+          resBtn.classList.add('hidden');
+        }
+      }
+
+      if (sub) sub.textContent = `${maxiFlaixEps.length} sesiones · ${cInProg} a medias · ${cDone} completadas`;
+
+      if (stBox) {
+        const stDefs = [
+          ['all', `Todos (${maxiFlaixEps.length})`],
+          ['in_progress', `A medias (${cInProg})`],
+          ['unplayed', `Sin escuchar (${cUnplayed})`],
+          ['completed', `Completados (${cDone})`]
+        ];
+        stBox.innerHTML = stDefs.map(([k, lbl]) =>
+          `<button class="aa-mf-st px-3 py-1 rounded-full text-[11.5px] shrink-0 transition ${state.aaMfStatus === k ? 'btn-ice font-bold' : 'glass-pill text-white/80'}" data-s="${k}">${lbl}</button>`
+        ).join('');
+        stBox.querySelectorAll('.aa-mf-st').forEach(b => b.onclick = () => {
+          state.aaMfStatus = b.dataset.s;
+          renderCarMaxiFlaix();
+        });
+      }
+
       if (wkBox) {
         wkBox.innerHTML = `<button class="aa-mf-wk px-3 py-1 rounded-full text-[11.5px] shrink-0 transition ${state.aaMfWeek === 'all' ? 'btn-ice font-bold' : 'glass-pill text-white/80'}" data-w="all">Todos (${weeks.length})</button>` +
           weeks.map(([wid, wlbl]) => `<button class="aa-mf-wk px-3 py-1 rounded-full text-[11.5px] shrink-0 transition ${state.aaMfWeek === wid ? 'btn-ice font-bold' : 'glass-pill text-white/80'}" data-w="${esc(wid)}">${esc(wlbl)}</button>`).join('');
@@ -6453,17 +6920,31 @@
           renderCarMaxiFlaix();
         });
       }
-      const list = state.aaMfWeek === 'all' ? maxiFlaixEps : maxiFlaixEps.filter(e => e.weekId === state.aaMfWeek);
+
+      let list = state.aaMfWeek === 'all' ? maxiFlaixEps : maxiFlaixEps.filter(e => e.weekId === state.aaMfWeek);
+      if (state.aaMfStatus !== 'all') list = list.filter(e => getMaxiProg(e.id, e.duration).status === state.aaMfStatus);
+      if (!list.length) {
+        box.innerHTML = `<div class="col-span-full py-12 text-center text-sm text-white/55">Sin sesiones para este filtro.</div>`;
+        return;
+      }
+
       const curId = state.current?.id;
       box.innerHTML = list.map((ep, i) => {
         const isOn = curId && ep.id === curId;
+        const prog = getMaxiProg(ep.id, ep.duration);
+        const subHtml = prog.status === 'completed'
+          ? `<div class="px-0.5 text-[11px] text-emerald-300/90 font-medium truncate">✓ Completado</div>`
+          : (prog.status === 'in_progress'
+            ? `<div class="px-0.5 text-[11px] text-ice font-medium truncate">Reanudar · ${fmt(prog.p)}</div>
+               <div class="mt-1 mx-0.5 h-[3px] rounded-full bg-white/[0.12] overflow-hidden"><div class="h-full bg-[#dfd9fa] rounded-full" style="width:${prog.pct}%"></div></div>`
+            : `<div class="px-0.5 text-[11px] text-white/55 truncate">${esc(ep.weekLabel || ep.date)}</div>`);
         return `
         <button class="aa-mf-tile text-left group focus:outline-none" data-i="${i}">
           <div class="aspect-square rounded-[20px] overflow-hidden bg-black/40 shadow-[0_14px_34px_rgba(0,0,0,0.48)] transition duration-300 group-hover:scale-[1.03] ${isOn ? 'ring-2 ring-[#dfd9fa] shadow-[0_0_28px_rgba(223,217,250,0.4)]' : 'ring-1 ring-white/12'}">
             ${coverHTML(ep.cover)}
           </div>
-          <div class="mt-2 px-0.5 text-[13px] font-semibold ${isOn ? 'text-ice' : 'text-white'} truncate">${esc(ep.title)}</div>
-          <div class="px-0.5 text-[11px] text-white/55 truncate">${esc(ep.weekLabel || ep.date)}</div>
+          <div class="mt-2 px-0.5 text-[13px] font-semibold ${isOn ? 'text-ice' : (prog.status === 'completed' ? 'text-white/65' : 'text-white')} truncate">${esc(ep.title)}</div>
+          ${subHtml}
         </button>`;
       }).join('');
       box.querySelectorAll('.aa-mf-tile').forEach(b => b.onclick = () => {
@@ -6973,7 +7454,7 @@
     document.getElementById('aaSeek').oninput = e => {
       syncRangeTrack(e.target);
       const dur = getDurTime();
-      if (dur > 0) seekTo((Number(e.target.value) / 1000) * dur);
+      if (dur > 0) seekToSeconds((Number(e.target.value) / 1000) * dur, true);
     };
 
     document.getElementById('aaSearchBtn').onclick = () => runCarSearch(document.getElementById('aaSearchInput').value);
@@ -7000,6 +7481,14 @@
     document.getElementById('aaPlay').onclick = () => { if (!state.current) playDirectItem(URBAN_RADIOS_ES[1]); else togglePlay(); };
     document.getElementById('aaNext').onclick = () => { nextItem(false); updateDriveStageCovers('next'); };
     document.getElementById('aaPrev').onclick = () => { prevItem(); updateDriveStageCovers('prev'); };
+    ['fpBack30', 'fpBack30Mob', 'dockBack30', 'aaBack30'].forEach(id => {
+      const b = document.getElementById(id);
+      if (b) b.onclick = e => { e.stopPropagation(); skipBySeconds(-30); };
+    });
+    ['fpFwd30', 'fpFwd30Mob', 'dockFwd30', 'aaFwd30'].forEach(id => {
+      const b = document.getElementById(id);
+      if (b) b.onclick = e => { e.stopPropagation(); skipBySeconds(30); };
+    });
     document.getElementById('aaBtnDj').onclick = () => {
       const sweep = document.getElementById('aaMixSweep');
       if (sweep) { sweep.classList.remove('drive-mix-active'); void sweep.offsetWidth; sweep.classList.add('drive-mix-active'); }
@@ -8101,6 +8590,7 @@
           playlists
         };
         window.SonaAndroid.syncLibrary(JSON.stringify(data));
+        syncMaxiProgressToAndroid();
       } catch {}
     }
 
@@ -8122,8 +8612,22 @@
         return true;
       },
       seekTo(ms) {
-        seekToSeconds(Math.max(0, Number(ms || 0) / 1000));
+        seekToSeconds(Math.max(0, Number(ms || 0) / 1000), true);
         syncAndroidPlayback(true);
+      },
+      skipBy(deltaSec) {
+        skipBySeconds(Number(deltaSec || 0));
+        syncAndroidPlayback(true);
+      },
+      onNativeMaxiProgress(jsonStr) {
+        try {
+          const parsed = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr;
+          if (!parsed || typeof parsed !== 'object') return;
+          const res = mergeMaxiProgressMaps(maxiProgress, parsed);
+          maxiProgress = res.merged;
+          saveLS('maxiProgress', maxiProgress, false);
+          refreshMaxiProgressViews();
+        } catch {}
       },
       playById(kind, id) {
         if (kind === 'recent') {
@@ -8241,7 +8745,8 @@
         pinned: pinnedItems || [],
         recent: (recentHistory || []).slice(0, 16),
         ytApiKey: ytApiKey || '',
-        memories: MEMORIES || {}
+        memories: MEMORIES || {},
+        maxiProgress: maxiProgress || {}
       };
     }
 
@@ -8316,6 +8821,10 @@
         MEMORIES = { ...data.memories, ...MEMORIES };
         saveLS('memories', MEMORIES);
       }
+      if (data.maxiProgress && typeof data.maxiProgress === 'object') {
+        maxiProgress = mergeMaxiProgressMaps(maxiProgress, data.maxiProgress).merged;
+        saveLS('maxiProgress', maxiProgress);
+      }
       renderHomePlaylists();
       renderSidebarSaved();
       renderFavs();
@@ -8323,6 +8832,7 @@
       renderPinnedQuickAccess();
       renderCarLists();
       renderCarRecent();
+      refreshMaxiProgressViews();
       syncAndroidLibrary();
       toast(`Datos importados: ${userPlaylists.length} listas · ${favItems.length} favoritos${data.ytApiKey ? ' · Clave YouTube lista' : ''}`);
     }
@@ -8431,6 +8941,18 @@
             if (typeof window.SonaAndroid.checkForUpdate === 'function') window.SonaAndroid.checkForUpdate(true);
           };
         }
+        try {
+          if (typeof window.SonaAndroid.getNativeMaxiProgress === 'function') {
+            const nativeProg = window.SonaAndroid.getNativeMaxiProgress();
+            if (nativeProg && nativeProg.length > 2) {
+              const parsed = JSON.parse(nativeProg);
+              const res = mergeMaxiProgressMaps(maxiProgress, parsed);
+              maxiProgress = res.merged;
+              saveLS('maxiProgress', maxiProgress, false);
+              refreshMaxiProgressViews();
+            }
+          }
+        } catch {}
         setTimeout(() => { syncAndroidLibrary(); syncAndroidPlayback(true); }, 900);
         setInterval(() => syncAndroidPlayback(false), 3000);
       }
@@ -8473,7 +8995,8 @@
           pinned: Array.isArray(pinnedItems) ? pinnedItems : [],
           recent: Array.isArray(recentHistory) ? recentHistory.slice(0, 16) : [],
           ytApiKey: String(ytApiKey || '').trim(),
-          memories: (MEMORIES && typeof MEMORIES === 'object') ? MEMORIES : {}
+          memories: (MEMORIES && typeof MEMORIES === 'object') ? MEMORIES : {},
+          maxiProgress: (maxiProgress && typeof maxiProgress === 'object') ? maxiProgress : {}
         };
       },
       applyCloudData(data, mode = 'replace') {
@@ -8549,6 +9072,12 @@
             MEMORIES = { ...cloudMem, ...(MEMORIES || {}) };
             saveLS('memories', MEMORIES);
 
+            const cloudProg = (data.maxiProgress && typeof data.maxiProgress === 'object') ? data.maxiProgress : {};
+            const progMerge = mergeMaxiProgressMaps(maxiProgress, cloudProg);
+            if (progMerge.baseHadNewer) localHadExtra = true;
+            maxiProgress = progMerge.merged;
+            saveLS('maxiProgress', maxiProgress);
+
             const cKey = typeof data.ytApiKey === 'string' ? data.ytApiKey.trim() : '';
             if (cKey.length >= 20) {
               ytApiKey = cKey;
@@ -8577,6 +9106,11 @@
               MEMORIES = data.memories;
               saveLS('memories', MEMORIES);
             }
+            if (data.maxiProgress && typeof data.maxiProgress === 'object') {
+              // Merge by newest timestamp so active playback on this device is never overwritten by a stale snapshot
+              maxiProgress = mergeMaxiProgressMaps(maxiProgress, data.maxiProgress).merged;
+              saveLS('maxiProgress', maxiProgress);
+            }
             if (typeof data.ytApiKey === 'string') {
               const incomingKey = data.ytApiKey.trim();
               if (incomingKey.length >= 20) {
@@ -8604,6 +9138,7 @@
           renderPinnedQuickAccess();
           renderCarLists();
           renderCarRecent();
+          refreshMaxiProgressViews();
           updateQuotaUI();
           syncAndroidLibrary();
         } finally {
@@ -8794,13 +9329,14 @@
         pinned: safeJsonParse(r.pinnedJson, []),
         recent: safeJsonParse(r.recentJson, []),
         memories: safeJsonParse(r.memoriesJson, {}),
+        maxiProgress: safeJsonParse(r.maxiProgressJson, {}),
         ytApiKey: typeof r.ytApiKey === 'string' ? r.ytApiKey.trim() : ''
       };
     }
 
     function buildMutablePayload(user) {
       const snap = window.__sonaStore?.getSnapshot ? window.__sonaStore.getSnapshot() : {
-        playlists: [], favs: [], pinned: [], recent: [], ytApiKey: '', memories: {}
+        playlists: [], favs: [], pinned: [], recent: [], ytApiKey: '', memories: {}, maxiProgress: {}
       };
       let keyToSend = String(snap.ytApiKey || '').trim().slice(0, 120);
       if (!keyToSend && !allowExplicitKeyClear && lastKnownCloudKey.length >= 20) {
@@ -8814,12 +9350,13 @@
         favsJson: clampJsonArray(snap.favs, 95000),
         pinnedJson: clampJsonArray(snap.pinned, 28000),
         recentJson: clampJsonArray(snap.recent, 48000),
-        memoriesJson: clampJsonObject(snap.memories, 48000)
+        memoriesJson: clampJsonObject(snap.memories, 48000),
+        maxiProgressJson: clampJsonObject(snap.maxiProgress, 48000)
       };
     }
 
     function computeDigest(p) {
-      return [p.ytApiKey, p.playlistsJson, p.favsJson, p.pinnedJson, p.recentJson, p.memoriesJson].join('|#|');
+      return [p.ytApiKey, p.playlistsJson, p.favsJson, p.pinnedJson, p.recentJson, p.memoriesJson, p.maxiProgressJson].join('|#|');
     }
 
     function nowHHMM() {
@@ -9173,7 +9710,8 @@
           (localSnap.ytApiKey && localSnap.ytApiKey.length >= 20) ||
           (localSnap.playlists && localSnap.playlists.length > 0) ||
           (localSnap.favs && localSnap.favs.length > 0) ||
-          (localSnap.pinned && localSnap.pinned.length > 0)
+          (localSnap.pinned && localSnap.pinned.length > 0) ||
+          (localSnap.maxiProgress && Object.keys(localSnap.maxiProgress).length > 0)
         )
       );
       if (!hasLocalData) return;

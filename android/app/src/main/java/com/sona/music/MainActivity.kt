@@ -399,6 +399,16 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun syncMaxiProgress(jsonStr: String) {
+            SonaBridgeBus.mergeMaxiProgressFromJson(applicationContext, jsonStr)
+        }
+
+        @JavascriptInterface
+        fun getNativeMaxiProgress(): String {
+            return SonaBridgeBus.getMaxiProgressJson(applicationContext)
+        }
+
+        @JavascriptInterface
         fun playNativeStream(jsonStr: String) {
             try {
                 startMediaService()

@@ -209,14 +209,20 @@ class SonaCarHomeScreen(carContext: CarContext) : Screen(carContext) {
                 .setShape(Shape.CORNER_FULL)
                 .build()
 
+            val latestProg = SonaBridgeBus.getLatestInProgressMaxi()
             val chips = ChipSection.Builder()
                 .setStyle(defaultChipStyle)
                 .addItem(
                     Chip.Builder()
-                        .setTitle("Última MaxiFlaix")
+                        .setTitle(
+                            if (latestProg != null) "Continuar ${SonaBridgeBus.formatDurationMinSec(latestProg.second.positionSec)}"
+                            else "Última MaxiFlaix"
+                        )
                         .setSelected(true)
                         .setStyle(accentChipStyle)
-                        .setOnClickListener { playAndOpenNowPlaying("maxiflaix", "__latest__") }
+                        .setOnClickListener {
+                            playAndOpenNowPlaying("maxiflaix", latestProg?.first?.id ?: "__latest__")
+                        }
                         .build()
                 )
                 .addItem(
@@ -262,7 +268,10 @@ class SonaCarHomeScreen(carContext: CarContext) : Screen(carContext) {
                     spotBuilder.addItem(
                         CondensedItem.Builder()
                             .setTitle(entry.title.ifBlank { "SONA" })
-                            .setText(entry.artist.ifBlank { "En directo" })
+                            .setText(
+                                if (entry.type == "maxiflaix") SonaBridgeBus.getMaxiStatusSubtitle(entry)
+                                else entry.artist.ifBlank { "En directo" }
+                            )
                             .setLeadingImage(
                                 coverCarIcon(carContext, entry.cover, "recent") { scheduleInvalidate() },
                                 CondensedItem.IMAGE_TYPE_MEDIUM
@@ -286,6 +295,20 @@ class SonaCarHomeScreen(carContext: CarContext) : Screen(carContext) {
                             Row.IMAGE_TYPE_MEDIUM
                         )
                         .setOnClickListener { screenManager.push(SonaCarNowPlayingScreen(carContext)) }
+                        .build()
+                )
+            }
+            val latestProg = SonaBridgeBus.getLatestInProgressMaxi()
+            if (latestProg != null) {
+                quickRows.addItem(
+                    Row.Builder()
+                        .setTitle("Continuar MaxiFlaix · ${SonaBridgeBus.formatDurationMinSec(latestProg.second.positionSec)}")
+                        .addText(latestProg.first.title)
+                        .setImage(
+                            coverCarIcon(carContext, latestProg.first.cover, "maxiflaix") { scheduleInvalidate() },
+                            Row.IMAGE_TYPE_MEDIUM
+                        )
+                        .setOnClickListener { playAndOpenNowPlaying("maxiflaix", latestProg.first.id) }
                         .build()
                 )
             }
@@ -325,7 +348,10 @@ class SonaCarHomeScreen(carContext: CarContext) : Screen(carContext) {
                 grid.addItem(
                     GridItem.Builder()
                         .setTitle(entry.title.ifBlank { "SONA" })
-                        .setText(entry.artist.ifBlank { "SONA" })
+                        .setText(
+                            if (entry.type == "maxiflaix") SonaBridgeBus.getMaxiStatusSubtitle(entry)
+                            else entry.artist.ifBlank { "SONA" }
+                        )
                         .setImage(
                             coverCarIcon(carContext, entry.cover, "recent") { scheduleInvalidate() },
                             GridItem.IMAGE_TYPE_LARGE
@@ -382,8 +408,24 @@ class SonaCarHomeScreen(carContext: CarContext) : Screen(carContext) {
     private fun buildMaxiFlaixContent(lib: LibrarySnapshot, isApi9: Boolean): SectionedItemTemplate {
         val builder = SectionedItemTemplate.Builder()
 
-        val heroRows = RowSection.Builder()
+        val heroRowsBuilder = RowSection.Builder()
             .setTitle("MaxiFlaix · Maratón 1h")
+
+        SonaBridgeBus.getLatestInProgressMaxi()?.let { (ep, rec) ->
+            heroRowsBuilder.addItem(
+                Row.Builder()
+                    .setTitle("Continuar donde lo dejaste · ${SonaBridgeBus.formatDurationMinSec(rec.positionSec)}")
+                    .addText(ep.title)
+                    .setImage(
+                        coverCarIcon(carContext, ep.cover, "maxiflaix") { scheduleInvalidate() },
+                        Row.IMAGE_TYPE_MEDIUM
+                    )
+                    .setOnClickListener { playAndOpenNowPlaying("maxiflaix", ep.id) }
+                    .build()
+            )
+        }
+
+        val heroRows = heroRowsBuilder
             .addItem(
                 Row.Builder()
                     .setTitle("Última sesión disponible")
@@ -417,7 +459,7 @@ class SonaCarHomeScreen(carContext: CarContext) : Screen(carContext) {
                 grid.addItem(
                     GridItem.Builder()
                         .setTitle(ep.title.ifBlank { "MaxiFlaix" })
-                        .setText(ep.artist.ifBlank { "Sesión 1 h" })
+                        .setText(SonaBridgeBus.getMaxiStatusSubtitle(ep))
                         .setImage(
                             coverCarIcon(carContext, ep.cover, "maxiflaix") { scheduleInvalidate() },
                             GridItem.IMAGE_TYPE_LARGE

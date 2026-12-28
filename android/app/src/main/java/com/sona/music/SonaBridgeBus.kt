@@ -47,6 +47,13 @@ data class LibrarySnapshot(
     val playlists: List<PlaylistEntry> = emptyList()
 )
 
+data class MaxiProgressEntry(
+    val positionSec: Int = 0,
+    val durationSec: Int = 3600,
+    val done: Boolean = false,
+    val updatedAtSec: Long = 0L
+)
+
 sealed class NativeAudioCommand {
     data class Play(
         val id: String,
@@ -70,6 +77,10 @@ sealed class NativeAudioCommand {
 object SonaBridgeBus {
     private const val PREFS_NAME = "sona_native_cache"
     private const val KEY_LIBRARY_JSON = "library_json"
+    private const val KEY_MAXI_PROGRESS_JSON = "maxi_progress_json"
+    private const val MAXI_START_MIN_SEC = 15
+    private const val MAXI_DONE_RATIO = 0.95
+    private const val MAXI_DONE_TAIL_SEC = 45
 
     @Volatile
     var playback: PlaybackSnapshot = PlaybackSnapshot()
@@ -77,6 +88,10 @@ object SonaBridgeBus {
 
     @Volatile
     var library: LibrarySnapshot = LibrarySnapshot(radios = SonaCatalog.builtinRadioEntries())
+        private set
+
+    @Volatile
+    var maxiProgress: Map<String, MaxiProgressEntry> = emptyMap()
         private set
 
     @Volatile
@@ -283,6 +298,7 @@ object SonaBridgeBus {
     }
 
     fun loadCachedLibrary(context: Context) {
+        loadCachedMaxiProgress(context)
         try {
             val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
                 .getString(KEY_LIBRARY_JSON, null)
@@ -299,6 +315,207 @@ object SonaBridgeBus {
             if (library.radios.isEmpty()) {
                 library = library.copy(radios = SonaCatalog.builtinRadioEntries())
             }
+        }
+    }
+
+    // ==================== MAXIFLAIX PROGRESS, RESUME & COMPLETION CACHE ====================
+    fun loadCachedMaxiProgress(context: Context) {
+        try {
+            val raw = context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .getString(KEY_MAXI_PROGRESS_JSON, null)
+            if (!raw.isNullOrBlank()) {
+                val parsed = parseMaxiProgressJson(raw)
+                if (parsed.isNotEmpty()) {
+                    maxiProgress = mergeMaxiProgressMaps(maxiProgress, parsed)
+                }
+            }
+        } catch (_: Exception) {
+        }
+    }
+
+    fun mergeMaxiProgressFromJson(context: Context, jsonStr: String) {
+        try {
+            val incoming = parseMaxiProgressJson(jsonStr)
+            val merged = mergeMaxiProgressMaps(maxiProgress, incoming)
+            maxiProgress = merged
+            persistMaxiProgress(context, merged)
+            serviceLibraryListener?.invoke()
+            notifyCarUiChanged()
+        } catch (_: Exception) {
+        }
+    }
+
+    fun getMaxiProgressJson(context: Context): String {
+        loadCachedMaxiProgress(context)
+        return serializeMaxiProgress(maxiProgress)
+    }
+
+    fun recordNativeMaxiProgress(
+        context: Context,
+        id: String,
+        posMs: Long,
+        durMs: Long,
+        forceDone: Boolean = false,
+        allowEarlyOverwrite: Boolean = false,
+        notifyWeb: Boolean = true
+    ) {
+        if (id.isBlank()) return
+        val prev = maxiProgress[id]
+        val d = maxOf(60, ((if (durMs > 0L) durMs else (prev?.durationSec?.toLong() ?: 3600L) * 1000L) / 1000L).toInt())
+        var p = ((posMs.coerceAtLeast(0L)) / 1000L).toInt().coerceIn(0, d)
+        val nowSec = System.currentTimeMillis() / 1000L
+        var done = false
+
+        if (forceDone) {
+            p = d
+            done = true
+        } else {
+            val autoDone = d >= 180 && (p.toDouble() / d.toDouble() >= MAXI_DONE_RATIO || (d - p) <= MAXI_DONE_TAIL_SEC)
+            if (autoDone) {
+                p = d
+                done = true
+            } else if (p < MAXI_START_MIN_SEC && !allowEarlyOverwrite) {
+                if (prev != null && (prev.done || prev.positionSec >= MAXI_START_MIN_SEC)) return
+                return
+            }
+        }
+
+        val prevStatus = when {
+            prev == null -> 0
+            prev.done -> 2
+            prev.positionSec >= MAXI_START_MIN_SEC -> 1
+            else -> 0
+        }
+        val nextStatus = when {
+            done -> 2
+            p >= MAXI_START_MIN_SEC -> 1
+            else -> 0
+        }
+
+        val updated = maxiProgress.toMutableMap()
+        updated[id] = MaxiProgressEntry(positionSec = p, durationSec = d, done = done, updatedAtSec = nowSec)
+        maxiProgress = updated
+        persistMaxiProgress(context, updated)
+
+        if (notifyWeb && isWebAttached()) {
+            val single = JSONObject().apply {
+                put(id, JSONObject().apply {
+                    put("p", p)
+                    put("d", d)
+                    put("done", done)
+                    put("u", nowSec)
+                })
+            }.toString()
+            val quoted = JSONObject.quote(single)
+            dispatchJsCommand("window.SonaWebBridge && window.SonaWebBridge.onNativeMaxiProgress($quoted)")
+        }
+
+        if (prevStatus != nextStatus || forceDone || allowEarlyOverwrite) {
+            serviceLibraryListener?.invoke()
+            notifyCarUiChanged()
+        }
+    }
+
+    fun getMaxiResumePositionMs(id: String): Long {
+        val rec = maxiProgress[id] ?: return 0L
+        if (rec.done) return 0L
+        if (rec.positionSec < MAXI_START_MIN_SEC) return 0L
+        if (rec.durationSec > 60 && rec.positionSec >= rec.durationSec - 20) return 0L
+        return rec.positionSec.toLong() * 1000L
+    }
+
+    fun getLatestInProgressMaxi(): Pair<MediaEntry, MaxiProgressEntry>? {
+        var bestEp: MediaEntry? = null
+        var bestRec: MaxiProgressEntry? = null
+        for (ep in library.maxiflaix) {
+            val rec = maxiProgress[ep.id] ?: continue
+            if (!rec.done && rec.positionSec >= MAXI_START_MIN_SEC) {
+                if (bestRec == null || rec.updatedAtSec > bestRec.updatedAtSec) {
+                    bestEp = ep
+                    bestRec = rec
+                }
+            }
+        }
+        return if (bestEp != null && bestRec != null) Pair(bestEp, bestRec) else null
+    }
+
+    fun formatDurationMinSec(totalSec: Int): String {
+        val safe = totalSec.coerceAtLeast(0)
+        return "%d:%02d".format(safe / 60, safe % 60)
+    }
+
+    fun getMaxiStatusSubtitle(entry: MediaEntry): String {
+        val rec = maxiProgress[entry.id]
+        if (rec != null) {
+            if (rec.done) {
+                return "✓ Completado"
+            }
+            if (rec.positionSec >= MAXI_START_MIN_SEC) {
+                val remMin = maxOf(1, (rec.durationSec - rec.positionSec + 59) / 60)
+                return "Reanudar ${formatDurationMinSec(rec.positionSec)} · quedan ${remMin}m"
+            }
+        }
+        return entry.artist.ifBlank { "Sesión 1 h" }
+    }
+
+    private fun parseMaxiProgressJson(raw: String): Map<String, MaxiProgressEntry> {
+        val out = LinkedHashMap<String, MaxiProgressEntry>()
+        val root = JSONObject(raw)
+        val keys = root.keys()
+        while (keys.hasNext()) {
+            val k = keys.next()
+            val v = root.optJSONObject(k) ?: continue
+            val p = v.optInt("p", 0).coerceAtLeast(0)
+            val d = v.optInt("d", 3600).coerceAtLeast(60)
+            val done = v.optBoolean("done", false)
+            val u = v.optLong("u", 0L).coerceAtLeast(0L)
+            if (!done && p < 1 && u == 0L) continue
+            out[k] = MaxiProgressEntry(positionSec = p, durationSec = d, done = done, updatedAtSec = u)
+        }
+        return out
+    }
+
+    private fun mergeMaxiProgressMaps(
+        base: Map<String, MaxiProgressEntry>,
+        incoming: Map<String, MaxiProgressEntry>
+    ): Map<String, MaxiProgressEntry> {
+        val out = LinkedHashMap(base)
+        for ((k, iv) in incoming) {
+            val bv = out[k]
+            if (bv == null || iv.updatedAtSec > bv.updatedAtSec) {
+                out[k] = iv
+            } else if (iv.updatedAtSec == bv.updatedAtSec) {
+                out[k] = MaxiProgressEntry(
+                    positionSec = maxOf(bv.positionSec, iv.positionSec),
+                    durationSec = maxOf(bv.durationSec, iv.durationSec),
+                    done = bv.done || iv.done,
+                    updatedAtSec = bv.updatedAtSec
+                )
+            }
+        }
+        return out
+    }
+
+    private fun serializeMaxiProgress(map: Map<String, MaxiProgressEntry>): String {
+        val root = JSONObject()
+        for ((k, v) in map) {
+            root.put(k, JSONObject().apply {
+                put("p", v.positionSec)
+                put("d", v.durationSec)
+                put("done", v.done)
+                put("u", v.updatedAtSec)
+            })
+        }
+        return root.toString()
+    }
+
+    private fun persistMaxiProgress(context: Context, map: Map<String, MaxiProgressEntry>) {
+        try {
+            context.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+                .edit()
+                .putString(KEY_MAXI_PROGRESS_JSON, serializeMaxiProgress(map))
+                .apply()
+        } catch (_: Exception) {
         }
     }
 

@@ -54,6 +54,9 @@ class SonaMediaService : MediaBrowserServiceCompat() {
 
         private const val CUSTOM_ACTION_FAV = "com.sona.music.ACTION_TOGGLE_FAV"
         private const val CUSTOM_ACTION_RANDOM_MAXI = "com.sona.music.ACTION_RANDOM_MAXI"
+        private const val CUSTOM_ACTION_REWIND_30 = "com.sona.music.ACTION_REWIND_30"
+        private const val CUSTOM_ACTION_FORWARD_30 = "com.sona.music.ACTION_FORWARD_30"
+        private const val SKIP_DELTA_MS = 30_000L
 
         private const val CONTENT_STYLE_SUPPORTED = "android.media.browse.CONTENT_STYLE_SUPPORTED"
         private const val CONTENT_STYLE_BROWSABLE_HINT = "android.media.browse.CONTENT_STYLE_BROWSABLE_HINT"
@@ -75,6 +78,7 @@ class SonaMediaService : MediaBrowserServiceCompat() {
     private var nativeTrack: PlaybackSnapshot = PlaybackSnapshot()
     private var nativeQueue: List<MediaEntry> = emptyList()
     private var nativeQueueIdx: Int = -1
+    private var lastNativeMaxiSaveMs: Long = 0L
 
     private val progressTicker = object : Runnable {
         override fun run() {
@@ -168,6 +172,9 @@ class SonaMediaService : MediaBrowserServiceCompat() {
                 addListener(object : Player.Listener {
                     override fun onIsPlayingChanged(isPlaying: Boolean) {
                         if (!nativeModeActive) return
+                        if (!isPlaying && nativeTrack.type == "maxiflaix") {
+                            flushNativeMaxiProgress(this@apply, forceDone = false, allowEarly = false)
+                        }
                         pushNativeStateToAll(this@apply, ended = false)
                         mainHandler.removeCallbacks(progressTicker)
                         if (isPlaying) mainHandler.postDelayed(progressTicker, 1000L)
@@ -176,6 +183,9 @@ class SonaMediaService : MediaBrowserServiceCompat() {
                     override fun onPlaybackStateChanged(playbackState: Int) {
                         if (!nativeModeActive) return
                         if (playbackState == Player.STATE_ENDED) {
+                            if (nativeTrack.type == "maxiflaix") {
+                                flushNativeMaxiProgress(this@apply, forceDone = true, allowEarly = true)
+                            }
                             pushNativeStateToAll(this@apply, ended = true)
                             if (!SonaBridgeBus.isWebAttached()) {
                                 skipNativeQueue(1)
@@ -202,12 +212,32 @@ class SonaMediaService : MediaBrowserServiceCompat() {
             }
     }
 
+    private fun flushNativeMaxiProgress(player: ExoPlayer, forceDone: Boolean, allowEarly: Boolean) {
+        if (!nativeModeActive || nativeTrack.type != "maxiflaix" || nativeTrack.id.isBlank()) return
+        val dur = if (player.duration > 0L && player.duration != C.TIME_UNSET) player.duration else nativeTrack.durationMs
+        val pos = player.currentPosition.coerceAtLeast(0L)
+        lastNativeMaxiSaveMs = System.currentTimeMillis()
+        SonaBridgeBus.recordNativeMaxiProgress(
+            context = applicationContext,
+            id = nativeTrack.id,
+            posMs = pos,
+            durMs = dur,
+            forceDone = forceDone,
+            allowEarlyOverwrite = allowEarly,
+            notifyWeb = true
+        )
+    }
+
     private fun handleNativeCommand(cmd: NativeAudioCommand) {
         val player = exoPlayer ?: return
         when (cmd) {
             is NativeAudioCommand.Play -> {
+                if (nativeModeActive && nativeTrack.type == "maxiflaix" && nativeTrack.id != cmd.id) {
+                    flushNativeMaxiProgress(player, forceDone = false, allowEarly = false)
+                }
                 val safeCover = resolveDisplayCover(cmd.id, cmd.cover)
                 nativeModeActive = true
+                lastNativeMaxiSaveMs = 0L
                 nativeTrack = PlaybackSnapshot(
                     id = cmd.id,
                     title = cmd.title.ifBlank { "SONA" },
@@ -233,6 +263,7 @@ class SonaMediaService : MediaBrowserServiceCompat() {
             }
             is NativeAudioCommand.Pause -> {
                 if (nativeModeActive) {
+                    flushNativeMaxiProgress(player, forceDone = false, allowEarly = false)
                     player.pause()
                     pushNativeStateToAll(player, ended = false)
                 }
@@ -248,7 +279,19 @@ class SonaMediaService : MediaBrowserServiceCompat() {
             }
             is NativeAudioCommand.Seek -> {
                 if (nativeModeActive) {
-                    player.seekTo(cmd.positionMs.coerceAtLeast(0L))
+                    val targetMs = cmd.positionMs.coerceAtLeast(0L)
+                    player.seekTo(targetMs)
+                    if (nativeTrack.type == "maxiflaix") {
+                        SonaBridgeBus.recordNativeMaxiProgress(
+                            context = applicationContext,
+                            id = nativeTrack.id,
+                            posMs = targetMs,
+                            durMs = if (player.duration > 0L && player.duration != C.TIME_UNSET) player.duration else nativeTrack.durationMs,
+                            forceDone = false,
+                            allowEarlyOverwrite = true,
+                            notifyWeb = false
+                        )
+                    }
                     pushNativeStateToAll(player, ended = false)
                 }
             }
@@ -259,6 +302,11 @@ class SonaMediaService : MediaBrowserServiceCompat() {
     }
 
     private fun stopExoInternal() {
+        exoPlayer?.let { p ->
+            if (nativeModeActive && nativeTrack.type == "maxiflaix") {
+                flushNativeMaxiProgress(p, forceDone = false, allowEarly = false)
+            }
+        }
         nativeModeActive = false
         mainHandler.removeCallbacks(progressTicker)
         try {
@@ -278,6 +326,23 @@ class SonaMediaService : MediaBrowserServiceCompat() {
             positionMs = pos,
             durationMs = dur
         )
+
+        if (nativeTrack.type == "maxiflaix" && nativeTrack.id.isNotBlank() && !ended) {
+            val nowMs = System.currentTimeMillis()
+            if (nowMs - lastNativeMaxiSaveMs >= 5000L && pos > 0L) {
+                lastNativeMaxiSaveMs = nowMs
+                SonaBridgeBus.recordNativeMaxiProgress(
+                    context = applicationContext,
+                    id = nativeTrack.id,
+                    posMs = pos,
+                    durMs = dur,
+                    forceDone = false,
+                    allowEarlyOverwrite = false,
+                    notifyWeb = true
+                )
+            }
+        }
+
         SonaBridgeBus.updatePlaybackDirect(nativeTrack)
         updateSessionAndNotification(nativeTrack)
 
@@ -300,20 +365,53 @@ class SonaMediaService : MediaBrowserServiceCompat() {
         }
     }
 
+    private fun skipCurrentByMs(deltaMs: Long) {
+        val player = exoPlayer
+        if (nativeModeActive && player != null) {
+            val dur = if (player.duration > 0L && player.duration != C.TIME_UNSET) player.duration else nativeTrack.durationMs
+            val cur = player.currentPosition.coerceAtLeast(0L)
+            val maxTarget = if (dur > 1000L) dur - 1000L else Long.MAX_VALUE
+            val target = (cur + deltaMs).coerceIn(0L, maxTarget)
+            player.seekTo(target)
+            if (nativeTrack.type == "maxiflaix") {
+                lastNativeMaxiSaveMs = System.currentTimeMillis()
+                SonaBridgeBus.recordNativeMaxiProgress(
+                    context = applicationContext,
+                    id = nativeTrack.id,
+                    posMs = target,
+                    durMs = dur,
+                    forceDone = false,
+                    allowEarlyOverwrite = true,
+                    notifyWeb = true
+                )
+            }
+            pushNativeStateToAll(player, ended = false)
+        } else if (SonaBridgeBus.isWebAttached()) {
+            val deltaSec = deltaMs / 1000L
+            SonaBridgeBus.dispatchJsCommand("window.SonaWebBridge && window.SonaWebBridge.skipBy($deltaSec)")
+        }
+    }
+
     private fun playNativeEntryDirectly(entry: MediaEntry, queue: List<MediaEntry>) {
         if (entry.streamUrl.isBlank()) return
         nativeQueue = queue
         nativeQueueIdx = queue.indexOfFirst { it.id == entry.id }
+        val resolvedType = entry.type.ifBlank { entry.kind }
+        val resumeMs = if (resolvedType == "maxiflaix") {
+            SonaBridgeBus.getMaxiResumePositionMs(entry.id)
+        } else {
+            0L
+        }
         handleNativeCommand(
             NativeAudioCommand.Play(
                 id = entry.id,
-                type = entry.type.ifBlank { entry.kind },
+                type = resolvedType,
                 title = entry.title,
                 artist = entry.artist,
                 album = entry.album,
                 cover = entry.cover,
                 streamUrl = entry.streamUrl,
-                startPositionMs = 0L,
+                startPositionMs = resumeMs,
                 volume = 1.0f
             )
         )
@@ -396,6 +494,21 @@ class SonaMediaService : MediaBrowserServiceCompat() {
             }
             parentId == NODE_MAXIFLAIX -> {
                 if (lib.maxiflaix.isNotEmpty()) {
+                    SonaBridgeBus.getLatestInProgressMaxi()?.let { (ep, rec) ->
+                        items.add(
+                            makePlayable(
+                                MediaEntry(
+                                    kind = "maxiflaix",
+                                    id = ep.id,
+                                    type = "maxiflaix",
+                                    title = "Continuar · ${SonaBridgeBus.formatDurationMinSec(rec.positionSec)}",
+                                    artist = ep.title,
+                                    cover = ep.cover.ifBlank { SonaCatalog.nodeArtUri("maxi_latest") },
+                                    streamUrl = ep.streamUrl
+                                )
+                            )
+                        )
+                    }
                     items.add(
                         makePlayable(
                             MediaEntry(
@@ -422,7 +535,9 @@ class SonaMediaService : MediaBrowserServiceCompat() {
                             )
                         )
                     )
-                    lib.maxiflaix.take(24).forEach { items.add(makePlayable(it)) }
+                    lib.maxiflaix.take(24).forEach { ep ->
+                        items.add(makePlayable(ep.copy(artist = SonaBridgeBus.getMaxiStatusSubtitle(ep))))
+                    }
                 } else {
                     // Refresh live MaxiFlaix immediately if empty
                     serviceScope.launch {
@@ -534,6 +649,7 @@ class SonaMediaService : MediaBrowserServiceCompat() {
 
         override fun onPause() {
             if (nativeModeActive) {
+                exoPlayer?.let { flushNativeMaxiProgress(it, forceDone = false, allowEarly = false) }
                 exoPlayer?.pause()
                 exoPlayer?.let { pushNativeStateToAll(it, ended = false) }
             } else {
@@ -557,10 +673,32 @@ class SonaMediaService : MediaBrowserServiceCompat() {
             }
         }
 
+        override fun onRewind() {
+            skipCurrentByMs(-SKIP_DELTA_MS)
+        }
+
+        override fun onFastForward() {
+            skipCurrentByMs(SKIP_DELTA_MS)
+        }
+
         override fun onSeekTo(pos: Long) {
             if (nativeModeActive) {
-                exoPlayer?.seekTo(pos.coerceAtLeast(0L))
-                exoPlayer?.let { pushNativeStateToAll(it, ended = false) }
+                val target = pos.coerceAtLeast(0L)
+                exoPlayer?.seekTo(target)
+                exoPlayer?.let { p ->
+                    if (nativeTrack.type == "maxiflaix") {
+                        SonaBridgeBus.recordNativeMaxiProgress(
+                            context = applicationContext,
+                            id = nativeTrack.id,
+                            posMs = target,
+                            durMs = if (p.duration > 0L && p.duration != C.TIME_UNSET) p.duration else nativeTrack.durationMs,
+                            forceDone = false,
+                            allowEarlyOverwrite = true,
+                            notifyWeb = true
+                        )
+                    }
+                    pushNativeStateToAll(p, ended = false)
+                }
             } else {
                 SonaBridgeBus.dispatchJsCommand("window.SonaWebBridge && window.SonaWebBridge.seekTo($pos)")
             }
@@ -575,6 +713,8 @@ class SonaMediaService : MediaBrowserServiceCompat() {
 
         override fun onCustomAction(action: String?, extras: Bundle?) {
             when (action) {
+                CUSTOM_ACTION_REWIND_30 -> skipCurrentByMs(-SKIP_DELTA_MS)
+                CUSTOM_ACTION_FORWARD_30 -> skipCurrentByMs(SKIP_DELTA_MS)
                 CUSTOM_ACTION_FAV -> {
                     SonaBridgeBus.dispatchJsCommand("window.SonaWebBridge && window.SonaWebBridge.toggleFav()")
                 }
@@ -639,15 +779,31 @@ class SonaMediaService : MediaBrowserServiceCompat() {
 
     // ==================== NOTIFICATION & MEDIA SESSION METADATA ====================
     private fun updateSessionAndNotification(snap: PlaybackSnapshot) {
-        val actions = PlaybackStateCompat.ACTION_PLAY or
+        val isSeekable = snap.type == "maxiflaix" || snap.type == "audius" || snap.type == "youtube" || snap.durationMs > 0L
+        var actions = PlaybackStateCompat.ACTION_PLAY or
             PlaybackStateCompat.ACTION_PAUSE or
             PlaybackStateCompat.ACTION_PLAY_PAUSE or
             PlaybackStateCompat.ACTION_SKIP_TO_NEXT or
             PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS or
-            PlaybackStateCompat.ACTION_SEEK_TO or
             PlaybackStateCompat.ACTION_STOP
+        if (isSeekable) {
+            actions = actions or
+                PlaybackStateCompat.ACTION_SEEK_TO or
+                PlaybackStateCompat.ACTION_REWIND or
+                PlaybackStateCompat.ACTION_FAST_FORWARD
+        }
 
         val pbState = if (snap.isPlaying) PlaybackStateCompat.STATE_PLAYING else PlaybackStateCompat.STATE_PAUSED
+        val rewind30Action = PlaybackStateCompat.CustomAction.Builder(
+            CUSTOM_ACTION_REWIND_30,
+            "Retroceder 30 s",
+            R.drawable.ic_aa_replay_30
+        ).build()
+        val forward30Action = PlaybackStateCompat.CustomAction.Builder(
+            CUSTOM_ACTION_FORWARD_30,
+            "Avanzar 30 s",
+            R.drawable.ic_aa_forward_30
+        ).build()
         val favAction = PlaybackStateCompat.CustomAction.Builder(
             CUSTOM_ACTION_FAV,
             if (snap.isFav) "Quitar favorito" else "Favorito",
@@ -659,14 +815,19 @@ class SonaMediaService : MediaBrowserServiceCompat() {
             R.drawable.ic_aa_random
         ).build()
 
-        mediaSession.setPlaybackState(
-            PlaybackStateCompat.Builder()
-                .setActions(actions)
-                .addCustomAction(favAction)
-                .addCustomAction(randomMaxiAction)
-                .setState(pbState, snap.positionMs, if (snap.isPlaying) 1.0f else 0.0f)
-                .build()
-        )
+        val stateBuilder = PlaybackStateCompat.Builder()
+            .setActions(actions)
+            .setState(pbState, snap.positionMs, if (snap.isPlaying) 1.0f else 0.0f)
+
+        if (isSeekable) {
+            // Put -30s and +30s first so Android Auto displays them right on the main Now Playing transport bar!
+            stateBuilder.addCustomAction(rewind30Action)
+            stateBuilder.addCustomAction(forward30Action)
+        }
+        stateBuilder.addCustomAction(favAction)
+        stateBuilder.addCustomAction(randomMaxiAction)
+
+        mediaSession.setPlaybackState(stateBuilder.build())
 
         val resolvedCover = resolveDisplayCover(snap.id, snap.cover)
         val artBmp = if (resolvedCover == cachedArtUrl) cachedArtBitmap else null

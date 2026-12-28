@@ -12,6 +12,7 @@ rules_version = '2';
 //   - pinnedJson: string (optional, JSON array of pinned shortcuts, size <= 30000)
 //   - recentJson: string (optional, JSON array of recently played items, size <= 50000)
 //   - memoriesJson: string (optional, JSON map of track notes, size <= 50000)
+//   - maxiProgressJson: string (optional, JSON map of MaxiFlaix episode progress/completion, size <= 50000)
 //   - createdAt: timestamp (required, immutable)
 //   - updatedAt: timestamp (required)
 //
@@ -65,7 +66,7 @@ service cloud.firestore {
         && data.keys().hasOnly([
           'uid', 'email', 'displayName', 'photoURL',
           'ytApiKey', 'playlistsJson', 'favsJson', 'pinnedJson',
-          'recentJson', 'memoriesJson', 'createdAt', 'updatedAt'
+          'recentJson', 'memoriesJson', 'maxiProgressJson', 'createdAt', 'updatedAt'
         ])
         && data.uid is string
         && data.uid == userId
@@ -82,6 +83,7 @@ service cloud.firestore {
         && isValidOptionalString(data, 'pinnedJson', 30000)
         && isValidOptionalString(data, 'recentJson', 50000)
         && isValidOptionalString(data, 'memoriesJson', 50000)
+        && isValidOptionalString(data, 'maxiProgressJson', 50000)
         && data.createdAt is timestamp
         && data.updatedAt is timestamp;
     }

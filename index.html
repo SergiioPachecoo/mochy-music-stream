@@ -12,7 +12,8 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
   <title>SONA</title>
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script>if (location.search.indexOf('app=android') !== -1 || window.SonaAndroid) document.documentElement.classList.add('is-android-apk');</script>
+  <link rel="stylesheet" href="./sona-tw.css" />
   <style>
     :root {
       color-scheme: dark;
@@ -37,6 +38,8 @@
     .no-scrollbar::-webkit-scrollbar { display: none; }
     .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
     .tabular-nums { font-variant-numeric: tabular-nums; }
+    .sona-cv-card { content-visibility: auto; contain-intrinsic-size: 0 74px; }
+    #ambientBackdrop, #fullPlayer { contain: layout style paint; }
 
     /* Dual-layer GPU Ambient Cover Backdrop (zero CORS canvas taint!) */
     .ambient-layer {
@@ -57,7 +60,7 @@
       width: 136%;
       height: 136%;
       object-fit: cover;
-      filter: blur(76px) saturate(1.58) brightness(0.52);
+      filter: blur(76px) saturate(1.72) brightness(0.40);
       transform: translateZ(0) scale(1.08);
       transition: opacity 0.85s cubic-bezier(0.22, 1, 0.36, 1);
       pointer-events: none;
@@ -311,38 +314,45 @@
     }
     .sona-mesh-orb-a {
       position: absolute;
-      top: -18%;
-      left: 10%;
-      width: min(76vw, 560px);
-      height: min(76vw, 560px);
+      top: -22%;
+      left: 4%;
+      width: min(92vw, 680px);
+      height: min(92vw, 680px);
       border-radius: 9999px;
-      background: radial-gradient(circle, rgba(var(--mesh-c1), 0.56) 0%, rgba(var(--mesh-c1), 0.14) 50%, transparent 74%);
-      filter: blur(88px);
+      background: radial-gradient(circle, rgba(var(--mesh-c1), 0.36) 0%, rgba(var(--mesh-c1), 0.16) 36%, rgba(var(--mesh-c1), 0.04) 60%, transparent 76%);
       animation: sonaMeshDriftA 14s ease-in-out infinite;
-      transition: background 1.1s ease;
+      will-change: transform;
     }
     .sona-mesh-orb-b {
       position: absolute;
-      bottom: -24%;
-      right: 6%;
-      width: min(82vw, 620px);
-      height: min(82vw, 620px);
+      bottom: -26%;
+      right: 0%;
+      width: min(96vw, 720px);
+      height: min(96vw, 720px);
       border-radius: 9999px;
-      background: radial-gradient(circle, rgba(var(--mesh-c2), 0.48) 0%, rgba(var(--mesh-c2), 0.12) 52%, transparent 76%);
-      filter: blur(104px);
+      background: radial-gradient(circle, rgba(var(--mesh-c2), 0.32) 0%, rgba(var(--mesh-c2), 0.13) 38%, rgba(var(--mesh-c2), 0.03) 62%, transparent 76%);
       animation: sonaMeshDriftB 16s ease-in-out infinite;
-      transition: background 1.1s ease;
+      will-change: transform;
+    }
+    /* Pause offscreen fullPlayer animations & drop compositing cost when closed */
+    #fullPlayer.translate-y-full {
+      visibility: hidden;
+      pointer-events: none;
+    }
+    #fullPlayer.translate-y-full .sona-mesh-orb-a,
+    #fullPlayer.translate-y-full .sona-mesh-orb-b {
+      animation-play-state: paused;
     }
     /* Soft colored halo strictly behind crisp 1:1 album cover (never zooms or degrades cover pixels!) */
     .fp-cover-glow {
       position: absolute;
-      inset: -26px;
-      border-radius: 36px;
-      background: radial-gradient(circle, rgba(var(--mesh-c1), 0.52) 0%, rgba(var(--mesh-c2), 0.24) 48%, transparent 74%);
-      filter: blur(44px);
-      opacity: 0.72;
+      inset: -34px;
+      border-radius: 44px;
+      background: radial-gradient(circle, rgba(var(--mesh-c1), 0.44) 0%, rgba(var(--mesh-c2), 0.20) 44%, transparent 72%);
+      filter: blur(20px);
+      opacity: 0.76;
       pointer-events: none;
-      transition: background 0.9s ease, opacity 0.45s ease;
+      transition: opacity 0.45s ease;
     }
     .fp-cover-frame {
       box-shadow: 0 28px 72px rgba(0, 0, 0, 0.58), 0 0 0 1px rgba(255, 255, 255, 0.10);
@@ -369,6 +379,9 @@
     .atmo-medallion-dissolve {
       mask-image: radial-gradient(circle closest-side, #000 38%, rgba(0,0,0,0.72) 64%, rgba(0,0,0,0.16) 86%, transparent 100%);
       -webkit-mask-image: radial-gradient(circle closest-side, #000 38%, rgba(0,0,0,0.72) 64%, rgba(0,0,0,0.16) 86%, transparent 100%);
+    }
+    #fullPlayer:not([data-mode="atmosphere"]) #fpAtmoCanvas {
+      display: none;
     }
     #fullPlayer[data-mode="atmosphere"] #fpAtmoCanvas {
       opacity: 1;
@@ -412,11 +425,33 @@
     }
     .jam-float { position: absolute; bottom: 0; animation: floatUp 1.6s ease-out forwards; pointer-events: none; }
 
-    /* Mobile GPU blur conservation for smooth 60 FPS on mid-range Android devices */
+    /* Mobile & Android APK GPU optimization: eliminate per-card backdrop-filter framebuffer copies on scroll */
     @media (max-width: 767px) {
-      .surface { backdrop-filter: blur(14px) saturate(135%); -webkit-backdrop-filter: blur(14px) saturate(135%); }
-      .glass-card-quick { backdrop-filter: blur(12px) saturate(135%); -webkit-backdrop-filter: blur(12px) saturate(135%); }
+      .ambient-layer { filter: blur(34px) saturate(1.45) brightness(0.54); }
+      .ambient-layer-fp { filter: blur(36px) saturate(1.68) brightness(0.40); }
+      .surface { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(27, 27, 36, 0.78); }
+      .glass-card-quick { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(31, 31, 41, 0.80); }
+      .glass-pill { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(34, 34, 46, 0.78); }
+      .fp-ghost-btn { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(255, 255, 255, 0.11); }
+      .drive-fx-pill { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(255, 255, 255, 0.09); }
+      .glass-bar { backdrop-filter: blur(14px) saturate(145%); -webkit-backdrop-filter: blur(14px) saturate(145%); background: rgba(22, 22, 30, 0.86); }
+      .glass-modal { backdrop-filter: blur(16px) saturate(145%); -webkit-backdrop-filter: blur(16px) saturate(145%); background: rgba(24, 24, 34, 0.92); }
+      .sona-dj-card { backdrop-filter: blur(16px) saturate(150%); -webkit-backdrop-filter: blur(16px) saturate(150%); }
+      .drive-rail-dock { backdrop-filter: blur(14px) saturate(135%); -webkit-backdrop-filter: blur(14px) saturate(135%); background: rgba(12, 13, 21, 0.74); }
+      .fp-cover-glow { filter: none; inset: -38px; opacity: 0.72; }
     }
+    html.is-android-apk .ambient-layer { filter: blur(34px) saturate(1.45) brightness(0.54); }
+    html.is-android-apk .ambient-layer-fp { filter: blur(36px) saturate(1.68) brightness(0.40); }
+    html.is-android-apk .surface { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(27, 27, 36, 0.78); }
+    html.is-android-apk .glass-card-quick { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(31, 31, 41, 0.80); }
+    html.is-android-apk .glass-pill { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(34, 34, 46, 0.78); }
+    html.is-android-apk .fp-ghost-btn { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(255, 255, 255, 0.11); }
+    html.is-android-apk .drive-fx-pill { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(255, 255, 255, 0.09); }
+    html.is-android-apk .glass-bar { backdrop-filter: blur(14px) saturate(145%); -webkit-backdrop-filter: blur(14px) saturate(145%); background: rgba(22, 22, 30, 0.86); }
+    html.is-android-apk .glass-modal { backdrop-filter: blur(16px) saturate(145%); -webkit-backdrop-filter: blur(16px) saturate(145%); background: rgba(24, 24, 34, 0.92); }
+    html.is-android-apk .sona-dj-card { backdrop-filter: blur(16px) saturate(150%); -webkit-backdrop-filter: blur(16px) saturate(150%); }
+    html.is-android-apk .drive-rail-dock { backdrop-filter: blur(14px) saturate(135%); -webkit-backdrop-filter: blur(14px) saturate(135%); background: rgba(12, 13, 21, 0.74); }
+    html.is-android-apk .fp-cover-glow { filter: none; inset: -38px; opacity: 0.72; }
 
     /* ==================== SONA DRIVE — OPCIÓN C: HORIZONTE + CARRIL DE PORTADAS ==================== */
     #carStage {
@@ -1809,8 +1844,8 @@
   <div id="fullPlayer" data-mode="immersive" class="fixed inset-0 z-50 h-dvh w-full overflow-hidden translate-y-full transition-transform duration-300 ease-out bg-[#08090f]">
     <!-- LIVING CHROMATIC MESH BACKDROP (color ONLY — never stretches or zooms the cover image!) -->
     <div class="absolute inset-0 pointer-events-none overflow-hidden z-0">
-      <img id="fpAmbA" alt="" class="ambient-layer-fp opacity-0" style="filter:blur(92px) saturate(1.75) brightness(0.38);" />
-      <img id="fpAmbB" alt="" class="ambient-layer-fp opacity-0" style="filter:blur(92px) saturate(1.75) brightness(0.38);" />
+      <img id="fpAmbA" alt="" class="ambient-layer-fp opacity-0" />
+      <img id="fpAmbB" alt="" class="ambient-layer-fp opacity-0" />
       <div class="sona-mesh-orb-a"></div>
       <div class="sona-mesh-orb-b"></div>
       <!-- Full-viewport seamless organic atmosphere canvas (subtle in Galería, full in Atmósfera) -->
@@ -2636,7 +2671,7 @@
     const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
     const fmt = s => { const n = Math.max(0, Math.floor(s || 0)); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; };
-    const coverHTML = url => `<img src="${esc(url || FALLBACK_ART)}" class="w-full h-full object-cover" loading="lazy" onerror="this.src='${FALLBACK_ART}'" />`;
+    const coverHTML = url => `<img src="${esc(url || FALLBACK_ART)}" class="w-full h-full object-cover" loading="lazy" decoding="async" onerror="this.src='${FALLBACK_ART}'" />`;
     const loadLS = (k, d) => { try { const v = localStorage.getItem('sona_' + k); return v ? JSON.parse(v) : d; } catch { return d; } };
     const SYNCED_LS_KEYS = new Set(['playlists', 'favs', 'pinned', 'recent', 'ytApiKey', 'memories', 'maxiProgress']);
     const saveLS = (k, v, skipCloud = false) => {
@@ -2783,8 +2818,14 @@
       return bestEp;
     }
 
+    let maxiListDirty = true, homeMaxiDirty = false, radiosTabRendered = false, worldRadiosLoaded = false, eqRendered = false;
     function refreshMaxiProgressViews() {
-      if (typeof renderHomeMaxiShelf === 'function') renderHomeMaxiShelf();
+      if (state.activeTab === 'home') {
+        homeMaxiDirty = false;
+        if (typeof renderHomeMaxiShelf === 'function') renderHomeMaxiShelf();
+      } else {
+        homeMaxiDirty = true;
+      }
       if (typeof renderMaxiFlaixList === 'function') renderMaxiFlaixList();
       if (typeof renderCarMaxiFlaix === 'function') renderCarMaxiFlaix();
     }
@@ -4362,6 +4403,7 @@
       }
       renderLyricVersionButtons();
       mountLyricsDOM();
+      if (typeof ensureAnimLoop === 'function') ensureAnimLoop();
     }
 
     function renderLyricVersionButtons() {
@@ -4540,17 +4582,24 @@
       return { c1, c2, c3 };
     }
 
+    let lastAppliedMeshSig = '', lastPaletteUrl = '';
     function applyMeshPalette(pal) {
       if (!pal) return;
       const toRgb = arr => `${Math.round(arr[0])}, ${Math.round(arr[1])}, ${Math.round(arr[2])}`;
+      const v1 = toRgb(pal.c1), v2 = toRgb(pal.c2), v3 = toRgb(pal.c3);
+      const sig = `${v1}|${v2}|${v3}`;
+      if (sig === lastAppliedMeshSig) return;
+      lastAppliedMeshSig = sig;
       const r = document.documentElement.style;
-      r.setProperty('--mesh-c1', toRgb(pal.c1));
-      r.setProperty('--mesh-c2', toRgb(pal.c2));
-      r.setProperty('--mesh-c3', toRgb(pal.c3));
+      r.setProperty('--mesh-c1', v1);
+      r.setProperty('--mesh-c2', v2);
+      r.setProperty('--mesh-c3', v3);
     }
 
     function extractCoverPalette(url, fallbackTint) {
       const key = String(url || '');
+      if (key && key === lastPaletteUrl && palCache.has(key)) return;
+      lastPaletteUrl = key;
       if (palCache.has(key)) {
         const p = palCache.get(key);
         atmoTarget.c1 = p.c1; atmoTarget.c2 = p.c2; atmoTarget.c3 = p.c3;
@@ -4600,16 +4649,44 @@
 
     const atmoCanvas = document.getElementById('fpAtmoCanvas');
     const atmoCtx = atmoCanvas ? atmoCanvas.getContext('2d') : null;
-    let phase = 0, lastFrameMs = performance.now(), lastLrcCheckMs = 0;
+    let phase = 0, lastFrameMs = performance.now(), lastLrcCheckMs = 0, lastCanvasDrawMs = 0, animLoopRafId = 0;
+
+    function isAndroidOrMobileLite() {
+      return document.documentElement.classList.contains('is-android-apk') || window.innerWidth < 768;
+    }
+
+    function needsAnimLoop() {
+      if (document.visibilityState === 'hidden') return false;
+      if (state.playerOpen && state.skin === 'atmosphere') return true;
+      if (state.djPopoverOpen) return true;
+      if (state.carMode && (state.carTab || 'now') === 'now') return true;
+      if (state.is8D && state.isPlaying && !state.usingFallback && state.current?.type !== 'youtube') return true;
+      if (state.isPlaying && state.lyricsLines && state.lyricsLines.length > 1 && (state.playerOpen || state.floatingLyrics)) return true;
+      return false;
+    }
+
+    function ensureAnimLoop() {
+      if (!animLoopRafId && needsAnimLoop()) {
+        lastFrameMs = performance.now();
+        animLoopRafId = requestAnimationFrame(animLoop);
+      }
+    }
+
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') ensureAnimLoop();
+    });
 
     function drawAtmosphereCanvas(bass, mid, high) {
-      if (!atmoCanvas || !atmoCtx) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      if (!atmoCanvas || !atmoCtx || state.skin !== 'atmosphere') return;
+      const lite = isAndroidOrMobileLite();
+      const dpr = lite ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.5);
       const W = atmoCanvas.clientWidth || window.innerWidth || 1280;
       const H = atmoCanvas.clientHeight || window.innerHeight || 720;
-      if (atmoCanvas.width !== Math.round(W * dpr) || atmoCanvas.height !== Math.round(H * dpr)) {
-        atmoCanvas.width = Math.round(W * dpr);
-        atmoCanvas.height = Math.round(H * dpr);
+      const targetW = Math.max(1, Math.round(W * dpr));
+      const targetH = Math.max(1, Math.round(H * dpr));
+      if (atmoCanvas.width !== targetW || atmoCanvas.height !== targetH) {
+        atmoCanvas.width = targetW;
+        atmoCanvas.height = targetH;
       }
       const ctx = atmoCtx;
       ctx.save();
@@ -4619,18 +4696,16 @@
       const [r1, g1, b1] = atmoPal.c1.map(Math.round);
       const [r2, g2, b2] = atmoPal.c2.map(Math.round);
       const [r3, g3, b3] = atmoPal.c3.map(Math.round);
-      const isAtmo = state.skin === 'atmosphere';
-      const mode = isAtmo ? (state.atmoMode || 'fluid') : 'fluid';
-      const strength = isAtmo ? 1.0 : 0.65;
+      const mode = state.atmoMode || 'fluid';
       const energy = state.isPlaying ? (0.45 + bass * 0.9 + mid * 0.45) : 0.28;
 
       ctx.globalCompositeOperation = 'screen';
 
       // Base drifting chromatic clouds seamlessly filling 100vw x 100dvh
       const blobs = [
-        { x: W * (0.28 + Math.sin(phase * 0.26) * 0.14), y: H * (0.36 + Math.cos(phase * 0.21) * 0.14), rad: Math.max(W, H) * (0.50 + bass * 0.10), col: [r1, g1, b1], al: (0.24 + bass * 0.16) * strength },
-        { x: W * (0.72 + Math.cos(phase * 0.23) * 0.13), y: H * (0.58 + Math.sin(phase * 0.19) * 0.15), rad: Math.max(W, H) * (0.48 + mid * 0.09),  col: [r2, g2, b2], al: (0.20 + mid * 0.14) * strength },
-        { x: W * (0.48 + Math.sin(phase * 0.17 + 2.1) * 0.16), y: H * (0.24 + Math.cos(phase * 0.25 + 1.2) * 0.12), rad: Math.max(W, H) * (0.38 + high * 0.08), col: [r3, g3, b3], al: (0.15 + high * 0.12) * strength }
+        { x: W * (0.28 + Math.sin(phase * 0.26) * 0.14), y: H * (0.36 + Math.cos(phase * 0.21) * 0.14), rad: Math.max(W, H) * (0.50 + bass * 0.10), col: [r1, g1, b1], al: 0.24 + bass * 0.16 },
+        { x: W * (0.72 + Math.cos(phase * 0.23) * 0.13), y: H * (0.58 + Math.sin(phase * 0.19) * 0.15), rad: Math.max(W, H) * (0.48 + mid * 0.09),  col: [r2, g2, b2], al: 0.20 + mid * 0.14 },
+        { x: W * (0.48 + Math.sin(phase * 0.17 + 2.1) * 0.16), y: H * (0.24 + Math.cos(phase * 0.25 + 1.2) * 0.12), rad: Math.max(W, H) * (0.38 + high * 0.08), col: [r3, g3, b3], al: 0.15 + high * 0.12 }
       ];
       for (const bl of blobs) {
         const g = ctx.createRadialGradient(bl.x, bl.y, 0, bl.x, bl.y, bl.rad);
@@ -4641,22 +4716,22 @@
         ctx.fillRect(0, 0, W, H);
       }
 
-      if (isAtmo && mode === 'horizon') {
+      if (mode === 'horizon') {
         const cy = W >= 1024 ? H * 0.50 : H * 0.34;
         const ribbons = [
           { col: `rgb(${r3},${g3},${b3})`, alpha: 0.42, w: 2.2, freq: 0.0055, spd: 0.85, ph: 0.0, amp: (22 + bass * 52) * energy },
           { col: `rgb(${r1},${g1},${b1})`, alpha: 0.36, w: 1.7, freq: 0.0078, spd: -1.05, ph: 1.8, amp: (16 + mid * 38) * energy },
           { col: `rgb(${r2},${g2},${b2})`, alpha: 0.28, w: 1.2, freq: 0.0042, spd: 0.62, ph: 3.4, amp: (12 + high * 30) * energy }
         ];
+        const steps = lite ? 48 : 90;
         for (const rb of ribbons) {
           ctx.save();
           ctx.strokeStyle = rb.col;
           ctx.globalAlpha = rb.alpha;
           ctx.lineWidth = rb.w;
           ctx.shadowColor = rb.col;
-          ctx.shadowBlur = 20;
+          ctx.shadowBlur = lite ? 8 : 20;
           ctx.beginPath();
-          const steps = 90;
           for (let i = 0; i <= steps; i++) {
             const t = i / steps;
             const x = t * W;
@@ -4668,7 +4743,7 @@
           ctx.stroke();
           ctx.restore();
         }
-      } else if (isAtmo && mode === 'halo') {
+      } else if (mode === 'halo') {
         const cx = W >= 1024 ? W * 0.30 : W * 0.50;
         const cy = W >= 1024 ? H * 0.48 : H * 0.31;
         const baseR = Math.min(W, H) * (W >= 1024 ? 0.16 : 0.15);
@@ -4680,7 +4755,7 @@
           ctx.strokeStyle = k % 2 === 0 ? `rgba(${r3},${g3},${b3},${al.toFixed(3)})` : `rgba(${r1},${g1},${b1},${al.toFixed(3)})`;
           ctx.lineWidth = 1.6 + (1 - wave) * 2.2;
           ctx.shadowColor = `rgb(${r1},${g1},${b1})`;
-          ctx.shadowBlur = 18;
+          ctx.shadowBlur = lite ? 8 : 18;
           ctx.beginPath();
           ctx.arc(cx, cy, rad, 0, Math.PI * 2);
           ctx.stroke();
@@ -4688,18 +4763,19 @@
         }
       }
 
-      if (isAtmo) {
-        const haloEl = document.getElementById('fpAtmoHalo');
-        if (haloEl) {
-          haloEl.style.background = `radial-gradient(circle, rgba(${r1},${g1},${b1},0.52), rgba(${r2},${g2},${b2},0.18) 54%, transparent 74%)`;
-          haloEl.style.transform = `scale(${(1 + bass * 0.24).toFixed(3)})`;
-        }
+      const haloEl = document.getElementById('fpAtmoHalo');
+      if (haloEl) {
+        haloEl.style.background = `radial-gradient(circle, rgba(${r1},${g1},${b1},0.52), rgba(${r2},${g2},${b2},0.18) 54%, transparent 74%)`;
+        haloEl.style.transform = `scale(${(1 + bass * 0.24).toFixed(3)})`;
       }
       ctx.restore();
     }
 
     function animLoop(nowMs) {
-      const dt = Math.min(0.05, (nowMs - lastFrameMs) / 1000);
+      animLoopRafId = 0;
+      if (!needsAnimLoop()) return;
+
+      const dt = Math.min(0.05, Math.max(0.001, (nowMs - lastFrameMs) / 1000));
       lastFrameMs = nowMs;
       phase += dt * 1.45;
 
@@ -4722,32 +4798,32 @@
         syncActiveLyric(false);
       }
 
-      // Real Web Audio FFT or gentle studio envelope for YouTube
-      const hasRealFFT = Boolean(analyser && fftData && state.isPlaying && !state.usingFallback && state.current?.type !== 'youtube');
-      let bass = 0, mid = 0, high = 0;
-      if (hasRealFFT) {
-        analyser.getByteFrequencyData(fftData);
-        if (timeData) analyser.getByteTimeDomainData(timeData);
-        for (let i = 0; i < 8; i++) bass += fftData[i]; bass /= (8 * 255);
-        for (let i = 8; i < 32; i++) mid += fftData[i]; mid /= (24 * 255);
-        for (let i = 32; i < 72; i++) high += fftData[i]; high /= (40 * 255);
-      } else if (state.isPlaying) {
-        bass = 0.22 + 0.30 * Math.pow(Math.abs(Math.sin(phase * 1.9)), 2.4);
-        mid  = 0.20 + 0.22 * Math.abs(Math.sin(phase * 1.35 + 1.1));
-        high = 0.14 + 0.16 * Math.abs(Math.cos(phase * 2.4));
+      const drawAtmo = Boolean(state.playerOpen && state.skin === 'atmosphere');
+      const drawDj = Boolean(typeof drawSonaDjWave === 'function' && state.djPopoverOpen);
+      const drawDrive = Boolean(typeof drawDriveStage === 'function' && state.carMode && (state.carTab || 'now') === 'now');
+      const minCanvasGap = isAndroidOrMobileLite() ? 33 : 16;
+
+      if ((drawAtmo || drawDj || drawDrive) && (nowMs - lastCanvasDrawMs >= minCanvasGap)) {
+        lastCanvasDrawMs = nowMs;
+        const hasRealFFT = Boolean(analyser && fftData && state.isPlaying && !state.usingFallback && state.current?.type !== 'youtube');
+        let bass = 0, mid = 0, high = 0;
+        if (hasRealFFT) {
+          analyser.getByteFrequencyData(fftData);
+          if (timeData) analyser.getByteTimeDomainData(timeData);
+          for (let i = 0; i < 8; i++) bass += fftData[i]; bass /= (8 * 255);
+          for (let i = 8; i < 32; i++) mid += fftData[i]; mid /= (24 * 255);
+          for (let i = 32; i < 72; i++) high += fftData[i]; high /= (40 * 255);
+        } else if (state.isPlaying) {
+          bass = 0.22 + 0.30 * Math.pow(Math.abs(Math.sin(phase * 1.9)), 2.4);
+          mid  = 0.20 + 0.22 * Math.abs(Math.sin(phase * 1.35 + 1.1));
+          high = 0.14 + 0.16 * Math.abs(Math.cos(phase * 2.4));
+        }
+        if (drawAtmo) drawAtmosphereCanvas(bass, mid, high);
+        if (drawDj) drawSonaDjWave(bass, mid, high);
+        if (drawDrive) drawDriveStage(bass, mid, high);
       }
 
-      if (state.playerOpen) {
-        drawAtmosphereCanvas(bass, mid, high);
-      }
-      if (typeof drawSonaDjWave === 'function' && state.djPopoverOpen) {
-        drawSonaDjWave(bass, mid, high);
-      }
-      if (typeof drawDriveStage === 'function' && state.carMode) {
-        drawDriveStage(bass, mid, high);
-      }
-
-      requestAnimationFrame(animLoop);
+      animLoopRafId = requestAnimationFrame(animLoop);
     }
 
     // ==================== GALERÍA COVER GESTURES (SWIPE PREV/NEXT + DOUBLE-TAP TO LYRICS) ====================
@@ -5456,6 +5532,8 @@
     }
 
     function renderMaxiFlaixList() {
+      if (state.activeTab !== 'maxiflaix') { maxiListDirty = true; return; }
+      maxiListDirty = false;
       const box = document.getElementById('maxiFlaixList');
       if (!box) return;
 
@@ -5522,7 +5600,7 @@
         groups.get(e.weekId).items.push(e);
       }
       box.innerHTML = [...groups.entries()].map(([wid, g]) => `
-        <div class="surface rounded-[24px] p-4 space-y-2.5">
+        <div class="surface sona-cv-card rounded-[24px] p-4 space-y-2.5">
           <div class="flex items-center justify-between gap-2 px-1">
             <div><div class="text-[14px] font-bold text-white">${esc(g.label)}</div><div class="text-[11.5px] text-white/55">${g.items.length} sesiones</div></div>
             <button class="mf-play-wk px-3.5 py-1.5 rounded-full btn-ice text-[11.5px]" data-w="${esc(wid)}">Reproducir finde</button>
@@ -5600,6 +5678,7 @@
     }
 
     async function loadWorldRadios(tag = 'reggaeton') {
+      worldRadiosLoaded = true;
       const box = document.getElementById('worldRadiosList');
       box.innerHTML = `<div class="col-span-full py-6 text-center text-xs text-white/55">Cargando emisoras...</div>`;
       const arr = await queryRadioBrowser(new URLSearchParams({ tag, codec: 'MP3', hidebroken: 'true', order: 'clickcount', reverse: 'true', limit: '20' }).toString());
@@ -5610,7 +5689,7 @@
         streamUrl: s.url_resolved, tint: '#1f1f26'
       }));
       box.innerHTML = worldRadios.map((r, i) => `
-        <button class="wr-btn glass-card-quick p-2.5 rounded-2xl flex items-center gap-3 text-left" data-i="${i}">
+        <button class="wr-btn glass-card-quick sona-cv-card p-2.5 rounded-2xl flex items-center gap-3 text-left" data-i="${i}">
           <div class="w-11 h-11 rounded-xl overflow-hidden shrink-0 bg-black/40 ring-1 ring-white/10">${coverHTML(r.cover)}</div>
           <div class="min-w-0 flex-1"><div class="text-[13px] font-medium text-white truncate">${esc(r.title)}</div><div class="text-[11px] text-white/55 truncate">${esc(r.artist)}</div></div>
         </button>`).join('');
@@ -5630,16 +5709,19 @@
           <div class="text-[11.5px] text-white/55 truncate">${esc(r.artist)}</div>
         </button>`).join('');
       document.querySelectorAll('.es-rad-card').forEach(b => b.onclick = () => playDirectItem(URBAN_RADIOS_ES[Number(b.dataset.i)]));
+    }
 
+    function renderRadiosTabCatalog() {
+      radiosTabRendered = true;
       document.getElementById('radiosEsGrid').innerHTML = URBAN_RADIOS_ES.map((r, i) => `
-        <button class="es-grid-card glass-card-quick p-2.5 rounded-2xl flex items-center gap-3 text-left" data-i="${i}">
+        <button class="es-grid-card glass-card-quick sona-cv-card p-2.5 rounded-2xl flex items-center gap-3 text-left" data-i="${i}">
           <div class="w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-black/40 ring-1 ring-white/10">${coverHTML(r.cover)}</div>
           <div class="min-w-0 flex-1"><div class="text-[13.5px] font-semibold text-white truncate">${esc(r.title)}</div><div class="text-[11.5px] text-white/55 truncate">${esc(r.artist)}</div></div>
         </button>`).join('');
       document.querySelectorAll('.es-grid-card').forEach(b => b.onclick = () => playDirectItem(URBAN_RADIOS_ES[Number(b.dataset.i)]));
 
       document.getElementById('radiosHifiGrid').innerHTML = HIFI_STATIONS.map((h, i) => `
-        <button class="hf-card glass-card-quick p-2.5 rounded-2xl flex items-center gap-3 text-left" data-i="${i}">
+        <button class="hf-card glass-card-quick sona-cv-card p-2.5 rounded-2xl flex items-center gap-3 text-left" data-i="${i}">
           <div class="w-12 h-12 rounded-xl overflow-hidden shrink-0 bg-black/40 ring-1 ring-white/10">${coverHTML(h.cover)}</div>
           <div class="min-w-0 flex-1"><div class="text-[13.5px] font-semibold text-white truncate">${esc(h.title)}</div><div class="text-[11.5px] text-white/55 truncate">${esc(h.artist)}</div></div>
         </button>`).join('');
@@ -5845,7 +5927,9 @@
       });
     }
 
-    function updatePlayerUI() {
+    function updatePlayerUI(opts = {}) {
+      const fromNative = Boolean(opts && opts.fromNative);
+      const forceAndroidSync = Boolean(opts && opts.forceAndroidSync);
       const tr = state.current;
       const revName = (REV_P[state.reverbPreset] || REV_P.off).name;
       const playSvg = '<path d="M8 5v14l11-7z"/>';
@@ -5895,14 +5979,16 @@
       if (aaRepLbl) aaRepLbl.textContent = repMeta.short;
 
       // Sync Quick Grid active Play/Pause icons on Home
-      document.querySelectorAll('#homeQuickGrid [data-qid]').forEach(card => {
-        const qid = card.dataset.qid;
-        const activeMatch = Boolean(tr && state.isPlaying && (tr.id === qid || (qid === '__maxiflaix' && tr.type === 'maxiflaix')));
-        const svg = card.querySelector('.ql-play-dot svg');
-        if (svg) svg.innerHTML = activeMatch ? pauseSvg : playSvg;
-        card.classList.toggle('ring-1', activeMatch);
-        card.classList.toggle('ring-[#dfd9fa]/45', activeMatch);
-      });
+      if (state.activeTab === 'home') {
+        document.querySelectorAll('#homeQuickGrid [data-qid]').forEach(card => {
+          const qid = card.dataset.qid;
+          const activeMatch = Boolean(tr && state.isPlaying && (tr.id === qid || (qid === '__maxiflaix' && tr.type === 'maxiflaix')));
+          const svg = card.querySelector('.ql-play-dot svg');
+          if (svg) svg.innerHTML = activeMatch ? pauseSvg : playSvg;
+          card.classList.toggle('ring-1', activeMatch);
+          card.classList.toggle('ring-[#dfd9fa]/45', activeMatch);
+        });
+      }
 
       // Show ±30s skip buttons cleanly on all seekable tracks (MaxiFlaix, songs, Audius), hidden on live FM radios
       const showSkip30 = Boolean(tr && canSeekTrack(tr));
@@ -5916,15 +6002,22 @@
       });
 
       syncYouTubeSpeedBtns();
-      updateDspStatusBanners();
-      updateDeckCards();
-      renderDjQueue();
-      if (typeof syncDriveFxPills === 'function') syncDriveFxPills();
-      syncAllRangeTracks();
+      if (state.activeTab === 'hub') {
+        updateDspStatusBanners();
+        if (state.studioSub === 'dj') {
+          updateDeckCards();
+          renderDjQueue();
+        }
+      }
+      if (state.carMode && typeof syncDriveFxPills === 'function') syncDriveFxPills();
       if (!tr) {
-        if (typeof updateDriveStageCovers === 'function') updateDriveStageCovers();
+        if (state.carMode && typeof updateDriveStageCovers === 'function') updateDriveStageCovers();
+        if (typeof ensureAnimLoop === 'function') ensureAnimLoop();
         return;
       }
+
+      const trackChanged = Boolean(tr.id && tr.id !== lastTrackMorphId);
+      if (trackChanged || opts.syncRanges) syncAllRangeTracks();
 
       const vidTitleEl = document.getElementById('sonaVidTitle');
       if (vidTitleEl) vidTitleEl.textContent = `${tr.title} · ${tr.artist}`;
@@ -5937,7 +6030,6 @@
         aaSrcEl.textContent = (offlineMap[tr.id] ? 'Offline · ' : '') + (srcMap[tr.type] || 'En reproducción');
       }
 
-      const trackChanged = Boolean(tr.id && tr.id !== lastTrackMorphId);
       if (trackChanged) {
         lastTrackMorphId = tr.id;
         triggerCoverSwapAnim();
@@ -5966,14 +6058,14 @@
       });
       ['miniTitle', 'dockTitle', 'fpTitle', 'aaTitle'].forEach(id => {
         const el = document.getElementById(id);
-        if (el) el.textContent = tr.title;
+        if (el && el.textContent !== tr.title) el.textContent = tr.title;
       });
       ['miniSub', 'dockSub', 'fpArtist', 'aaArtist'].forEach(id => {
         const el = document.getElementById(id);
-        if (el) el.textContent = tr.artist;
+        if (el && el.textContent !== tr.artist) el.textContent = tr.artist;
       });
 
-      if (typeof updateDriveStageCovers === 'function') updateDriveStageCovers(trackChanged ? 'next' : null);
+      if (state.carMode && typeof updateDriveStageCovers === 'function') updateDriveStageCovers(trackChanged ? 'next' : null);
 
       // Extract real cover colors for seamless living color mesh + Atmosphere & Drive aura
       extractCoverPalette(coverUrl, tr.tint);
@@ -5988,18 +6080,29 @@
           lsvg.setAttribute('stroke', isFav ? '#fb7185' : 'currentColor');
         }
       });
-      if (typeof syncAndroidPlayback === 'function') syncAndroidPlayback(true);
+      if (typeof ensureAnimLoop === 'function') ensureAnimLoop();
+      if (typeof syncAndroidPlayback === 'function' && (!fromNative || forceAndroidSync) && (!state.usingNativeAudio || forceAndroidSync)) {
+        syncAndroidPlayback(true);
+      }
     }
 
     // 500ms clock / seek / sleep timer / auto-DJ trigger
-    let half = 0;
+    let half = 0, lastClockStr = '';
     setInterval(() => {
       half++;
-      const nowD = new Date();
-      document.getElementById('aaClock').textContent = `${String(nowD.getHours()).padStart(2,'0')}:${String(nowD.getMinutes()).padStart(2,'0')}`;
+      if (state.carMode && !document.hidden) {
+        const nowD = new Date();
+        const clk = `${String(nowD.getHours()).padStart(2,'0')}:${String(nowD.getMinutes()).padStart(2,'0')}`;
+        if (clk !== lastClockStr) {
+          lastClockStr = clk;
+          const aaClk = document.getElementById('aaClock');
+          if (aaClk) aaClk.textContent = clk;
+        }
+      }
       if (state.timerSec > 0 && half % 2 === 0) {
         state.timerSec--;
-        document.getElementById('fpTimerMini').textContent = state.timerSec > 0 ? fmt(state.timerSec) : '';
+        const tmEl = document.getElementById('fpTimerMini');
+        if (tmEl) tmEl.textContent = state.timerSec > 0 ? fmt(state.timerSec) : '';
         if (state.timerSec <= 5 && state.timerSec > 0) {
           const factor = state.timerSec / 5;
           const baseV = Number(document.getElementById('masterVol').value);
@@ -6012,35 +6115,39 @@
       }
       if (state.isPlaying && state.current) {
         const cur = getCurTime(), dur = getDurTime();
-        const curStr = fmt(cur), durStr = dur > 0 ? fmt(dur) : 'LIVE';
-        document.getElementById('fpCurTime').textContent = curStr;
-        document.getElementById('fpDurTime').textContent = durStr;
-        const fcm = document.getElementById('fpCurTimeMob'), fdm = document.getElementById('fpDurTimeMob');
-        if (fcm) fcm.textContent = curStr;
-        if (fdm) fdm.textContent = durStr;
-        const dkCur = document.getElementById('dockCurTime'), dkDur = document.getElementById('dockDurTime');
-        if (dkCur) dkCur.textContent = curStr;
-        if (dkDur) dkDur.textContent = durStr;
-        const aaCur = document.getElementById('aaCurTime'), aaDur = document.getElementById('aaDurTime');
-        if (aaCur) aaCur.textContent = curStr;
-        if (aaDur) aaDur.textContent = durStr;
-
-        if (dur > 0) {
-          const ratio = Math.min(1, cur / dur);
+        if (!document.hidden) {
+          const curStr = fmt(cur), durStr = dur > 0 ? fmt(dur) : 'LIVE';
+          const ratio = dur > 0 ? Math.min(1, cur / dur) : (dur === 0 ? 1 : 0);
           const sv = Math.round(ratio * 1000);
-          const fpS = document.getElementById('fpSeek');
-          const dkS = document.getElementById('dockSeek');
-          const aaS = document.getElementById('aaSeek');
-          const mpB = document.getElementById('miniProgBar');
-          if (fpS) { fpS.value = sv; syncRangeTrack(fpS); }
-          if (dkS) { dkS.value = sv; syncRangeTrack(dkS); }
-          if (aaS) { aaS.value = sv; syncRangeTrack(aaS); }
-          if (mpB) mpB.style.width = `${(ratio * 100).toFixed(1)}%`;
-        } else {
-          const mpB = document.getElementById('miniProgBar');
-          const aaS = document.getElementById('aaSeek');
-          if (mpB) mpB.style.width = dur === 0 ? '100%' : '0%';
-          if (aaS) { aaS.value = dur === 0 ? 1000 : 0; syncRangeTrack(aaS); }
+          if (state.playerOpen) {
+            document.getElementById('fpCurTime').textContent = curStr;
+            document.getElementById('fpDurTime').textContent = durStr;
+            const fcm = document.getElementById('fpCurTimeMob'), fdm = document.getElementById('fpDurTimeMob');
+            if (fcm) fcm.textContent = curStr;
+            if (fdm) fdm.textContent = durStr;
+            if (dur > 0) {
+              const fpS = document.getElementById('fpSeek');
+              if (fpS) { fpS.value = sv; syncRangeTrack(fpS); }
+            }
+          } else if (state.carMode) {
+            const aaCur = document.getElementById('aaCurTime'), aaDur = document.getElementById('aaDurTime');
+            if (aaCur) aaCur.textContent = curStr;
+            if (aaDur) aaDur.textContent = durStr;
+            const aaS = document.getElementById('aaSeek');
+            if (aaS) { aaS.value = sv; syncRangeTrack(aaS); }
+          } else {
+            const mpB = document.getElementById('miniProgBar');
+            if (mpB) mpB.style.width = dur > 0 ? `${(ratio * 100).toFixed(1)}%` : (dur === 0 ? '100%' : '0%');
+            if (window.innerWidth >= 1024) {
+              const dkCur = document.getElementById('dockCurTime'), dkDur = document.getElementById('dockDurTime');
+              if (dkCur) dkCur.textContent = curStr;
+              if (dkDur) dkDur.textContent = durStr;
+              if (dur > 0) {
+                const dkS = document.getElementById('dockSeek');
+                if (dkS) { dkS.value = sv; syncRangeTrack(dkS); }
+              }
+            }
+          }
         }
         if (state.current.type === 'maxiflaix' && half % 10 === 0 && cur > 0) {
           saveMaxiProgress(state.current.id, cur, dur || state.current.duration || 3600, {
@@ -6089,8 +6196,24 @@
         if (svg) svg.classList.toggle('text-ice', active);
       });
 
-      if (tab === 'hub') { renderFavs(); renderDjQueue(); }
-      if (tab === 'home') { renderRecentShelf(); renderPinnedQuickAccess(); renderHomePlaylists(); }
+      if (tab === 'hub') {
+        if (!eqRendered) { eqRendered = true; renderEQ(); }
+        renderFavs();
+        updateDeckCards();
+        renderDjQueue();
+        updateDspStatusBanners();
+      }
+      if (tab === 'home') {
+        renderRecentShelf();
+        renderPinnedQuickAccess();
+        renderHomePlaylists();
+        if (homeMaxiDirty) { homeMaxiDirty = false; renderHomeMaxiShelf(); }
+      }
+      if (tab === 'maxiflaix' && maxiListDirty) renderMaxiFlaixList();
+      if (tab === 'radios') {
+        if (!radiosTabRendered) renderRadiosTabCatalog();
+        if (!worldRadiosLoaded) loadWorldRadios('reggaeton');
+      }
       if (tab === 'mobile' && typeof openMobilePreviewTab === 'function') openMobilePreviewTab();
       if (wasMobileTab && tab !== 'mobile' && typeof pauseMobilePreviewIframe === 'function') pauseMobilePreviewIframe();
       if (scrollTop) window.scrollTo({ top: 0, behavior: 'instant' });
@@ -6106,7 +6229,8 @@
           : 'studio-tab px-3.5 py-2 rounded-full text-[12px] font-medium glass-pill text-white/80 shrink-0';
       });
       if (sub === 'jam') renderFavs();
-      if (sub === 'dj') renderDjQueue();
+      if (sub === 'dj') { updateDeckCards(); renderDjQueue(); }
+      updateDspStatusBanners();
     }
 
     function setMediaMode(mode) {
@@ -6132,6 +6256,7 @@
       });
       const flipBtn = document.getElementById('fpFlipBtn');
       if (flipBtn) flipBtn.classList.toggle('text-ice', valid === 'lyrics');
+      ensureAnimLoop();
       setTimeout(() => {
         syncYouTubePosition();
         if (valid === 'lyrics') syncActiveLyric(true);
@@ -6150,17 +6275,32 @@
       const fp = document.getElementById('fullPlayer');
       fp.classList.toggle('translate-y-full', !open);
       fp.classList.toggle('translate-y-0', open);
-      if (open && !state.current) {
-        const showcase = recentHistory[0] || maxiFlaixEps[0] || URBAN_RADIOS_ES[1];
-        if (showcase?.cover) {
-          const showUrl = upgradeCoverUrl(showcase.cover);
-          const gImg = document.getElementById('fpGalleryImg');
-          const rImg = document.getElementById('fpReflectImg');
-          if (gImg && !gImg.dataset.src) { gImg.dataset.src = showUrl; gImg.src = showUrl; }
-          if (rImg && !rImg.dataset.src) { rImg.dataset.src = showUrl; rImg.src = showUrl; }
-          extractCoverPalette(showUrl, showcase.tint);
-          updateAmbientBackdrop(showUrl);
+      if (open) {
+        if (!state.current) {
+          const showcase = recentHistory[0] || maxiFlaixEps[0] || URBAN_RADIOS_ES[1];
+          if (showcase?.cover) {
+            const showUrl = upgradeCoverUrl(showcase.cover);
+            const gImg = document.getElementById('fpGalleryImg');
+            const rImg = document.getElementById('fpReflectImg');
+            if (gImg && !gImg.dataset.src) { gImg.dataset.src = showUrl; gImg.src = showUrl; }
+            if (rImg && !rImg.dataset.src) { rImg.dataset.src = showUrl; rImg.src = showUrl; }
+            extractCoverPalette(showUrl, showcase.tint);
+            updateAmbientBackdrop(showUrl);
+          }
+        } else {
+          const cur = getCurTime(), dur = getDurTime();
+          const curStr = fmt(cur), durStr = dur > 0 ? fmt(dur) : 'LIVE';
+          document.getElementById('fpCurTime').textContent = curStr;
+          document.getElementById('fpDurTime').textContent = durStr;
+          const fcm = document.getElementById('fpCurTimeMob'), fdm = document.getElementById('fpDurTimeMob');
+          if (fcm) fcm.textContent = curStr;
+          if (fdm) fdm.textContent = durStr;
+          if (dur > 0) {
+            const fpS = document.getElementById('fpSeek');
+            if (fpS) { fpS.value = Math.round(Math.min(1, cur / dur) * 1000); syncRangeTrack(fpS); }
+          }
         }
+        ensureAnimLoop();
       }
       syncRootScrollLock();
       setTimeout(syncYouTubePosition, 320);
@@ -6668,12 +6808,14 @@
     function drawDriveStage(bass, mid, high) {
       const cv = document.getElementById('aaAmbientCanvas');
       if (!cv) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = isAndroidOrMobileLite() ? 0.75 : Math.min(window.devicePixelRatio || 1, 1.5);
       const W = cv.clientWidth || window.innerWidth || 920;
       const H = cv.clientHeight || window.innerHeight || 520;
-      if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
-        cv.width = Math.round(W * dpr);
-        cv.height = Math.round(H * dpr);
+      const targetW = Math.max(1, Math.round(W * dpr));
+      const targetH = Math.max(1, Math.round(H * dpr));
+      if (cv.width !== targetW || cv.height !== targetH) {
+        cv.width = targetW;
+        cv.height = targetH;
       }
       const ctx = cv.getContext('2d');
       ctx.save();
@@ -6731,6 +6873,7 @@
     }
 
     function renderCarNowRecentStrip() {
+      if (!state.carMode) return;
       const box = document.getElementById('aaCoverRail');
       if (!box) return;
       const cur = state.current;
@@ -6824,9 +6967,11 @@
       if (ct === 'maxiflaix') renderCarMaxiFlaix();
       if (ct === 'radios') renderCarRadios();
       if (ct === 'lists') renderCarLists();
+      ensureAnimLoop();
     }
 
     function renderCarRecent() {
+      if (!state.carMode) return;
       const box = document.getElementById('aaRecentGrid');
       const sub = document.getElementById('aaRecentSub');
       renderCarNowRecentStrip();
@@ -6857,6 +7002,7 @@
     }
 
     function renderCarMaxiFlaix() {
+      if (!state.carMode) return;
       const box = document.getElementById('aaMaxiGrid');
       const wkBox = document.getElementById('aaMfWeekChips');
       const stBox = document.getElementById('aaMfStatusChips');
@@ -6955,6 +7101,7 @@
     }
 
     function renderCarRadios() {
+      if (!state.carMode) return;
       const box = document.getElementById('aaRadiosGrid');
       if (!box) return;
       const featured = [
@@ -6982,6 +7129,7 @@
     }
 
     function renderCarLists() {
+      if (!state.carMode) return;
       const box = document.getElementById('aaListsGrid');
       if (!box) return;
       const tiles = [
@@ -7378,14 +7526,14 @@
       document.getElementById('mainContent').classList.toggle('hidden', state.carMode);
       if (state.carMode) {
         setPlayerOpen(false);
-        renderCarRecent();
-        renderCarMaxiFlaix();
-        renderCarRadios();
-        renderCarLists();
+        const nowD = new Date();
+        const aaClk = document.getElementById('aaClock');
+        if (aaClk) aaClk.textContent = `${String(nowD.getHours()).padStart(2,'0')}:${String(nowD.getMinutes()).padStart(2,'0')}`;
         setCarTab(state.carTab || 'now');
         syncDriveFxPills();
         updatePlayerUI();
         updateDriveStageCovers();
+        ensureAnimLoop();
       }
       syncRootScrollLock();
       syncYouTubePosition();
@@ -7635,10 +7783,13 @@
       if (idx >= 0) { favItems.splice(idx, 1); toast('Eliminado de favoritos'); }
       else { favItems.unshift(state.current); toast('Guardado en favoritos'); }
       saveLS('favs', favItems.slice(0, 50));
-      updatePlayerUI(); renderFavs(); renderHomePlaylists(); renderCarLists();
+      updatePlayerUI({ forceAndroidSync: true });
+      if (state.activeTab === 'hub') renderFavs();
+      if (state.activeTab === 'home') renderHomePlaylists();
+      if (state.carMode) renderCarLists();
     };
     document.getElementById('fpMemoryBtn').onclick = openMemories;
-    document.getElementById('floatingLyricsCheck').onchange = e => { state.floatingLyrics = e.target.checked; document.getElementById('floatingLyricsPill').classList.toggle('hidden', !state.floatingLyrics); };
+    document.getElementById('floatingLyricsCheck').onchange = e => { state.floatingLyrics = e.target.checked; document.getElementById('floatingLyricsPill').classList.toggle('hidden', !state.floatingLyrics); if (state.floatingLyrics) ensureAnimLoop(); };
     document.getElementById('closeFloatingLyrics').onclick = () => { state.floatingLyrics = false; document.getElementById('floatingLyricsCheck').checked = false; document.getElementById('floatingLyricsPill').classList.add('hidden'); };
 
     // Modals close/open
@@ -7980,6 +8131,7 @@
         const sw = document.getElementById('djPopAutoSwitch');
         const mainChk = document.getElementById('djAutoCheck');
         if (sw && mainChk) sw.checked = mainChk.checked;
+        ensureAnimLoop();
         setTimeout(() => document.getElementById('sonaDjInput')?.focus(), 80);
       }
     }
@@ -7987,11 +8139,13 @@
     function drawSonaDjWave(bass, mid, high) {
       const cv = document.getElementById('sonaDjWaveCanvas');
       if (!cv) return;
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = isAndroidOrMobileLite() ? 1 : Math.min(window.devicePixelRatio || 1, 1.5);
       const W = cv.clientWidth || 336, H = cv.clientHeight || 46;
-      if (cv.width !== Math.round(W * dpr) || cv.height !== Math.round(H * dpr)) {
-        cv.width = Math.round(W * dpr);
-        cv.height = Math.round(H * dpr);
+      const targetW = Math.max(1, Math.round(W * dpr));
+      const targetH = Math.max(1, Math.round(H * dpr));
+      if (cv.width !== targetW || cv.height !== targetH) {
+        cv.width = targetW;
+        cv.height = targetH;
       }
       const ctx = cv.getContext('2d');
       ctx.save();
@@ -8662,6 +8816,12 @@
         if (st) { playDirectItem(st); syncAndroidPlayback(true); return true; }
         return false;
       },
+      onNativeTick(posMs, durMs) {
+        if (!state.usingNativeAudio) return;
+        state.nativePosSec = Math.max(0, Number(posMs || 0) / 1000);
+        const d = Math.max(0, Number(durMs || 0) / 1000);
+        if (d > 0) state.nativeDurSec = d;
+      },
       onNativeState(jsonStr) {
         try {
           const st = typeof jsonStr === 'string' ? JSON.parse(jsonStr) : jsonStr;
@@ -8670,6 +8830,7 @@
             handleTrackEnded();
             return;
           }
+          let changed = false;
           if (st.id && (!state.current || state.current.id !== st.id)) {
             const found = [...URBAN_RADIOS_ES, ...HIFI_STATIONS, ...maxiFlaixEps, ...recentHistory].find(x => x.id === st.id);
             state.current = found || {
@@ -8684,12 +8845,17 @@
             };
             state.usingNativeAudio = true;
             recordRecent(state.current);
+            changed = true;
           }
           if (state.usingNativeAudio) {
-            state.isPlaying = Boolean(st.isPlaying);
+            const nextPlaying = Boolean(st.isPlaying);
+            if (state.isPlaying !== nextPlaying) {
+              state.isPlaying = nextPlaying;
+              changed = true;
+            }
             state.nativePosSec = Math.max(0, Number(st.positionMs || 0) / 1000);
             state.nativeDurSec = Math.max(0, Number(st.durationMs || 0) / 1000);
-            updatePlayerUI();
+            if (changed) updatePlayerUI({ fromNative: true });
           }
         } catch {}
       },
@@ -8700,7 +8866,7 @@
         if (openSheet) { document.getElementById(openSheet).classList.add('hidden'); return true; }
         if (state.playerOpen) { setPlayerOpen(false); return true; }
         if (state.carMode) { openCarMode(false); return true; }
-        if (state.tab !== 'home') { switchTab('home'); return true; }
+        if (state.activeTab !== 'home') { switchTab('home'); return true; }
         return false;
       },
       onUpdateAvailable(version, url, notes) {
@@ -8954,7 +9120,9 @@
           }
         } catch {}
         setTimeout(() => { syncAndroidLibrary(); syncAndroidPlayback(true); }, 900);
-        setInterval(() => syncAndroidPlayback(false), 3000);
+        setInterval(() => {
+          if (state.isPlaying && !state.usingNativeAudio) syncAndroidPlayback(false);
+        }, 5000);
       }
     }
 
@@ -8973,18 +9141,13 @@
     renderPinnedQuickAccess();
     renderHomePlaylists();
     renderSidebarSaved();
-    renderCarRecent();
-    renderCarMaxiFlaix();
-    renderCarRadios();
-    renderCarLists();
-    renderEQ();
     setMood(72, 28, false);
     updateHistoryButtons();
     syncAllRangeTracks();
     loadLiveCharts();
     loadMaxiFlaix();
-    loadAudiusTrending('All');
-    loadWorldRadios('reggaeton');
+    const deferIdle = window.requestIdleCallback || (fn => setTimeout(fn, 350));
+    deferIdle(() => loadAudiusTrending('All'));
     initAndroidApkUI();
     // ==================== CLOUD SYNC STORE BRIDGE ====================
     window.__sonaStore = {
@@ -9176,7 +9339,7 @@
     if (bootParams.get('car') === '1') {
       openCarMode(true);
     }
-    requestAnimationFrame(animLoop);
+    ensureAnimLoop();
   </script>
 
   <!-- ==================== REAL-TIME GOOGLE CLOUD SYNC (FIREBASE AUTH + FIRESTORE ENTERPRISE · 0 EUR) ==================== -->

@@ -290,10 +290,38 @@ class MainActivity : AppCompatActivity() {
 
     private fun loadFreshSonaApp() {
         isWebPageReady = false
-        webView.clearCache(true)
-        val cacheBust = System.currentTimeMillis() / 15000L
+        // Keep HTTP disk cache intact (ETag / 304 revalidation) so warm launches open almost instantly
+        // while still picking up newly pushed index.html updates automatically.
         val carParam = if (intent?.getBooleanExtra("open_drive", false) == true) "&car=1" else ""
-        webView.loadUrl("${SONA_WEB_BASE}?app=android&v=${cacheBust}${carParam}")
+        webView.loadUrl("${SONA_WEB_BASE}?app=android${carParam}")
+    }
+
+    override fun onResume() {
+        super.onResume()
+        SonaBridgeBus.isActivityForeground = true
+        if (isWebPageReady && SonaBridgeBus.playback.usingNativeAudio) {
+            val snap = SonaBridgeBus.playback
+            val payload = JSONObject().apply {
+                put("id", snap.id)
+                put("type", snap.type)
+                put("title", snap.title)
+                put("artist", snap.artist)
+                put("album", snap.album)
+                put("cover", snap.cover)
+                put("streamUrl", snap.streamUrl)
+                put("isPlaying", snap.isPlaying)
+                put("positionMs", snap.positionMs)
+                put("durationMs", snap.durationMs)
+                put("ended", false)
+            }.toString()
+            val quoted = JSONObject.quote(payload)
+            webView.evaluateJavascript("window.SonaWebBridge && window.SonaWebBridge.onNativeState($quoted)", null)
+        }
+    }
+
+    override fun onPause() {
+        SonaBridgeBus.isActivityForeground = false
+        super.onPause()
     }
 
     private fun setupBackNavigation() {
@@ -352,6 +380,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        SonaBridgeBus.isActivityForeground = false
         SonaBridgeBus.attachWebDispatcher(null)
         uiScope.cancel()
         super.onDestroy()

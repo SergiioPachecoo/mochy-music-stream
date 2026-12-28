@@ -73,6 +73,10 @@ class SonaMediaService : MediaBrowserServiceCompat() {
 
     private var cachedArtUrl: String = ""
     private var cachedArtBitmap: Bitmap? = null
+    private var inFlightArtUrl: String = ""
+    private var lastNotifSig: String = ""
+    private var lastMetaSig: String = ""
+    private var lastSessionSig: String = ""
     private var isForegroundActive = false
     private var nativeModeActive = false
     private var nativeTrack: PlaybackSnapshot = PlaybackSnapshot()
@@ -84,7 +88,7 @@ class SonaMediaService : MediaBrowserServiceCompat() {
         override fun run() {
             val player = exoPlayer
             if (nativeModeActive && player != null) {
-                pushNativeStateToAll(player, ended = false)
+                pushNativeStateToAll(player, ended = false, isRoutineTick = true)
                 if (player.isPlaying) {
                     mainHandler.postDelayed(this, 1000L)
                 }
@@ -128,8 +132,10 @@ class SonaMediaService : MediaBrowserServiceCompat() {
                         if (nativeModeActive) stopExoInternal()
                         updateSessionAndNotification(snap)
                     } else {
-                        nativeTrack = nativeTrack.copy(isFav = snap.isFav)
-                        updateSessionAndNotification(nativeTrack)
+                        if (nativeTrack.isFav != snap.isFav) {
+                            nativeTrack = nativeTrack.copy(isFav = snap.isFav)
+                            updateSessionAndNotification(nativeTrack, forceSessionSync = true)
+                        }
                     }
                 }
             },
@@ -316,7 +322,8 @@ class SonaMediaService : MediaBrowserServiceCompat() {
         }
     }
 
-    private fun pushNativeStateToAll(player: ExoPlayer, ended: Boolean) {
+    private fun pushNativeStateToAll(player: ExoPlayer, ended: Boolean, isRoutineTick: Boolean = false) {
+        val prevDur = nativeTrack.durationMs
         val dur = if (player.duration > 0L && player.duration != C.TIME_UNSET) player.duration else 0L
         val pos = player.currentPosition.coerceAtLeast(0L)
         val playing = player.isPlaying && !ended
@@ -338,30 +345,42 @@ class SonaMediaService : MediaBrowserServiceCompat() {
                     durMs = dur,
                     forceDone = false,
                     allowEarlyOverwrite = false,
-                    notifyWeb = true
+                    notifyWeb = SonaBridgeBus.isActivityForeground
                 )
             }
         }
 
         SonaBridgeBus.updatePlaybackDirect(nativeTrack)
-        updateSessionAndNotification(nativeTrack)
+
+        // Only push MediaSession / Notification updates on real state transitions, seeks, or when duration first resolves.
+        // Android's MediaSession automatically interpolates elapsed playback position at 1.0x speed without 1Hz IPC spam.
+        val durJustResolved = prevDur == 0L && dur > 0L
+        if (!isRoutineTick || durJustResolved) {
+            updateSessionAndNotification(nativeTrack, forceSessionSync = !isRoutineTick || durJustResolved)
+        }
 
         if (SonaBridgeBus.isWebAttached()) {
-            val payload = JSONObject().apply {
-                put("id", nativeTrack.id)
-                put("type", nativeTrack.type)
-                put("title", nativeTrack.title)
-                put("artist", nativeTrack.artist)
-                put("album", nativeTrack.album)
-                put("cover", nativeTrack.cover)
-                put("streamUrl", nativeTrack.streamUrl)
-                put("isPlaying", playing)
-                put("positionMs", pos)
-                put("durationMs", dur)
-                put("ended", ended)
-            }.toString()
-            val quoted = JSONObject.quote(payload)
-            SonaBridgeBus.dispatchJsCommand("window.SonaWebBridge && window.SonaWebBridge.onNativeState($quoted)")
+            if (isRoutineTick) {
+                if (SonaBridgeBus.isActivityForeground) {
+                    SonaBridgeBus.dispatchJsCommand("window.SonaWebBridge && window.SonaWebBridge.onNativeTick($pos,$dur)")
+                }
+            } else {
+                val payload = JSONObject().apply {
+                    put("id", nativeTrack.id)
+                    put("type", nativeTrack.type)
+                    put("title", nativeTrack.title)
+                    put("artist", nativeTrack.artist)
+                    put("album", nativeTrack.album)
+                    put("cover", nativeTrack.cover)
+                    put("streamUrl", nativeTrack.streamUrl)
+                    put("isPlaying", playing)
+                    put("positionMs", pos)
+                    put("durationMs", dur)
+                    put("ended", ended)
+                }.toString()
+                val quoted = JSONObject.quote(payload)
+                SonaBridgeBus.dispatchJsCommand("window.SonaWebBridge && window.SonaWebBridge.onNativeState($quoted)")
+            }
         }
     }
 
@@ -778,82 +797,111 @@ class SonaMediaService : MediaBrowserServiceCompat() {
     }
 
     // ==================== NOTIFICATION & MEDIA SESSION METADATA ====================
-    private fun updateSessionAndNotification(snap: PlaybackSnapshot) {
+    private fun updateSessionAndNotification(snap: PlaybackSnapshot, forceSessionSync: Boolean = true) {
         val isSeekable = snap.type == "maxiflaix" || snap.type == "audius" || snap.type == "youtube" || snap.durationMs > 0L
-        var actions = PlaybackStateCompat.ACTION_PLAY or
-            PlaybackStateCompat.ACTION_PAUSE or
-            PlaybackStateCompat.ACTION_PLAY_PAUSE or
-            PlaybackStateCompat.ACTION_SKIP_TO_NEXT or
-            PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS or
-            PlaybackStateCompat.ACTION_STOP
-        if (isSeekable) {
-            actions = actions or
-                PlaybackStateCompat.ACTION_SEEK_TO or
-                PlaybackStateCompat.ACTION_REWIND or
-                PlaybackStateCompat.ACTION_FAST_FORWARD
+        val sessionSig = "${snap.id}|${snap.isPlaying}|${snap.isFav}|$isSeekable|${snap.durationMs}"
+        if (forceSessionSync || sessionSig != lastSessionSig) {
+            lastSessionSig = sessionSig
+            var actions = PlaybackStateCompat.ACTION_PLAY or
+                PlaybackStateCompat.ACTION_PAUSE or
+                PlaybackStateCompat.ACTION_PLAY_PAUSE or
+                PlaybackStateCompat.ACTION_SKIP_TO_NEXT or
+                PlaybackStateCompat.ACTION_SKIP_TO_PREVIOUS or
+                PlaybackStateCompat.ACTION_STOP
+            if (isSeekable) {
+                actions = actions or
+                    PlaybackStateCompat.ACTION_SEEK_TO or
+                    PlaybackStateCompat.ACTION_REWIND or
+                    PlaybackStateCompat.ACTION_FAST_FORWARD
+            }
+
+            val pbState = if (snap.isPlaying) PlaybackStateCompat.STATE_PLAYING else PlaybackStateCompat.STATE_PAUSED
+            val rewind30Action = PlaybackStateCompat.CustomAction.Builder(
+                CUSTOM_ACTION_REWIND_30,
+                "Retroceder 30 s",
+                R.drawable.ic_aa_replay_30
+            ).build()
+            val forward30Action = PlaybackStateCompat.CustomAction.Builder(
+                CUSTOM_ACTION_FORWARD_30,
+                "Avanzar 30 s",
+                R.drawable.ic_aa_forward_30
+            ).build()
+            val favAction = PlaybackStateCompat.CustomAction.Builder(
+                CUSTOM_ACTION_FAV,
+                if (snap.isFav) "Quitar favorito" else "Favorito",
+                if (snap.isFav) R.drawable.ic_aa_heart_on else R.drawable.ic_aa_heart_off
+            ).build()
+            val randomMaxiAction = PlaybackStateCompat.CustomAction.Builder(
+                CUSTOM_ACTION_RANDOM_MAXI,
+                "MaxiFlaix aleatoria",
+                R.drawable.ic_aa_random
+            ).build()
+
+            val stateBuilder = PlaybackStateCompat.Builder()
+                .setActions(actions)
+                .setState(pbState, snap.positionMs, if (snap.isPlaying) 1.0f else 0.0f)
+
+            if (isSeekable) {
+                // Put -30s and +30s first so Android Auto displays them right on the main Now Playing transport bar!
+                stateBuilder.addCustomAction(rewind30Action)
+                stateBuilder.addCustomAction(forward30Action)
+            }
+            stateBuilder.addCustomAction(favAction)
+            stateBuilder.addCustomAction(randomMaxiAction)
+
+            mediaSession.setPlaybackState(stateBuilder.build())
         }
-
-        val pbState = if (snap.isPlaying) PlaybackStateCompat.STATE_PLAYING else PlaybackStateCompat.STATE_PAUSED
-        val rewind30Action = PlaybackStateCompat.CustomAction.Builder(
-            CUSTOM_ACTION_REWIND_30,
-            "Retroceder 30 s",
-            R.drawable.ic_aa_replay_30
-        ).build()
-        val forward30Action = PlaybackStateCompat.CustomAction.Builder(
-            CUSTOM_ACTION_FORWARD_30,
-            "Avanzar 30 s",
-            R.drawable.ic_aa_forward_30
-        ).build()
-        val favAction = PlaybackStateCompat.CustomAction.Builder(
-            CUSTOM_ACTION_FAV,
-            if (snap.isFav) "Quitar favorito" else "Favorito",
-            if (snap.isFav) R.drawable.ic_aa_heart_on else R.drawable.ic_aa_heart_off
-        ).build()
-        val randomMaxiAction = PlaybackStateCompat.CustomAction.Builder(
-            CUSTOM_ACTION_RANDOM_MAXI,
-            "MaxiFlaix aleatoria",
-            R.drawable.ic_aa_random
-        ).build()
-
-        val stateBuilder = PlaybackStateCompat.Builder()
-            .setActions(actions)
-            .setState(pbState, snap.positionMs, if (snap.isPlaying) 1.0f else 0.0f)
-
-        if (isSeekable) {
-            // Put -30s and +30s first so Android Auto displays them right on the main Now Playing transport bar!
-            stateBuilder.addCustomAction(rewind30Action)
-            stateBuilder.addCustomAction(forward30Action)
-        }
-        stateBuilder.addCustomAction(favAction)
-        stateBuilder.addCustomAction(randomMaxiAction)
-
-        mediaSession.setPlaybackState(stateBuilder.build())
 
         val resolvedCover = resolveDisplayCover(snap.id, snap.cover)
         val artBmp = if (resolvedCover == cachedArtUrl) cachedArtBitmap else null
-        applyMetadata(snap, resolvedCover, artBmp)
+        val metaSig = "${snap.id}|${snap.title}|${snap.artist}|${snap.album}|${snap.durationMs}|$resolvedCover|${artBmp != null}"
+        if (metaSig != lastMetaSig) {
+            lastMetaSig = metaSig
+            applyMetadata(snap, resolvedCover, artBmp)
+        }
 
-        if (resolvedCover.isNotBlank() && resolvedCover != cachedArtUrl) {
+        if (resolvedCover.isNotBlank() && resolvedCover != cachedArtUrl && resolvedCover != inFlightArtUrl) {
             val urlToFetch = resolvedCover
+            inFlightArtUrl = urlToFetch
             serviceScope.launch {
-                val bmp = fetchCoverBitmap(urlToFetch)
-                if (bmp != null) {
-                    cachedArtUrl = urlToFetch
-                    cachedArtBitmap = bmp
-                    val latest = if (nativeModeActive) nativeTrack else SonaBridgeBus.playback
-                    applyMetadata(latest, urlToFetch, bmp)
-                    postOrUpdateNotification(latest, bmp)
+                try {
+                    val bmp = fetchCoverBitmap(urlToFetch)
+                    if (bmp != null) {
+                        mainHandler.post {
+                            cachedArtUrl = urlToFetch
+                            cachedArtBitmap = bmp
+                            val latest = if (nativeModeActive) nativeTrack else SonaBridgeBus.playback
+                            val latestCover = resolveDisplayCover(latest.id, latest.cover)
+                            if (latestCover == urlToFetch) {
+                                lastMetaSig = "${latest.id}|${latest.title}|${latest.artist}|${latest.album}|${latest.durationMs}|$urlToFetch|true"
+                                applyMetadata(latest, urlToFetch, bmp)
+                                if (latest.isPlaying || isForegroundActive) {
+                                    postOrUpdateNotification(latest, bmp)
+                                    lastNotifSig = "${latest.id}|${latest.title}|${latest.artist}|${latest.album}|${latest.isPlaying}|$urlToFetch|true|$isForegroundActive"
+                                }
+                            }
+                        }
+                    }
+                } finally {
+                    mainHandler.post {
+                        if (inFlightArtUrl == urlToFetch) inFlightArtUrl = ""
+                    }
                 }
             }
         }
 
+        val notifSig = "${snap.id}|${snap.title}|${snap.artist}|${snap.album}|${snap.isPlaying}|$resolvedCover|${artBmp != null}|$isForegroundActive"
         if (snap.isPlaying) {
             acquireWakeLock()
-            postOrUpdateNotification(snap, artBmp)
+            if (!isForegroundActive || notifSig != lastNotifSig) {
+                postOrUpdateNotification(snap, artBmp)
+                lastNotifSig = "${snap.id}|${snap.title}|${snap.artist}|${snap.album}|${snap.isPlaying}|$resolvedCover|${artBmp != null}|$isForegroundActive"
+            }
         } else {
             releaseWakeLock()
-            if (isForegroundActive) {
+            if (isForegroundActive && notifSig != lastNotifSig) {
                 postOrUpdateNotification(snap, artBmp)
+                lastNotifSig = notifSig
             }
         }
     }
@@ -967,7 +1015,7 @@ class SonaMediaService : MediaBrowserServiceCompat() {
 
     private fun fetchCoverBitmap(uriStr: String): Bitmap? {
         return try {
-            if (uriStr.startsWith("content://")) {
+            val raw = if (uriStr.startsWith("content://")) {
                 contentResolver.openInputStream(Uri.parse(uriStr))?.use { stream ->
                     BitmapFactory.decodeStream(stream)
                 }
@@ -980,6 +1028,17 @@ class SonaMediaService : MediaBrowserServiceCompat() {
                 conn.inputStream.use { stream ->
                     BitmapFactory.decodeStream(stream)
                 }
+            } ?: return null
+            val maxDim = 512
+            if (raw.width > maxDim || raw.height > maxDim) {
+                val scale = maxDim.toFloat() / maxOf(raw.width, raw.height).toFloat()
+                val w = (raw.width * scale).toInt().coerceAtLeast(1)
+                val h = (raw.height * scale).toInt().coerceAtLeast(1)
+                val scaled = Bitmap.createScaledBitmap(raw, w, h, true)
+                if (scaled !== raw) raw.recycle()
+                scaled
+            } else {
+                raw
             }
         } catch (_: Exception) {
             null
@@ -1009,5 +1068,6 @@ class SonaMediaService : MediaBrowserServiceCompat() {
             ServiceCompat.stopForeground(this, ServiceCompat.STOP_FOREGROUND_REMOVE)
             isForegroundActive = false
         }
+        lastNotifSig = ""
     }
 }

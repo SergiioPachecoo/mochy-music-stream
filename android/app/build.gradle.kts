@@ -5,10 +5,10 @@ plugins {
 
 val releaseVersionCode = (findProperty("sonaVersionCode") as String?)?.toIntOrNull()
     ?: System.getenv("SONA_VERSION_CODE")?.toIntOrNull()
-    ?: 5
+    ?: 6
 val releaseVersionName = (findProperty("sonaVersionName") as String?)
     ?: System.getenv("SONA_VERSION_NAME")
-    ?: "1.0.4"
+    ?: "1.0.5"
 
 android {
     namespace = "com.sona.music"

@@ -99,6 +99,9 @@ object SonaBridgeBus {
         private set
 
     @Volatile
+    var isActivityForeground: Boolean = true
+
+    @Volatile
     var mediaSessionToken: MediaSessionCompat.Token? = null
         private set
 

@@ -1282,6 +1282,7 @@
               <div class="min-w-0">
                 <div id="settingsCloudName" class="text-[13px] font-semibold text-white truncate"></div>
                 <div id="settingsCloudStatus" class="text-[11.5px] text-emerald-300 truncate">Sincronizado en tiempo real</div>
+                <div id="settingsCloudSummary" class="text-[11px] text-white/55 truncate mt-0.5"></div>
               </div>
             </div>
             <div class="flex items-center gap-2 shrink-0">
@@ -2180,6 +2181,7 @@
               <div id="modalCloudName" class="text-[13px] font-semibold text-white truncate"></div>
               <div id="modalCloudEmail" class="text-[11px] text-white/55 truncate"></div>
               <div id="modalCloudStatus" class="text-[11px] text-emerald-300 mt-0.5 truncate">Sincronizado en tiempo real</div>
+              <div id="modalCloudSummary" class="text-[10.5px] text-white/55 mt-0.5 truncate"></div>
             </div>
           </div>
           <div class="flex items-center gap-2">
@@ -7305,6 +7307,7 @@
     document.getElementById('saveYtKeyBtn').onclick = () => {
       ytApiKey = document.getElementById('ytApiKeyInput').value.trim();
       saveLS('ytApiKey', ytApiKey);
+      if (window.SonaCloud?.onYtKeySaved) window.SonaCloud.onYtKeySaved(ytApiKey);
       document.getElementById('ytKeyStatus').textContent = ytApiKey ? 'Clave guardada · catálogo mundial completo desbloqueado.' : 'Clave eliminada.';
       updateQuotaUI();
       toast(ytApiKey ? 'YouTube API conectada' : 'Clave eliminada');
@@ -8575,8 +8578,11 @@
               saveLS('memories', MEMORIES);
             }
             if (typeof data.ytApiKey === 'string') {
-              ytApiKey = data.ytApiKey.trim();
-              saveLS('ytApiKey', ytApiKey);
+              const incomingKey = data.ytApiKey.trim();
+              if (incomingKey.length >= 20) {
+                ytApiKey = incomingKey;
+                saveLS('ytApiKey', ytApiKey);
+              }
             }
           }
 
@@ -8606,6 +8612,7 @@
         return {
           localHadExtra,
           playlistCount: (userPlaylists || []).length,
+          favCount: (favItems || []).length,
           hasYtKey: Boolean(ytApiKey && ytApiKey.length >= 20)
         };
       },
@@ -8653,6 +8660,7 @@
     import {
       getFirestore,
       doc,
+      getDoc,
       setDoc,
       updateDoc,
       onSnapshot,
@@ -8700,6 +8708,8 @@
     let pushTimer = null;
     let isPushing = false;
     let lastSyncedDigest = '';
+    let lastKnownCloudKey = '';
+    let allowExplicitKeyClear = false;
 
     function handleFirestoreError(error, operationType, path) {
       const u = fbAuth.currentUser;
@@ -8776,14 +8786,30 @@
       return /^https?:\/\//i.test(s) ? s : '';
     }
 
+    function parseCloudDoc(raw) {
+      const r = raw || {};
+      return {
+        playlists: safeJsonParse(r.playlistsJson, []),
+        favs: safeJsonParse(r.favsJson, []),
+        pinned: safeJsonParse(r.pinnedJson, []),
+        recent: safeJsonParse(r.recentJson, []),
+        memories: safeJsonParse(r.memoriesJson, {}),
+        ytApiKey: typeof r.ytApiKey === 'string' ? r.ytApiKey.trim() : ''
+      };
+    }
+
     function buildMutablePayload(user) {
       const snap = window.__sonaStore?.getSnapshot ? window.__sonaStore.getSnapshot() : {
         playlists: [], favs: [], pinned: [], recent: [], ytApiKey: '', memories: {}
       };
+      let keyToSend = String(snap.ytApiKey || '').trim().slice(0, 120);
+      if (!keyToSend && !allowExplicitKeyClear && lastKnownCloudKey.length >= 20) {
+        keyToSend = lastKnownCloudKey;
+      }
       return {
         displayName: String(user?.displayName || '').trim().slice(0, 100),
         photoURL: sanitizePhotoUrl(user?.photoURL),
-        ytApiKey: String(snap.ytApiKey || '').trim().slice(0, 120),
+        ytApiKey: keyToSend,
         playlistsJson: clampJsonArray(snap.playlists, 340000),
         favsJson: clampJsonArray(snap.favs, 95000),
         pinnedJson: clampJsonArray(snap.pinned, 28000),
@@ -8819,6 +8845,22 @@
       ['settingsCloudStatus', 'modalCloudStatus'].forEach(id => {
         const el = document.getElementById(id);
         if (el) el.textContent = msg;
+      });
+    }
+
+    function updateCloudSummaryUI() {
+      const snap = window.__sonaStore?.getSnapshot ? window.__sonaStore.getSnapshot() : null;
+      const plCount = snap?.playlists?.length || 0;
+      const favCount = snap?.favs?.length || 0;
+      const hasKey = Boolean(snap?.ytApiKey && snap.ytApiKey.length >= 20);
+      const text = `Nube: ${plCount} listas · ${favCount} favoritos · ${hasKey ? 'Clave YouTube activa' : 'Sin clave YouTube'}`;
+      ['settingsCloudSummary', 'modalCloudSummary'].forEach(id => {
+        const el = document.getElementById(id);
+        if (!el) return;
+        el.textContent = text;
+        el.className = hasKey
+          ? 'text-[11px] text-emerald-200/80 truncate mt-0.5'
+          : 'text-[11px] text-amber-300/85 truncate mt-0.5';
       });
     }
 
@@ -8867,6 +8909,7 @@
           }
         });
         if (statusMsg) setCloudStatusText(statusMsg);
+        updateCloudSummaryUI();
       }
       window.__sonaStore?.updateCloudAvatar(user);
     }
@@ -8917,16 +8960,74 @@
           });
           cloudDocExists = true;
         }
+        if (mutable.ytApiKey.length >= 20) lastKnownCloudKey = mutable.ytApiKey;
         lastSyncedDigest = digest;
         setCloudError('');
         setCloudStatusText(`Sincronizado en tiempo real · ${nowHHMM()}`);
+        updateCloudSummaryUI();
       } catch (err) {
         handleFirestoreError(err, cloudDocExists ? OperationType.UPDATE : OperationType.CREATE, docPath);
         setCloudStatusText('Error al guardar en la nube');
         setCloudError('No se pudo guardar en la nube. Comprueba tu conexión e inténtalo de nuevo.');
       } finally {
+        allowExplicitKeyClear = false;
         isPushing = false;
       }
+    }
+
+    async function syncNowBidirectional() {
+      if (!activeUser) return;
+      const docPath = `users/${activeUser.uid}`;
+      const docRef = doc(fbDb, 'users', activeUser.uid);
+      setCloudStatusText('Sincronizando...');
+      try {
+        const snap = await getDoc(docRef);
+        if (snap.exists()) {
+          cloudDocExists = true;
+          hasInitialSnap = true;
+          const parsedCloud = parseCloudDoc(snap.data());
+          if (parsedCloud.ytApiKey.length >= 20) lastKnownCloudKey = parsedCloud.ytApiKey;
+          const res = window.__sonaStore?.applyCloudData(parsedCloud, 'merge') || { localHadExtra: false };
+          const currentDigest = computeDigest(buildMutablePayload(activeUser));
+          if (res.localHadExtra || currentDigest !== lastSyncedDigest) {
+            await pushLocalToCloud(true);
+          } else {
+            lastSyncedDigest = currentDigest;
+            setCloudStatusText(`Sincronizado en tiempo real · ${nowHHMM()}`);
+          }
+          setCloudError('');
+          updateCloudSummaryUI();
+          window.__sonaStore?.toast(
+            `Nube al día: ${res.playlistCount || 0} listas · ${res.hasYtKey ? 'Clave YouTube activa' : 'Sin clave YouTube en la nube'}`
+          );
+        } else {
+          cloudDocExists = false;
+          hasInitialSnap = true;
+          await pushLocalToCloud(true);
+          updateCloudSummaryUI();
+          window.__sonaStore?.toast('Datos subidos a tu nube privada');
+        }
+      } catch (err) {
+        handleFirestoreError(err, OperationType.GET, docPath);
+        setCloudStatusText('Error al sincronizar');
+        setCloudError('No se pudo sincronizar con Firestore. Comprueba tu conexión e inténtalo de nuevo.');
+      }
+    }
+
+    function onYtKeySaved(newKey) {
+      const k = String(newKey || '').trim();
+      if (k.length >= 20) {
+        lastKnownCloudKey = k;
+        allowExplicitKeyClear = false;
+      } else {
+        lastKnownCloudKey = '';
+        allowExplicitKeyClear = true;
+      }
+      if (activeUser && hasInitialSnap) {
+        if (pushTimer) { clearTimeout(pushTimer); pushTimer = null; }
+        pushLocalToCloud(true);
+      }
+      updateCloudSummaryUI();
     }
 
     function schedulePush() {
@@ -8943,6 +9044,7 @@
       cloudDocExists = false;
       hasInitialSnap = false;
       lastSyncedDigest = '';
+      lastKnownCloudKey = '';
 
       const docPath = `users/${user.uid}`;
       const docRef = doc(fbDb, 'users', user.uid);
@@ -8954,6 +9056,7 @@
           if (!hasInitialSnap) {
             hasInitialSnap = true;
             await pushLocalToCloud(true);
+            updateCloudSummaryUI();
             window.__sonaStore?.toast('Cuenta Google conectada · tus datos ya están en la nube');
           }
           return;
@@ -8962,15 +9065,8 @@
         cloudDocExists = true;
         if (snap.metadata.hasPendingWrites) return;
 
-        const raw = snap.data() || {};
-        const parsedCloud = {
-          playlists: safeJsonParse(raw.playlistsJson, []),
-          favs: safeJsonParse(raw.favsJson, []),
-          pinned: safeJsonParse(raw.pinnedJson, []),
-          recent: safeJsonParse(raw.recentJson, []),
-          memories: safeJsonParse(raw.memoriesJson, {}),
-          ytApiKey: typeof raw.ytApiKey === 'string' ? raw.ytApiKey.trim() : ''
-        };
+        const parsedCloud = parseCloudDoc(snap.data());
+        if (parsedCloud.ytApiKey.length >= 20) lastKnownCloudKey = parsedCloud.ytApiKey;
 
         if (!hasInitialSnap) {
           hasInitialSnap = true;
@@ -8983,14 +9079,16 @@
             setCloudStatusText(`Sincronizado en tiempo real · ${nowHHMM()}`);
           }
           setCloudError('');
+          updateCloudSummaryUI();
           window.__sonaStore?.toast(
-            `Nube conectada · ${res.playlistCount || 0} listas${res.hasYtKey ? ' · Clave YouTube lista' : ''}`
+            `Nube conectada · ${res.playlistCount || 0} listas${res.hasYtKey ? ' · Clave YouTube lista' : ' · Sin clave YouTube'}`
           );
         } else {
           window.__sonaStore?.applyCloudData(parsedCloud, 'replace');
           lastSyncedDigest = computeDigest(buildMutablePayload(user));
           setCloudError('');
           setCloudStatusText(`Sincronizado en tiempo real · ${nowHHMM()}`);
+          updateCloudSummaryUI();
         }
       }, (err) => {
         handleFirestoreError(err, OperationType.GET, docPath);
@@ -9067,23 +9165,72 @@
     const pageParams = new URLSearchParams(location.search);
     const isNativeAuthTab = pageParams.get('nativeAuth') === '1';
 
-    function finishNativeAuthHandoff(result) {
+    async function syncChromeLocalToCloudOnAuth(user) {
+      if (!user || !user.uid || !user.email) return;
+      const localSnap = window.__sonaStore?.getSnapshot ? window.__sonaStore.getSnapshot() : null;
+      const hasLocalData = Boolean(
+        localSnap && (
+          (localSnap.ytApiKey && localSnap.ytApiKey.length >= 20) ||
+          (localSnap.playlists && localSnap.playlists.length > 0) ||
+          (localSnap.favs && localSnap.favs.length > 0) ||
+          (localSnap.pinned && localSnap.pinned.length > 0)
+        )
+      );
+      if (!hasLocalData) return;
+
+      const docRef = doc(fbDb, 'users', user.uid);
+      const existing = await getDoc(docRef);
+      if (existing.exists()) {
+        const parsedCloud = parseCloudDoc(existing.data());
+        if (parsedCloud.ytApiKey.length >= 20) lastKnownCloudKey = parsedCloud.ytApiKey;
+        const res = window.__sonaStore?.applyCloudData(parsedCloud, 'merge') || { localHadExtra: false };
+        if (res.localHadExtra) {
+          await updateDoc(docRef, {
+            ...buildMutablePayload(user),
+            updatedAt: serverTimestamp()
+          });
+        }
+      } else {
+        await setDoc(docRef, {
+          uid: user.uid,
+          email: user.email,
+          ...buildMutablePayload(user),
+          createdAt: serverTimestamp(),
+          updatedAt: serverTimestamp()
+        });
+      }
+    }
+
+    async function finishNativeAuthHandoff(result) {
       const cred = GoogleAuthProvider.credentialFromResult(result);
       const idToken = cred?.idToken || '';
       const accessToken = cred?.accessToken || '';
       if (!idToken && !accessToken) {
         throw new Error('Google no devolvió el token de sesión.');
       }
+
+      const statusEl = document.getElementById('nativeAuthStatus');
+      const goBtn = document.getElementById('nativeAuthGoBtn');
+      const retBtn = document.getElementById('nativeAuthReturnBtn');
+      if (goBtn) goBtn.classList.add('hidden');
+      if (statusEl) statusEl.textContent = 'Sincronizando tu clave y tus listas desde Chrome a la nube...';
+
+      // Auto-sweep any YouTube API key & playlists already saved in Chrome on this phone into Firestore
+      try {
+        await Promise.race([
+          syncChromeLocalToCloudOnAuth(result.user),
+          new Promise(resolve => setTimeout(resolve, 6000))
+        ]);
+      } catch (e) {
+        console.warn('Chrome pre-handoff sync skipped:', e);
+      }
+
       const frag = new URLSearchParams();
       if (idToken) frag.set('id_token', idToken);
       if (accessToken) frag.set('access_token', accessToken);
       const deepLink = `sona://auth#${frag.toString()}`;
 
-      const statusEl = document.getElementById('nativeAuthStatus');
-      const goBtn = document.getElementById('nativeAuthGoBtn');
-      const retBtn = document.getElementById('nativeAuthReturnBtn');
-      if (statusEl) statusEl.textContent = '¡Listo! Volviendo a SONA para sincronizar tus listas y tu clave de YouTube...';
-      if (goBtn) goBtn.classList.add('hidden');
+      if (statusEl) statusEl.textContent = '¡Listo! Volviendo a SONA con tus listas y tu clave de YouTube sincronizadas...';
       if (retBtn) {
         retBtn.href = deepLink;
         retBtn.classList.remove('hidden');
@@ -9098,8 +9245,8 @@
       if (overlay) overlay.classList.remove('hidden');
 
       // Also catch redirect result if fallback redirect flow completed
-      getRedirectResult(fbAuth).then(res => {
-        if (res) finishNativeAuthHandoff(res);
+      getRedirectResult(fbAuth).then(async res => {
+        if (res) await finishNativeAuthHandoff(res);
       }).catch(err => {
         if (errEl) {
           errEl.textContent = err?.message || 'Error al completar Google Sign-In.';
@@ -9113,7 +9260,7 @@
           goBtn.disabled = true;
           try {
             const res = await signInWithPopup(fbAuth, createGoogleProvider());
-            finishNativeAuthHandoff(res);
+            await finishNativeAuthHandoff(res);
           } catch (err) {
             if (err?.code === 'auth/popup-blocked' || err?.code === 'auth/operation-not-supported-in-this-environment') {
               await signInWithRedirect(fbAuth, createGoogleProvider());
@@ -9140,8 +9287,7 @@
       ['settingsCloudSyncNowBtn', 'modalCloudSyncNowBtn'].forEach(id => {
         const b = document.getElementById(id);
         if (b) b.onclick = async () => {
-          await pushLocalToCloud(true);
-          window.__sonaStore?.toast('Nube actualizada');
+          await syncNowBidirectional();
         };
       });
 
@@ -9155,6 +9301,7 @@
           cloudDocExists = false;
           hasInitialSnap = false;
           lastSyncedDigest = '';
+          lastKnownCloudKey = '';
           renderCloudAuthUI(null);
         }
       });
@@ -9163,7 +9310,8 @@
     window.SonaCloud = {
       signIn: signInWithGoogle,
       signOut: signOutGoogle,
-      syncNow: () => pushLocalToCloud(true),
+      syncNow: syncNowBidirectional,
+      onYtKeySaved,
       schedulePush,
       completeNativeGoogleSignIn,
       getUser: () => activeUser

@@ -1062,6 +1062,7 @@
 
       <div id="mfStatusChips" class="flex gap-1.5 overflow-x-auto no-scrollbar pb-0.5">
         <button class="mf-status px-3.5 py-1.5 rounded-full text-[12px] btn-ice shrink-0" data-s="all">Todos</button>
+        <button class="mf-status px-3.5 py-1.5 rounded-full text-[12px] font-medium glass-pill text-white/80 shrink-0" data-s="fav">Favoritos</button>
         <button class="mf-status px-3.5 py-1.5 rounded-full text-[12px] font-medium glass-pill text-white/80 shrink-0" data-s="in_progress">A medias</button>
         <button class="mf-status px-3.5 py-1.5 rounded-full text-[12px] font-medium glass-pill text-white/80 shrink-0" data-s="unplayed">Sin escuchar</button>
         <button class="mf-status px-3.5 py-1.5 rounded-full text-[12px] font-medium glass-pill text-white/80 shrink-0" data-s="completed">Completados</button>
@@ -2721,6 +2722,31 @@
     let activeAlbumQueue = [];
 
     let favItems = loadLS('favs', []);
+    const isFavItem = id => Boolean(id && favItems.some(x => x.id === id));
+    function toggleFavoriteItem(item) {
+      if (!item || !item.id) return false;
+      const idx = favItems.findIndex(x => x.id === item.id);
+      let added = false;
+      if (idx >= 0) {
+        favItems.splice(idx, 1);
+        toast(item.type === 'maxiflaix' ? 'Sesión quitada de favoritos' : 'Eliminado de favoritos');
+      } else {
+        favItems.unshift(item);
+        added = true;
+        toast(item.type === 'maxiflaix' ? 'Sesión guardada en favoritos' : 'Guardado en favoritos');
+      }
+      saveLS('favs', favItems.slice(0, 80));
+      if (typeof renderSidebarSaved === 'function') renderSidebarSaved();
+      if (state.current && state.current.id === item.id && typeof updatePlayerUI === 'function') {
+        updatePlayerUI({ forceAndroidSync: true });
+      }
+      if (state.activeTab === 'hub' && typeof renderFavs === 'function') renderFavs();
+      if (state.activeTab === 'home' && typeof renderHomePlaylists === 'function') renderHomePlaylists();
+      if (item.type === 'maxiflaix' && typeof refreshMaxiProgressViews === 'function') refreshMaxiProgressViews();
+      if (state.carMode && typeof renderCarLists === 'function') renderCarLists();
+      if (typeof syncAndroidLibrary === 'function') syncAndroidLibrary();
+      return added;
+    }
     let MEMORIES = loadLS('memories', {});
     let maxiProgress = loadLS('maxiProgress', {}); // { [epId]: { p: sec, d: durSec, done: bool, u: unixSec } }
     let liveJamQueue = loadLS('jamLive', []);
@@ -5455,8 +5481,10 @@
     function renderHomeMaxiShelf() {
       const shelf = document.getElementById('homeMaxiShelf');
       if (!shelf || !maxiFlaixEps.length) return;
+      const favSet = new Set(favItems.map(x => x.id));
       shelf.innerHTML = maxiFlaixEps.slice(0, 12).map((e, i) => {
         const prog = getMaxiProg(e.id, e.duration);
+        const isFav = favSet.has(e.id);
         const subHtml = prog.status === 'completed'
           ? `<div class="text-[11px] text-emerald-300/90 font-medium truncate">✓ Completado</div>`
           : (prog.status === 'in_progress'
@@ -5464,15 +5492,25 @@
                <div class="mt-1 h-[3px] w-full rounded-full bg-white/[0.1] overflow-hidden"><div class="h-full bg-[#dfd9fa] rounded-full" style="width:${prog.pct}%"></div></div>`
             : `<div class="text-[11.5px] text-white/55 truncate">${esc(e.weekLabel)}</div>`);
         return `
-          <button class="mf-home-card shrink-0 w-[156px] text-left group" data-i="${i}">
+          <div class="mf-home-card shrink-0 w-[156px] text-left group cursor-pointer" data-i="${i}">
             <div class="w-[156px] h-[156px] rounded-[16px] overflow-hidden bg-black/35 shadow-[0_14px_34px_rgba(0,0,0,0.42)] ring-1 ring-white/10 group-hover:scale-[1.025] transition">${coverHTML(e.cover)}</div>
-            <div class="mt-2.5 text-[13px] font-semibold ${prog.status === 'completed' ? 'text-white/70' : 'text-white'} truncate">${esc(e.title)}</div>
+            <div class="mt-2.5 flex items-center justify-between gap-1">
+              <div class="text-[13px] font-semibold ${prog.status === 'completed' ? 'text-white/70' : 'text-white'} truncate flex-1 min-w-0">${esc(e.title)}</div>
+              <button type="button" class="mf-home-fav-btn w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition ${isFav ? 'text-rose-400' : 'text-white/35 hover:text-rose-300 hover:bg-white/[0.08]'}" data-i="${i}" title="${isFav ? 'Quitar de favoritos' : 'Guardar sesión en favoritos'}" aria-label="${isFav ? 'Quitar de favoritos' : 'Guardar sesión en favoritos'}">
+                <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="${isFav ? '#fb7185' : 'none'}" stroke="${isFav ? '#fb7185' : 'currentColor'}" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              </button>
+            </div>
             ${subHtml}
-          </button>`;
+          </div>`;
       }).join('');
       shelf.querySelectorAll('.mf-home-card').forEach(b => b.onclick = () => {
         maxiFlaixQueue = [...maxiFlaixEps];
         playDirectItem(maxiFlaixEps[Number(b.dataset.i)]);
+      });
+      shelf.querySelectorAll('.mf-home-fav-btn').forEach(b => b.onclick = ev => {
+        ev.stopPropagation();
+        const ep = maxiFlaixEps[Number(b.dataset.i)];
+        if (ep) toggleFavoriteItem(ep);
       });
     }
 
@@ -5538,8 +5576,10 @@
       if (!box) return;
 
       // Update Continue session button & live status filter counters
-      let cInProg = 0, cDone = 0, cUnplayed = 0;
+      const favSet = new Set(favItems.map(x => x.id));
+      let cInProg = 0, cDone = 0, cUnplayed = 0, cFav = 0;
       for (const e of maxiFlaixEps) {
+        if (favSet.has(e.id)) cFav++;
         const st = getMaxiProg(e.id, e.duration).status;
         if (st === 'completed') cDone++;
         else if (st === 'in_progress') cInProg++;
@@ -5564,6 +5604,7 @@
       if (stRow) {
         const labels = {
           all: `Todos (${maxiFlaixEps.length})`,
+          fav: `Favoritos (${cFav})`,
           in_progress: `A medias (${cInProg})`,
           unplayed: `Sin escuchar (${cUnplayed})`,
           completed: `Completados (${cDone})`
@@ -5584,11 +5625,14 @@
       let list = maxiFlaixEps;
       if (state.mfWeekFilter !== 'all') list = list.filter(e => e.weekId === state.mfWeekFilter);
       if (state.mfHourFilter !== 'all') list = list.filter(e => matchesMaxiHour(e, state.mfHourFilter));
-      if (state.mfStatusFilter !== 'all') list = list.filter(e => getMaxiProg(e.id, e.duration).status === state.mfStatusFilter);
+      if (state.mfStatusFilter === 'fav') list = list.filter(e => favSet.has(e.id));
+      else if (state.mfStatusFilter !== 'all') list = list.filter(e => getMaxiProg(e.id, e.duration).status === state.mfStatusFilter);
       if (!list.length) {
-        const emptyMsg = state.mfStatusFilter === 'in_progress'
-          ? 'No tienes sesiones MaxiFlaix a medias ahora mismo.'
-          : (state.mfStatusFilter === 'completed' ? 'Aún no has completado ninguna sesión MaxiFlaix.' : 'Sin sesiones para este filtro.');
+        const emptyMsg = state.mfStatusFilter === 'fav'
+          ? 'Aún no has marcado ninguna sesión MaxiFlaix como favorita. Pulsa el corazón en cualquier sesión.'
+          : (state.mfStatusFilter === 'in_progress'
+            ? 'No tienes sesiones MaxiFlaix a medias ahora mismo.'
+            : (state.mfStatusFilter === 'completed' ? 'Aún no has completado ninguna sesión MaxiFlaix.' : 'Sin sesiones para este filtro.'));
         box.innerHTML = `<div class="py-10 text-center text-sm text-white/55">${emptyMsg}</div>`;
         return;
       }
@@ -5609,6 +5653,7 @@
             ${g.items.map(e => {
               const prog = getMaxiProg(e.id, e.duration);
               const isPlayingThis = curId === e.id;
+              const isFav = favSet.has(e.id);
               const metaLine = prog.status === 'completed'
                 ? `<span class="text-emerald-300/90 font-medium">✓ Completado</span> · ${esc(e.date)}`
                 : (prog.status === 'in_progress'
@@ -5628,6 +5673,9 @@
                   </div>
                 </button>
                 <div class="flex items-center gap-1 shrink-0">
+                  <button class="mf-fav-btn w-7 h-7 rounded-full ${isFav ? 'text-rose-400 bg-rose-500/15 hover:bg-rose-500/25' : 'text-white/40 hover:text-rose-300 hover:bg-white/[0.1]'} flex items-center justify-center transition" data-id="${esc(e.id)}" title="${isFav ? 'Quitar de favoritos' : 'Guardar sesión en favoritos'}" aria-label="${isFav ? 'Quitar de favoritos' : 'Guardar sesión en favoritos'}">
+                    <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="${isFav ? '#fb7185' : 'none'}" stroke="${isFav ? '#fb7185' : 'currentColor'}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+                  </button>
                   ${prog.status === 'in_progress' ? `<button class="mf-reset-btn w-7 h-7 rounded-full text-white/45 hover:text-white hover:bg-white/[0.1] flex items-center justify-center transition" data-id="${esc(e.id)}" title="Reiniciar desde 0:00" aria-label="Reiniciar desde 0:00"><svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M3 12a9 9 0 1 0 3-6.7L3 8"/><path d="M3 3v5h5"/></svg></button>` : ''}
                   <button class="mf-done-btn w-7 h-7 rounded-full ${prog.status === 'completed' ? 'text-emerald-300 bg-emerald-400/15 hover:bg-emerald-400/25' : 'text-white/40 hover:text-white hover:bg-white/[0.1]'} flex items-center justify-center transition" data-id="${esc(e.id)}" title="${prog.status === 'completed' ? 'Marcar como sin escuchar' : 'Marcar como completado'}" aria-label="${prog.status === 'completed' ? 'Marcar como sin escuchar' : 'Marcar como completado'}">
                     <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M20 6L9 17l-5-5"/></svg>
@@ -5641,7 +5689,15 @@
       box.querySelectorAll('.mf-play-wk').forEach(b => b.onclick = () => playMaxiWeekendMarathon(b.dataset.w));
       box.querySelectorAll('.mf-ep-btn').forEach(b => b.onclick = () => {
         const ep = maxiFlaixEps.find(x => x.id === b.dataset.id);
-        if (ep) { maxiFlaixQueue = maxiFlaixEps.filter(x => x.weekId === ep.weekId); playDirectItem(ep); }
+        if (ep) {
+          maxiFlaixQueue = state.mfStatusFilter === 'fav' ? [...list] : maxiFlaixEps.filter(x => x.weekId === ep.weekId);
+          playDirectItem(ep);
+        }
+      });
+      box.querySelectorAll('.mf-fav-btn').forEach(b => b.onclick = e => {
+        e.stopPropagation();
+        const ep = maxiFlaixEps.find(x => x.id === b.dataset.id);
+        if (ep) toggleFavoriteItem(ep);
       });
       box.querySelectorAll('.mf-done-btn').forEach(b => b.onclick = e => {
         e.stopPropagation();
@@ -7017,8 +7073,10 @@
       if (!state.aaMfWeek) state.aaMfWeek = 'all';
       if (!state.aaMfStatus) state.aaMfStatus = 'all';
 
-      let cInProg = 0, cDone = 0, cUnplayed = 0;
+      const favSet = new Set(favItems.map(x => x.id));
+      let cInProg = 0, cDone = 0, cUnplayed = 0, cFav = 0;
       for (const e of maxiFlaixEps) {
+        if (favSet.has(e.id)) cFav++;
         const st = getMaxiProg(e.id, e.duration).status;
         if (st === 'completed') cDone++;
         else if (st === 'in_progress') cInProg++;
@@ -7040,11 +7098,12 @@
         }
       }
 
-      if (sub) sub.textContent = `${maxiFlaixEps.length} sesiones · ${cInProg} a medias · ${cDone} completadas`;
+      if (sub) sub.textContent = `${maxiFlaixEps.length} sesiones · ${cFav} fav · ${cInProg} a medias · ${cDone} completadas`;
 
       if (stBox) {
         const stDefs = [
           ['all', `Todos (${maxiFlaixEps.length})`],
+          ['fav', `Favoritos (${cFav})`],
           ['in_progress', `A medias (${cInProg})`],
           ['unplayed', `Sin escuchar (${cUnplayed})`],
           ['completed', `Completados (${cDone})`]
@@ -7068,15 +7127,20 @@
       }
 
       let list = state.aaMfWeek === 'all' ? maxiFlaixEps : maxiFlaixEps.filter(e => e.weekId === state.aaMfWeek);
-      if (state.aaMfStatus !== 'all') list = list.filter(e => getMaxiProg(e.id, e.duration).status === state.aaMfStatus);
+      if (state.aaMfStatus === 'fav') list = list.filter(e => favSet.has(e.id));
+      else if (state.aaMfStatus !== 'all') list = list.filter(e => getMaxiProg(e.id, e.duration).status === state.aaMfStatus);
       if (!list.length) {
-        box.innerHTML = `<div class="col-span-full py-12 text-center text-sm text-white/55">Sin sesiones para este filtro.</div>`;
+        const emptyCarMsg = state.aaMfStatus === 'fav'
+          ? 'Aún no has marcado ninguna sesión MaxiFlaix como favorita.'
+          : 'Sin sesiones para este filtro.';
+        box.innerHTML = `<div class="col-span-full py-12 text-center text-sm text-white/55">${emptyCarMsg}</div>`;
         return;
       }
 
       const curId = state.current?.id;
       box.innerHTML = list.map((ep, i) => {
         const isOn = curId && ep.id === curId;
+        const isFav = favSet.has(ep.id);
         const prog = getMaxiProg(ep.id, ep.duration);
         const subHtml = prog.status === 'completed'
           ? `<div class="px-0.5 text-[11px] text-emerald-300/90 font-medium truncate">✓ Completado</div>`
@@ -7085,18 +7149,28 @@
                <div class="mt-1 mx-0.5 h-[3px] rounded-full bg-white/[0.12] overflow-hidden"><div class="h-full bg-[#dfd9fa] rounded-full" style="width:${prog.pct}%"></div></div>`
             : `<div class="px-0.5 text-[11px] text-white/55 truncate">${esc(ep.weekLabel || ep.date)}</div>`);
         return `
-        <button class="aa-mf-tile text-left group focus:outline-none" data-i="${i}">
+        <div class="aa-mf-tile text-left group cursor-pointer focus:outline-none" data-i="${i}">
           <div class="aspect-square rounded-[20px] overflow-hidden bg-black/40 shadow-[0_14px_34px_rgba(0,0,0,0.48)] transition duration-300 group-hover:scale-[1.03] ${isOn ? 'ring-2 ring-[#dfd9fa] shadow-[0_0_28px_rgba(223,217,250,0.4)]' : 'ring-1 ring-white/12'}">
             ${coverHTML(ep.cover)}
           </div>
-          <div class="mt-2 px-0.5 text-[13px] font-semibold ${isOn ? 'text-ice' : (prog.status === 'completed' ? 'text-white/65' : 'text-white')} truncate">${esc(ep.title)}</div>
+          <div class="mt-2 px-0.5 flex items-center justify-between gap-1">
+            <div class="text-[13px] font-semibold ${isOn ? 'text-ice' : (prog.status === 'completed' ? 'text-white/65' : 'text-white')} truncate flex-1 min-w-0">${esc(ep.title)}</div>
+            <button type="button" class="aa-mf-fav-btn w-6 h-6 rounded-full flex items-center justify-center shrink-0 transition ${isFav ? 'text-rose-400' : 'text-white/35 hover:text-rose-300'}" data-i="${i}" title="${isFav ? 'Quitar de favoritos' : 'Guardar sesión en favoritos'}" aria-label="${isFav ? 'Quitar de favoritos' : 'Guardar sesión en favoritos'}">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="${isFav ? '#fb7185' : 'none'}" stroke="${isFav ? '#fb7185' : 'currentColor'}" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+            </button>
+          </div>
           ${subHtml}
-        </button>`;
+        </div>`;
       }).join('');
       box.querySelectorAll('.aa-mf-tile').forEach(b => b.onclick = () => {
         maxiFlaixQueue = [...list];
         playDirectItem(list[Number(b.dataset.i)]);
         setCarTab('now');
+      });
+      box.querySelectorAll('.aa-mf-fav-btn').forEach(b => b.onclick = ev => {
+        ev.stopPropagation();
+        const ep = list[Number(b.dataset.i)];
+        if (ep) toggleFavoriteItem(ep);
       });
     }
 
@@ -7779,14 +7853,7 @@
     // Favorites, Notes, Floating Lyrics
     document.getElementById('fpLikeBtn').onclick = () => {
       if (!state.current) return;
-      const idx = favItems.findIndex(x => x.id === state.current.id);
-      if (idx >= 0) { favItems.splice(idx, 1); toast('Eliminado de favoritos'); }
-      else { favItems.unshift(state.current); toast('Guardado en favoritos'); }
-      saveLS('favs', favItems.slice(0, 50));
-      updatePlayerUI({ forceAndroidSync: true });
-      if (state.activeTab === 'hub') renderFavs();
-      if (state.activeTab === 'home') renderHomePlaylists();
-      if (state.carMode) renderCarLists();
+      toggleFavoriteItem(state.current);
     };
     document.getElementById('fpMemoryBtn').onclick = openMemories;
     document.getElementById('floatingLyricsCheck').onchange = e => { state.floatingLyrics = e.target.checked; document.getElementById('floatingLyricsPill').classList.toggle('hidden', !state.floatingLyrics); if (state.floatingLyrics) ensureAnimLoop(); };
@@ -8722,21 +8789,43 @@
           cover: upgradeCoverUrl(it.cover || ''),
           streamUrl: it.streamUrl || ''
         }));
-        const playlists = (userPlaylists || []).slice(0, 20).map(pl => ({
-          id: pl.id || '',
-          name: pl.name || 'Playlist',
-          cover: upgradeCoverUrl(pl.tracks?.[0]?.cover || ''),
-          tracks: (pl.tracks || []).slice(0, 40).map(t => ({
-            kind: 'pltrack',
-            id: t.id || '',
-            type: t.type || 'youtube',
-            title: t.title || 'Sin título',
-            artist: t.artist || '',
-            album: pl.name || '',
-            cover: upgradeCoverUrl(t.cover || ''),
-            streamUrl: t.streamUrl || ''
+        const mapPlTrack = (t, albumName) => ({
+          kind: 'pltrack',
+          id: t.id || '',
+          type: t.type || 'youtube',
+          title: t.title || 'Sin título',
+          artist: t.artist || '',
+          album: albumName || t.album || '',
+          cover: upgradeCoverUrl(t.cover || ''),
+          streamUrl: t.streamUrl || ''
+        });
+        const favMaxi = (favItems || []).filter(x => x && x.type === 'maxiflaix');
+        const autoFavPlaylists = [];
+        if (favMaxi.length) {
+          autoFavPlaylists.push({
+            id: '__fav_maxiflaix',
+            name: 'MaxiFlaix Favoritas',
+            cover: upgradeCoverUrl(favMaxi[0]?.cover || ''),
+            tracks: favMaxi.slice(0, 40).map(t => mapPlTrack(t, 'MaxiFlaix Favoritas'))
+          });
+        }
+        if ((favItems || []).length) {
+          autoFavPlaylists.push({
+            id: '__favs',
+            name: 'Tus Favoritos',
+            cover: upgradeCoverUrl(favItems[0]?.cover || ''),
+            tracks: favItems.slice(0, 40).map(t => mapPlTrack(t, 'Tus Favoritos'))
+          });
+        }
+        const playlists = [
+          ...autoFavPlaylists,
+          ...(userPlaylists || []).slice(0, 18).map(pl => ({
+            id: pl.id || '',
+            name: pl.name || 'Playlist',
+            cover: upgradeCoverUrl(pl.tracks?.[0]?.cover || ''),
+            tracks: (pl.tracks || []).slice(0, 40).map(t => mapPlTrack(t, pl.name || ''))
           }))
-        }));
+        ];
         const data = {
           recent: compact(recentHistory, 'recent'),
           maxiflaix: compact(maxiFlaixEps, 'maxiflaix'),
@@ -8810,6 +8899,19 @@
               syncAndroidPlayback(true);
               return true;
             }
+          }
+          const favIdx = (favItems || []).findIndex(t => t && t.id === id);
+          if (favIdx >= 0) {
+            const favHit = favItems[favIdx];
+            if (favHit.type === 'maxiflaix') {
+              const favMaxiList = favItems.filter(x => x && x.type === 'maxiflaix');
+              maxiFlaixQueue = favMaxiList.length ? favMaxiList : [...maxiFlaixEps];
+              playDirectItem(favHit);
+            } else {
+              playAnyItem(favHit, favItems.slice(favIdx + 1), false);
+            }
+            syncAndroidPlayback(true);
+            return true;
           }
         }
         const st = [...URBAN_RADIOS_ES, ...HIFI_STATIONS].find(x => x.id === id);

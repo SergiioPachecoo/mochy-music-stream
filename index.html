@@ -1984,20 +1984,17 @@
           </div>
 
           <div class="fp-top-pill flex items-center gap-0.5 sm:gap-1 bg-black/32 border border-white/[0.12] backdrop-blur-2xl rounded-full p-0.5 sm:p-1">
-            <button class="skin-btn px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10.5px] sm:text-[11.5px] btn-ice shrink-0 transition" data-skin="immersive">Galería</button>
-            <button class="skin-btn px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10.5px] sm:text-[11.5px] font-medium text-white/75 hover:text-white shrink-0 transition" data-skin="lyrics">Letra</button>
-            <button class="skin-btn px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10.5px] sm:text-[11.5px] font-medium text-white/75 hover:text-white shrink-0 transition" data-skin="atmosphere">Atmósfera</button>
-            <button class="skin-btn px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10.5px] sm:text-[11.5px] font-medium text-white/75 hover:text-white shrink-0 transition" data-skin="video">Vídeo</button>
+            <button class="skin-btn px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-[11.5px] btn-ice shrink-0 transition" data-skin="immersive">Galería</button>
+            <button class="skin-btn px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-[11.5px] font-medium text-white/75 hover:text-white shrink-0 transition" data-skin="lyrics">Letra</button>
+            <button class="skin-btn px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-[11.5px] font-medium text-white/75 hover:text-white shrink-0 transition" data-skin="atmosphere">Atmósfera</button>
+            <button class="skin-btn px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-[11.5px] font-medium text-white/75 hover:text-white shrink-0 transition" data-skin="video">Vídeo</button>
           </div>
 
           <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
             <button id="fpQuickSearchBtn" class="fp-top-pill w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/30 hover:bg-black/45 border border-white/[0.12] backdrop-blur-xl flex items-center justify-center text-white/85 hover:text-white transition" title="Bajar y buscar canciones">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
             </button>
-            <button id="fpTimerBtn" class="fp-top-pill w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/30 hover:bg-black/45 border border-white/[0.12] backdrop-blur-xl flex items-center justify-center text-white/85 hover:text-white transition" title="Temporizador">
-              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6"/></svg>
-            </button>
-            <button id="fpMoreBtn" class="fp-top-pill w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/30 hover:bg-black/45 border border-white/[0.12] backdrop-blur-xl flex items-center justify-center text-white transition" title="Más opciones (12 acciones)">
+            <button id="fpMoreBtn" class="fp-top-pill w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/30 hover:bg-black/45 border border-white/[0.12] backdrop-blur-xl flex items-center justify-center text-white transition" title="Más opciones">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
             </button>
           </div>
@@ -2136,7 +2133,7 @@
             </button>
           </div>
 
-          <!-- Right Quick Actions (SONA DJ · Lyrics · Favorite) -->
+          <!-- Right Quick Actions (SONA DJ · Lyrics · Timer · Favorite) -->
           <div class="fp-extra-row lg:order-3 flex items-center justify-center lg:justify-end gap-2 shrink-0">
             <button id="fpOpenSonaDj" title="Abrir SONA DJ" class="sona-dj-ring w-8 h-8 flex items-center justify-center shrink-0">
               <span class="sona-dj-ring-core">
@@ -2145,6 +2142,9 @@
             </button>
             <button id="fpFlipBtn" title="Ver letra sincronizada" class="w-8 h-8 rounded-full fp-ghost-btn text-white/85 hover:text-white flex items-center justify-center">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 6h16M4 12h10M4 18h14"/></svg>
+            </button>
+            <button id="fpTimerBtn" title="Temporizador" class="w-8 h-8 rounded-full fp-ghost-btn text-white/85 hover:text-white flex items-center justify-center">
+              <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6"/></svg>
             </button>
             <button id="fpLikeBtn" title="Favorito" class="w-8 h-8 rounded-full fp-ghost-btn text-white/90 flex items-center justify-center">
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 21.35l-1.45-1.32C5.4 15.36 2 12.28 2 8.5A5.5 5.5 0 0 1 12 5.09 5.5 5.5 0 0 1 22 8.5c0 3.78-3.4 6.86-8.55 11.54L12 21.35z"/></svg>
@@ -2470,6 +2470,10 @@
           <svg class="w-3.5 h-3.5 text-white/65 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="18" cy="5" r="3"/><circle cx="6" cy="12" r="3"/><circle cx="18" cy="19" r="3"/><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4"/></svg>
           <span class="truncate">Compartir</span>
         </button>
+        <button id="tmChangeYtVersion" class="hidden col-span-2 px-3 py-2 rounded-xl bg-white/[0.06] hover:bg-white/[0.12] border border-white/[0.09] flex items-center justify-center gap-2 text-ice font-medium transition">
+          <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M21 2v6h-6M3 12a9 9 0 0 1 15-6.7L21 8M3 22v-6h6M21 12a9 9 0 0 1-15 6.7L3 16"/></svg>
+          <span>Cambiar versión de YouTube</span>
+        </button>
         <button id="tmRemovePl" class="hidden col-span-2 px-3 py-2 rounded-xl bg-rose-500/12 hover:bg-rose-500/22 border border-rose-400/20 flex items-center justify-center gap-2 text-rose-300 font-medium transition">
           <svg class="w-3.5 h-3.5 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M8 6V4h8v2M19 6l-1 14H6L5 6"/></svg>
           <span>Quitar de esta playlist</span>
@@ -2508,6 +2512,20 @@
         <button id="closeCreditsModal" class="w-8 h-8 rounded-full glass-pill text-white/80 text-xs">✕</button>
       </div>
       <div id="creditsBody" class="space-y-2.5 text-[12.5px]"></div>
+    </div>
+  </div>
+
+  <!-- YOUTUBE VERSION PICKER MODAL -->
+  <div id="ytVersionModal" class="hidden fixed inset-0 z-[57] bg-black/65 backdrop-blur-md flex items-end sm:items-center justify-center p-4">
+    <div class="w-full max-w-md rounded-[26px] glass-modal p-5 space-y-3.5 max-h-[86dvh] flex flex-col">
+      <div class="flex items-center justify-between gap-2 shrink-0">
+        <div class="min-w-0">
+          <h3 class="text-[15px] font-bold text-white">Elegir versión de YouTube</h3>
+          <p id="ytVersionSub" class="text-[12px] text-white/60 truncate"></p>
+        </div>
+        <button id="closeYtVersionModal" class="w-8 h-8 rounded-full glass-pill text-white/80 text-xs shrink-0">✕</button>
+      </div>
+      <div id="ytVersionList" class="space-y-2 overflow-y-auto no-scrollbar min-h-0 flex-1"></div>
     </div>
   </div>
 
@@ -2836,6 +2854,7 @@
     let catalogTracks = [];
     let trackVideoIndex = new Map();
     let ytResolvedCache = loadLS('ytResolved', {}); // norm(artist + ' ' + title) -> videoId (0 quota on replay!)
+    let ytVerifiedCache = loadLS('ytVerifiedV2', {}); // norm(artist + ' ' + title) -> verified official YT Music videoId
     let ytQueryCache = loadLS('ytQueryCache', {});  // norm(query) -> youtube items[]
     let recentHistory = loadLS('recent', []);
     let audiusTracks = [];
@@ -3085,14 +3104,21 @@
       saveLS('ytQuota', q);
       updateQuotaUI();
     }
-    function cacheResolvedVideo(key, vid) {
+    function cacheResolvedVideo(key, vid, verified = false) {
       if (!key || !vid) return;
       ytResolvedCache[key] = vid;
       const keys = Object.keys(ytResolvedCache);
       if (keys.length > 5000) {
-        for (const oldK of keys.slice(0, keys.length - 5000)) delete ytResolvedCache[oldK];
+        for (const oldK of keys.slice(0, keys.length - 5000)) {
+          delete ytResolvedCache[oldK];
+          delete ytVerifiedCache[oldK];
+        }
       }
       saveLS('ytResolved', ytResolvedCache);
+      if (verified) {
+        ytVerifiedCache[key] = vid;
+        saveLS('ytVerifiedV2', ytVerifiedCache);
+      }
       updateQuotaUI();
     }
     function updateQuotaUI() {
@@ -3500,6 +3526,7 @@
               updateMediaSession();
               const d = getDurTime();
               if (d > 20) refineLyricsByDuration(d);
+              if (typeof maybeAutoHealYouTubeMismatch === 'function') maybeAutoHealYouTubeMismatch(state.current, false);
             } else if (st === YT.PlayerState.BUFFERING) {
               state.isBuffering = true;
               if (ytWantPlay) state.isPlaying = true;
@@ -3550,7 +3577,12 @@
             updatePlayerUI();
           },
           onError: ev => {
-            logAudioDiag('YT', `ERROR code=${ev?.data ?? '?'}`);
+            const code = ev?.data;
+            logAudioDiag('YT', `ERROR code=${code ?? '?'}`);
+            if ((code === 100 || code === 101 || code === 150) && state.current?.type === 'youtube' && !state.current.ytAutoHealed && !state.current.ytUserPicked && ytApiKey && typeof maybeAutoHealYouTubeMismatch === 'function') {
+              maybeAutoHealYouTubeMismatch(state.current, true);
+              return;
+            }
             ytWantPlay = false;
             state.isBuffering = false;
             state.isPlaying = false;
@@ -3561,7 +3593,7 @@
       });
     };
 
-    const ALL_MODAL_IDS = ['ytConnectModal', 'jamModal', 'memoryModal', 'timerModal', 'accountModal', 'trackMenuSheet', 'playlistPickerModal', 'creditsModal', 'importPlaylistModal'];
+    const ALL_MODAL_IDS = ['ytConnectModal', 'jamModal', 'memoryModal', 'timerModal', 'accountModal', 'trackMenuSheet', 'playlistPickerModal', 'creditsModal', 'ytVersionModal', 'importPlaylistModal'];
     function syncYouTubePosition() {
       const layer = document.getElementById('ytGlobalLayer');
       const ph = document.getElementById('ytVideoPlaceholder');
@@ -4107,6 +4139,267 @@
       if (typeof enrichSingleTrackCover === 'function') enrichSingleTrackCover(state.current);
     }
 
+    function parseIsoDurationSec(iso) {
+      const m = String(iso || '').match(/^PT(?:(\d+)H)?(?:(\d+)M)?(?:(\d+)S)?$/i);
+      if (!m) return 0;
+      return (Number(m[1] || 0) * 3600) + (Number(m[2] || 0) * 60) + Number(m[3] || 0);
+    }
+
+    const YT_TITLE_STOP = new Set(['de', 'la', 'el', 'los', 'las', 'y', 'en', 'con', 'por', 'para', 'del', 'al', 'un', 'una', 'the', 'of', 'and', 'in', 'to', 'a', 'feat', 'ft', 'x', 'vs']);
+    function getSignificantTokens(str) {
+      const all = norm(str).split(' ').filter(Boolean);
+      const sig = all.filter(t => t.length >= 2 && !YT_TITLE_STOP.has(t));
+      return sig.length ? sig : all;
+    }
+
+    const YT_VARIANT_WORDS = [
+      'cover', 'karaoke', 'instrumental', 'slowed', 'reverb', 'sped up', 'nightcore', '8d',
+      'remix', 'live', 'en vivo', 'en directo', 'concert', 'concierto', 'acoustic', 'acustico',
+      'tutorial', 'piano', 'guitar', 'guitarra', 'reaction', 'reaccion', 'parody', 'parodia',
+      'mashup', 'shorts', 'teaser', 'trailer', 'snippet', 'preview', '1 hour', '1 hora'
+    ];
+
+    function scoreYouTubeCandidate(cand, meta) {
+      if (!cand || !cand.vid) return -9999;
+      if (cand.embeddable === false) return -1000;
+
+      const reqTitleRaw = String(meta?.title || '');
+      const reqArtistRaw = String(meta?.artist || '');
+      const reqAlbumRaw = String(meta?.album || '');
+      const expectedSec = Number(meta?.durationSec || 0);
+
+      const reqClean = norm(cleanTrackTitle(reqTitleRaw));
+      const reqRawNorm = norm(reqTitleRaw);
+      const reqArtistNorm = norm(reqArtistRaw);
+      const primaryArtist = norm(reqArtistRaw.split(/[,&·]|feat\.?|ft\.?/i)[0] || reqArtistRaw);
+      const reqAlbumNorm = norm(reqAlbumRaw);
+      const reqTokens = getSignificantTokens(cleanTrackTitle(reqTitleRaw));
+      const artistTokens = getSignificantTokens(primaryArtist);
+
+      const candTitleRaw = String(cand.title || '');
+      const candRawNorm = norm(candTitleRaw);
+      const candClean = norm(cleanTrackTitle(candTitleRaw));
+      const chanNorm = norm(cand.channelTitle || '');
+      const descNorm = norm(cand.description || '');
+      const durSec = Number(cand.durationSec || 0);
+
+      let score = 0;
+
+      // 1. Hard duration sanity filters (Shorts / teasers / full-album compilations)
+      if (durSec > 0 && durSec < 45 && (!expectedSec || expectedSec >= 60)) score -= 200;
+      if (durSec > 1200 && expectedSec > 0 && expectedSec < 600) score -= 150;
+
+      // 2. Official YouTube Music studio master detection ("Provided to YouTube by ..." / "- Topic")
+      const isOfficialYtMusic = descNorm.includes('provided to youtube by') || descNorm.includes('auto generated by youtube');
+      const isTopicChan = chanNorm.endsWith(' topic') || chanNorm.includes(' topic');
+      if (isOfficialYtMusic) score += 46;
+      if (isTopicChan) score += 18;
+
+      // 3. Artist match across channel, title, and description
+      const artistInChan = Boolean(primaryArtist && (chanNorm === primaryArtist || chanNorm === `${primaryArtist} topic` || chanNorm.includes(primaryArtist)));
+      const artistInTitle = Boolean(primaryArtist && candRawNorm.includes(primaryArtist));
+      const artistInDesc = Boolean(primaryArtist && descNorm.includes(primaryArtist));
+      const artistHay = `${chanNorm} ${candRawNorm} ${descNorm}`;
+      const matchedArtistToks = artistTokens.filter(t => artistHay.includes(t)).length;
+      const artistTokRatio = artistTokens.length ? matchedArtistToks / artistTokens.length : 0;
+
+      if (artistInChan) score += 28;
+      if (artistInTitle || artistInDesc || (reqArtistNorm && artistHay.includes(reqArtistNorm))) score += 26;
+      else if (artistTokRatio >= 0.5) score += Math.round(18 * artistTokRatio);
+      else if (primaryArtist) score -= 85;
+
+      // 4. Title match quality (strip optional leading "Artist - " prefix before exact compare)
+      let candNoArtist = candClean;
+      if (primaryArtist && candNoArtist.startsWith(primaryArtist + ' ')) {
+        candNoArtist = candNoArtist.slice(primaryArtist.length).trim();
+      }
+      if (reqClean && (candClean === reqClean || candNoArtist === reqClean)) {
+        score += 56;
+      } else if (reqClean && (candClean.includes(reqClean) || (reqClean.length >= 5 && candClean.length >= 4 && reqClean.includes(candClean)))) {
+        score += 38;
+      } else if (reqTokens.length) {
+        const matchedT = reqTokens.filter(t => candRawNorm.includes(t)).length;
+        if (matchedT === 0) score -= 95;
+        else {
+          const ratio = matchedT / reqTokens.length;
+          score += ratio >= 0.75 ? Math.round(28 * ratio) : (ratio >= 0.4 ? Math.round(12 * ratio) : -35);
+        }
+      }
+
+      // 5. Exact duration alignment with official Deezer track metadata
+      if (expectedSec > 30 && durSec > 0) {
+        const diff = Math.abs(durSec - expectedSec);
+        if (diff <= 3) score += 44;
+        else if (diff <= 8) score += 30;
+        else if (diff <= 16) score += 12;
+        else if (diff > 24 && diff <= 50) score -= 28;
+        else if (diff > 50) score -= 55;
+      }
+
+      // 6. Album match bonus in official YouTube Music auto-generated description
+      if (reqAlbumNorm && reqAlbumNorm.length >= 3 && descNorm.includes(reqAlbumNorm)) {
+        score += 12;
+      }
+
+      // 7. Penalize covers, remixes, slowed/sped up, live, karaoke, shorts unless requested in title
+      let variantPenalty = 0;
+      for (const kw of YT_VARIANT_WORDS) {
+        if (reqRawNorm.includes(kw)) continue;
+        const rx = new RegExp(`(?:^| )${kw.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}(?: |$)`);
+        if (rx.test(candRawNorm)) variantPenalty += 45;
+      }
+      score -= Math.min(120, variantPenalty);
+
+      return score;
+    }
+
+    async function searchAndHydrateYouTubeCandidates(query, maxResults, useMusicCategory, meta) {
+      const catParam = useMusicCategory ? '&videoCategoryId=10' : '';
+      const srResp = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video${catParam}&maxResults=${maxResults}&q=${encodeURIComponent(query)}&key=${encodeURIComponent(ytApiKey)}`);
+      const sr = await srResp.json();
+      if (sr?.error) return { error: sr.error, candidates: [] };
+      recordYtQuota(100);
+
+      const rawItems = (sr.items || []).filter(it => it?.id?.videoId);
+      if (!rawItems.length) return { error: null, candidates: [] };
+
+      const ids = [...new Set(rawItems.map(it => it.id.videoId))];
+      let detailsById = {};
+      try {
+        // videos.list costs ONLY 1 quota unit for all candidates at once and gives exact duration, full description & embeddability!
+        const detResp = await fetch(`https://www.googleapis.com/youtube/v3/videos?part=snippet,contentDetails,status&id=${encodeURIComponent(ids.join(','))}&key=${encodeURIComponent(ytApiKey)}`);
+        const det = await detResp.json();
+        if (!det?.error) {
+          recordYtQuota(1);
+          for (const v of (det.items || [])) detailsById[v.id] = v;
+        }
+      } catch {}
+
+      const candidates = rawItems.map(it => {
+        const vid = it.id.videoId;
+        const det = detailsById[vid];
+        const sn = det?.snippet || it.snippet || {};
+        const desc = decodeHtml(sn.description || '');
+        const cand = {
+          vid,
+          title: decodeHtml(sn.title || ''),
+          channelTitle: decodeHtml(sn.channelTitle || ''),
+          description: desc,
+          durationSec: parseIsoDurationSec(det?.contentDetails?.duration),
+          embeddable: det?.status ? det.status.embeddable !== false : true,
+          isOfficialYtMusic: /provided to youtube by|auto-generated by youtube/i.test(desc),
+          thumb: sn.thumbnails?.high?.url || sn.thumbnails?.medium?.url || `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`
+        };
+        cand.score = scoreYouTubeCandidate(cand, meta);
+        return cand;
+      });
+      candidates.sort((a, b) => b.score - a.score);
+      return { error: null, candidates };
+    }
+
+    async function fetchRankedYouTubeCandidates(artist, title, album, durationSec, excludeVid = '') {
+      if (!ytApiKey) return { error: null, candidates: [], best: null };
+      const cleanT = cleanTrackTitle(title);
+      const q = `${artist} ${cleanT}`.trim();
+      const meta = { artist, title, album, durationSec: Number(durationSec || 0) };
+
+      const pass1 = await searchAndHydrateYouTubeCandidates(q, 8, true, meta);
+      if (pass1.error) return { error: pass1.error, candidates: [], best: null };
+
+      let merged = pass1.candidates;
+      const topNonExcluded = merged.find(c => c.vid !== excludeVid && c.embeddable !== false);
+
+      // If music-category search returned no strong match (e.g. indie distributor upload), run 1 clean uncategorized pass
+      if (!topNonExcluded || topNonExcluded.score < 20) {
+        const pass2 = await searchAndHydrateYouTubeCandidates(q, 6, false, meta);
+        if (!pass2.error && pass2.candidates.length) {
+          const seen = new Set(merged.map(c => c.vid));
+          for (const c of pass2.candidates) {
+            if (!seen.has(c.vid)) { seen.add(c.vid); merged.push(c); }
+          }
+          merged.sort((a, b) => b.score - a.score);
+        }
+      }
+
+      const filtered = excludeVid ? merged.filter(c => c.vid !== excludeVid) : merged;
+      const best = filtered.find(c => c.embeddable !== false) || merged.find(c => c.embeddable !== false) || merged[0] || null;
+      return { error: null, candidates: merged, best };
+    }
+
+    function updateTrackIdAcrossRecent(oldVid, newVid, newDur, title, artist) {
+      if (!newVid) return;
+      let changed = false;
+      const targetNorm = norm(`${artist}_${title}`);
+      for (const r of (recentHistory || [])) {
+        if (r.type === 'youtube' && (r.id === oldVid || norm(`${r.artist}_${r.title}`) === targetNorm)) {
+          r.id = newVid;
+          if (newDur > 0) r.duration = newDur;
+          changed = true;
+        }
+      }
+      if (changed) {
+        saveLS('recent', recentHistory);
+        const box = document.getElementById('homeRecentShelf');
+        if (box) box.dataset.renderSig = '';
+        renderRecentShelf();
+      }
+    }
+
+    async function maybeAutoHealYouTubeMismatch(tr, forceHeal = false) {
+      if (!tr || tr.type !== 'youtube' || tr.ytUserPicked || tr.ytAutoHealed || tr.fromDirectYt || !ytApiKey) return;
+      const cleanT = cleanTrackTitle(tr.title);
+      const cacheKey = tr.cacheKey || norm(`${tr.artist} ${cleanT}`);
+      if (!cacheKey) return;
+      if (!forceHeal && ytVerifiedCache[cacheKey] === tr.id) return;
+
+      const vData = typeof ytPlayer?.getVideoData === 'function' ? ytPlayer.getVideoData() : null;
+      const actualDur = Math.round(getDurTime() || 0);
+      if (!forceHeal && (!vData || (vData.video_id && vData.video_id !== tr.id))) return;
+
+      const ytTitle = String(vData?.title || '').trim();
+      const ytTitleNorm = norm(ytTitle);
+      const reqTokens = getSignificantTokens(cleanT);
+      const titleMismatch = Boolean(ytTitleNorm && reqTokens.length && !reqTokens.some(tok => ytTitleNorm.includes(tok)));
+      const expectedDur = Number(tr.expectedDuration || tr.duration || 0);
+      const durMismatch = Boolean(expectedDur > 45 && actualDur > 20 && Math.abs(actualDur - expectedDur) > 22);
+
+      if (!forceHeal && !titleMismatch && !durMismatch) {
+        if (ytTitleNorm && actualDur > 20) {
+          ytVerifiedCache[cacheKey] = tr.id;
+          saveLS('ytVerifiedV2', ytVerifiedCache);
+        }
+        return;
+      }
+
+      tr.ytAutoHealed = true;
+      delete ytResolvedCache[cacheKey];
+      delete ytVerifiedCache[cacheKey];
+      saveLS('ytResolved', ytResolvedCache);
+      saveLS('ytVerifiedV2', ytVerifiedCache);
+
+      logAudioDiag('YT', `AutoHeal(${forceHeal ? 'embedErr' : (titleMismatch ? 'title' : 'dur')}): got="${ytTitle.slice(0, 28)}" ${actualDur}s vs "${tr.title}" ${expectedDur}s`);
+      toast('Buscando versión oficial exacta en YouTube Music...');
+
+      try {
+        const { error, best } = await fetchRankedYouTubeCandidates(tr.artist, tr.title, tr.album, expectedDur, tr.id);
+        if (error) return;
+        if (best && best.vid && best.vid !== tr.id && best.score > 0) {
+          cacheResolvedVideo(cacheKey, best.vid, true);
+          updateTrackIdAcrossRecent(tr.id, best.vid, best.durationSec || expectedDur, tr.title, tr.artist);
+          if (state.current?.id === tr.id) {
+            playYouTubeTrack({
+              ...tr,
+              id: best.vid,
+              duration: best.durationSec || expectedDur,
+              expectedDuration: expectedDur,
+              cacheKey,
+              ytAutoHealed: true
+            }, false, null, true, true);
+          }
+        }
+      } catch {}
+    }
+
     // Resolve an ENTIRE official album playlist on YouTube in 101 units (100 search + 1 playlistItems = ~10-25 songs cached at once!)
     async function resolveWholeAlbumViaYouTube(artist, album, tracks) {
       if (!ytApiKey || !album || !tracks || tracks.length < 3) return 0;
@@ -4126,13 +4419,21 @@
         const items = sr.items || [];
         if (!items.length) return 0;
 
-        // Prefer official "Artist - Topic" or matching album title playlist
+        // Require official "Artist - Topic" or artist-matching album playlist so random user playlists never poison cache
         const na = norm(artist), nalb = norm(album);
-        const bestPl = items.slice().sort((a, b) => {
-          const sa = (norm(a.snippet?.channelTitle).includes('topic') || norm(a.snippet?.channelTitle).includes(na) ? 3 : 0) + (norm(a.snippet?.title).includes(nalb) ? 2 : 0);
-          const sb = (norm(b.snippet?.channelTitle).includes('topic') || norm(b.snippet?.channelTitle).includes(na) ? 3 : 0) + (norm(b.snippet?.title).includes(nalb) ? 2 : 0);
-          return sb - sa;
-        })[0];
+        const scorePl = pl => {
+          const ch = norm(pl.snippet?.channelTitle);
+          const tt = norm(pl.snippet?.title);
+          let s = 0;
+          if (ch.includes('topic') && (ch.includes(na) || tt.includes(na))) s += 5;
+          else if (ch.includes(na)) s += 4;
+          else if (tt.includes(na)) s += 2;
+          if (nalb && tt.includes(nalb)) s += 2;
+          return s;
+        };
+        const sortedPl = items.slice().sort((a, b) => scorePl(b) - scorePl(a));
+        const bestPl = sortedPl[0];
+        if (!bestPl || scorePl(bestPl) < 4) return 0;
         const pid = bestPl?.id?.playlistId;
         if (!pid) return 0;
 
@@ -4151,9 +4452,15 @@
           if (!trClean) continue;
           const trKey = norm(`${tr.artist || artist} ${cleanTrackTitle(tr.title)}`);
           if (ytResolvedCache[trKey]) continue;
-          const hit = plVideos.find(v => v.clean === trClean || v.clean.includes(trClean) || (v.clean.length > 4 && trClean.includes(v.clean)));
+          const hit = plVideos.find(v => {
+            if (v.clean === trClean) return true;
+            const longer = Math.max(v.clean.length, trClean.length);
+            const shorter = Math.min(v.clean.length, trClean.length);
+            if (shorter < 4 || (shorter / longer) < 0.58) return false;
+            return v.clean.includes(trClean) || trClean.includes(v.clean);
+          });
           if (hit) {
-            cacheResolvedVideo(trKey, hit.vid);
+            cacheResolvedVideo(trKey, hit.vid, false);
             matchedCount++;
           }
         }
@@ -4170,9 +4477,9 @@
       if (!preserveQueue && albumQueue && albumQueue.length) activeAlbumQueue = albumQueue;
       const qArg = preserveQueue ? null : (albumQueue || activeAlbumQueue);
 
-      // 1. Check permanent local ID cache (0 quota!)
+      // 1. Check permanent local ID cache (0 quota! Legacy v1 entries are auto-verified on load by maybeAutoHealYouTubeMismatch)
       if (ytResolvedCache[key]) {
-        return playYouTubeTrack({ id: ytResolvedCache[key], title, artist, album, duration: durationSec, cover, tint: tint || '#1e1e26' }, false, qArg, preserveQueue, skipHistory);
+        return playYouTubeTrack({ id: ytResolvedCache[key], title, artist, album, duration: durationSec, expectedDuration: durationSec, cacheKey: key, cover, tint: tint || '#1e1e26' }, false, qArg, preserveQueue, skipHistory);
       }
 
       // 2. If playing from an official album, resolve the WHOLE album playlist in 101 units (caches 10-25 tracks at once!)
@@ -4183,29 +4490,33 @@
           if (batchRes === -1) return; // quota exceeded already notified
           if (ytResolvedCache[key]) {
             if (batchRes > 1) toast(`Álbum completo en caché (${batchRes} temas)`);
-            return playYouTubeTrack({ id: ytResolvedCache[key], title, artist, album, duration: durationSec, cover, tint: tint || '#1e1e26' }, false, qArg, preserveQueue, skipHistory);
+            return playYouTubeTrack({ id: ytResolvedCache[key], title, artist, album, duration: durationSec, expectedDuration: durationSec, cacheKey: key, cover, tint: tint || '#1e1e26' }, false, qArg, preserveQueue, skipHistory);
           }
         }
 
-        // 3. Fallback: single-track official YouTube search (100 units, cached permanently)
+        // 3. Official YouTube Music ranked resolution (100 search maxResults=8 + 1 videos.list = exact studio master & duration!)
         try {
-          const q = `${artist} ${cleanT} official audio`;
-          const resp = await fetch(`https://www.googleapis.com/youtube/v3/search?part=snippet&type=video&videoCategoryId=10&maxResults=1&q=${encodeURIComponent(q)}&key=${encodeURIComponent(ytApiKey)}`);
-          const res = await resp.json();
-          if (res?.error) {
-            const reason = res.error.errors?.[0]?.reason || '';
+          const { error, best } = await fetchRankedYouTubeCandidates(artist, title, album, durationSec);
+          if (error) {
+            const reason = error.errors?.[0]?.reason || '';
             if (reason === 'quotaExceeded') {
               toast('Cuota gratuita diaria de YouTube agotada (se renueva mañana)');
             } else {
-              toast(`Clave YouTube API: ${res.error.message || 'error de autenticación'}`);
+              toast(`Clave YouTube API: ${error.message || 'error de autenticación'}`);
             }
-          } else {
-            recordYtQuota(100);
-            const vid = res?.items?.[0]?.id?.videoId;
-            if (vid) {
-              cacheResolvedVideo(key, vid);
-              return playYouTubeTrack({ id: vid, title, artist, album, duration: durationSec, cover, tint: tint || '#1e1e26' }, false, qArg, preserveQueue, skipHistory);
-            }
+          } else if (best?.vid) {
+            cacheResolvedVideo(key, best.vid, true);
+            return playYouTubeTrack({
+              id: best.vid,
+              title,
+              artist,
+              album,
+              duration: best.durationSec || durationSec,
+              expectedDuration: durationSec,
+              cacheKey: key,
+              cover,
+              tint: tint || '#1e1e26'
+            }, false, qArg, preserveQueue, skipHistory);
           }
         } catch {
           toast('Error conectando con YouTube API');
@@ -6187,7 +6498,7 @@
         else playDirectItem(t);
       });
       area.querySelectorAll('.sr-tr-more').forEach(b => b.onclick = e => { e.stopPropagation(); openTrackMenu(searchResults.tracks[Number(b.dataset.i)]); });
-      area.querySelectorAll('.sr-yt').forEach(b => b.onclick = () => playYouTubeTrack(searchResults.ytTracks[Number(b.dataset.i)], false, searchResults.ytTracks));
+      area.querySelectorAll('.sr-yt').forEach(b => b.onclick = () => playYouTubeTrack({ ...searchResults.ytTracks[Number(b.dataset.i)], fromDirectYt: true }, false, searchResults.ytTracks));
       area.querySelectorAll('.sr-yt-more').forEach(b => b.onclick = e => { e.stopPropagation(); openTrackMenu(searchResults.ytTracks[Number(b.dataset.i)]); });
       area.querySelectorAll('.sr-mf').forEach(b => b.onclick = () => playDirectItem(searchResults.maxiflaix[Number(b.dataset.i)]));
       area.querySelectorAll('.sr-rad').forEach(b => b.onclick = () => playDirectItem(searchResults.radios[Number(b.dataset.i)]));
@@ -7084,8 +7395,8 @@
       });
       document.querySelectorAll('.skin-btn').forEach(b => {
         b.className = b.dataset.skin === valid
-          ? 'skin-btn px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10.5px] sm:text-[11.5px] btn-ice shrink-0 transition'
-          : 'skin-btn px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10.5px] sm:text-[11.5px] font-medium text-white/75 hover:text-white shrink-0 transition';
+          ? 'skin-btn px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-[11.5px] btn-ice shrink-0 transition'
+          : 'skin-btn px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10px] sm:text-[11.5px] font-medium text-white/75 hover:text-white shrink-0 transition';
       });
       const flipBtn = document.getElementById('fpFlipBtn');
       if (flipBtn) flipBtn.classList.toggle('text-ice', valid === 'lyrics');
@@ -7402,7 +7713,7 @@
             if (!vid || !t || t === 'Deleted video' || t === 'Private video') continue;
             const artist = decodeHtml((it.snippet?.videoOwnerChannelTitle || 'YouTube Music').replace(/\s*-\s*Topic$/i, ''));
             tracks.push({
-              type: 'youtube', id: vid, title: t, artist, album: title,
+              type: 'youtube', id: vid, title: t, artist, album: title, fromDirectYt: true,
               cover: it.snippet?.thumbnails?.high?.url || `https://i.ytimg.com/vi/${vid}/hqdefault.jpg`,
               tint: '#1c1c24'
             });
@@ -7518,6 +7829,10 @@
       document.getElementById('tmRemovePl').classList.toggle('hidden', !containerPl);
       if (containerPl) menuPlaylistId = containerPl.id;
 
+      const isYtPickable = item.type === 'youtube' || item.type === 'albumTrack';
+      const tmChg = document.getElementById('tmChangeYtVersion');
+      if (tmChg) tmChg.classList.toggle('hidden', !isYtPickable);
+
       const isPinned = pinnedItems.some(x => x.id === item.id);
       document.getElementById('tmPinLbl').textContent = isPinned ? 'Desfijar acceso' : 'Fijar acceso';
 
@@ -7562,6 +7877,70 @@
       syncYouTubePosition();
     }
 
+    async function openYtVersionPicker(item) {
+      if (!item) return;
+      if (!ytApiKey) {
+        toast('Conecta primero tu clave gratuita de YouTube API en Studio → Ajustes');
+        return;
+      }
+      const modal = document.getElementById('ytVersionModal');
+      const sub = document.getElementById('ytVersionSub');
+      const list = document.getElementById('ytVersionList');
+      if (!modal || !list) return;
+      if (sub) sub.textContent = `${item.title} · ${item.artist}`;
+      list.innerHTML = `<div class="py-6 text-center text-[12.5px] text-white/60">Buscando versiones en YouTube Music y YouTube...</div>`;
+      if (modal._closeTimer) { clearTimeout(modal._closeTimer); modal._closeTimer = 0; }
+      modal.classList.remove('sheet-closing', 'hidden');
+      delete modal.dataset.closing;
+      syncYouTubePosition();
+
+      const expectedDur = Number(item.expectedDuration || item.duration || 0);
+      const { error, candidates } = await fetchRankedYouTubeCandidates(item.artist, item.title, item.album, expectedDur);
+      if (error) {
+        const reason = error.errors?.[0]?.reason || '';
+        list.innerHTML = `<div class="py-5 text-center text-[12px] text-rose-300">${esc(reason === 'quotaExceeded' ? 'Cuota diaria de YouTube agotada (se renueva mañana).' : (error.message || 'No se pudo consultar YouTube API.'))}</div>`;
+        return;
+      }
+      const playable = (candidates || []).filter(c => c.embeddable !== false);
+      if (!playable.length) {
+        list.innerHTML = `<div class="py-5 text-center text-[12px] text-white/60">No se encontraron versiones reproducibles en YouTube.</div>`;
+        return;
+      }
+      const curVid = item.type === 'youtube' ? item.id : (ytResolvedCache[norm(`${item.artist} ${cleanTrackTitle(item.title)}`)] || '');
+      list.innerHTML = playable.slice(0, 10).map((c, i) => {
+        const active = c.vid === curVid;
+        const badge = c.isOfficialYtMusic ? 'YouTube Music oficial' : (c.channelTitle || 'YouTube');
+        return `
+          <button class="yt-ver-pick w-full flex items-center gap-3 p-2.5 rounded-2xl ${active ? 'bg-[#dfd9fa]/16 border border-[#dfd9fa]/45' : 'glass-card-quick'} text-left transition" data-i="${i}">
+            <div class="w-12 h-12 rounded-xl overflow-hidden bg-black/40 shrink-0 ring-1 ring-white/10">${coverHTML(c.thumb)}</div>
+            <div class="min-w-0 flex-1">
+              <div class="text-[13px] font-semibold text-white truncate">${esc(c.title)}</div>
+              <div class="text-[11px] ${c.isOfficialYtMusic ? 'text-ice' : 'text-white/55'} truncate">${esc(badge)}${c.durationSec ? ` · ${fmt(c.durationSec)}` : ''}</div>
+            </div>
+            ${active ? '<span class="text-[10px] font-bold text-ice shrink-0">Activa</span>' : ''}
+          </button>`;
+      }).join('');
+
+      const cacheKey = item.cacheKey || norm(`${item.artist} ${cleanTrackTitle(item.title)}`);
+      list.querySelectorAll('.yt-ver-pick').forEach(b => b.onclick = () => {
+        const picked = playable[Number(b.dataset.i)];
+        if (!picked) return;
+        cacheResolvedVideo(cacheKey, picked.vid, true);
+        updateTrackIdAcrossRecent(curVid, picked.vid, picked.durationSec || expectedDur, item.title, item.artist);
+        closeOverlaySmooth('ytVersionModal');
+        playYouTubeTrack({
+          ...item,
+          id: picked.vid,
+          duration: picked.durationSec || expectedDur,
+          expectedDuration: expectedDur,
+          cacheKey,
+          ytUserPicked: true,
+          ytAutoHealed: true
+        }, false, null, true, false);
+        toast(`Versión guardada: ${picked.title}`);
+      });
+    }
+
     async function openSongCredits(item) {
       if (!item) return;
       const body = document.getElementById('creditsBody');
@@ -7578,6 +7957,13 @@
         }
       } catch {}
 
+      const ytMeta = (item.type === 'youtube' && state.current?.id === item.id && typeof ytPlayer?.getVideoData === 'function')
+        ? ytPlayer.getVideoData()
+        : null;
+      const ytSourceLabel = item.type === 'youtube'
+        ? (ytMeta?.title ? `${ytMeta.title} (${item.id})` : `YouTube Oficial (${item.id})`)
+        : (item.type === 'maxiflaix' ? 'Flaix FM · MaxiFlaix M4A' : (item.type === 'audius' ? 'Audius 320k Directo' : 'Streaming Directo CORS'));
+
       const rows = [
         ['Título', extra?.title || item.title],
         ['Intérprete', extra?.artist?.name || item.artist],
@@ -7586,7 +7972,7 @@
         ['Duración', fmt(extra?.duration || item.duration || getDurTime() || 0)],
         ['BPM', extra?.bpm ? `${Math.round(extra.bpm)} BPM` : '—'],
         ['ISRC', extra?.isrc || '—'],
-        ['Fuente de audio', item.type === 'youtube' ? 'YouTube IFrame Oficial' : (item.type === 'maxiflaix' ? 'Flaix FM · MaxiFlaix M4A' : (item.type === 'audius' ? 'Audius 320k Directo' : 'Streaming Directo CORS'))],
+        ['Fuente de audio', ytSourceLabel],
         ['Letras', state.lyricsSource || 'LRCLIB Sincronizada']
       ];
       body.innerHTML = rows.map(([k, v]) => `
@@ -8295,6 +8681,12 @@
       openArtistView(found || { name: aName, deezerId: t.artistDeezerId, cover: t.cover });
     };
     document.getElementById('tmCredits').onclick = () => { const t = menuTrack; closeTrackMenu(); openSongCredits(t); };
+    const tmChangeYtBtn = document.getElementById('tmChangeYtVersion');
+    if (tmChangeYtBtn) tmChangeYtBtn.onclick = () => { const t = menuTrack; closeTrackMenu(true); openYtVersionPicker(t); };
+    document.getElementById('closeYtVersionModal').onclick = () => closeOverlaySmooth('ytVersionModal');
+    document.getElementById('ytVersionModal').addEventListener('click', e => {
+      if (e.target === e.currentTarget) closeOverlaySmooth('ytVersionModal');
+    });
     document.getElementById('tmShare').onclick = async () => {
       const t = menuTrack;
       closeTrackMenu();
@@ -8882,8 +9274,8 @@
       toast(ytApiKey ? 'YouTube API conectada' : 'Clave eliminada');
     };
     document.getElementById('clearCacheBtn').onclick = () => {
-      ytResolvedCache = {}; ytQueryCache = {}; ytAlbumsTried = {};
-      saveLS('ytResolved', {}); saveLS('ytQueryCache', {}); saveLS('ytAlbumsTried', {});
+      ytResolvedCache = {}; ytVerifiedCache = {}; ytQueryCache = {}; ytAlbumsTried = {};
+      saveLS('ytResolved', {}); saveLS('ytVerifiedV2', {}); saveLS('ytQueryCache', {}); saveLS('ytAlbumsTried', {});
       updateQuotaUI();
       toast('Caché de IDs vaciada');
     };
@@ -9873,7 +10265,7 @@
       },
       openDrive(flag = true) { openCarMode(Boolean(flag)); },
       handleBack() {
-        const openSheet = ['backupSyncModal', 'trackMenuSheet', 'playlistPickerModal', 'importPlaylistModal', 'creditsModal', 'timerModal', 'ytConnectModal', 'jamModal', 'memoryModal', 'accountModal', 'sonaDjPopover']
+        const openSheet = ['backupSyncModal', 'trackMenuSheet', 'playlistPickerModal', 'importPlaylistModal', 'creditsModal', 'ytVersionModal', 'timerModal', 'ytConnectModal', 'jamModal', 'memoryModal', 'accountModal', 'sonaDjPopover']
           .find(id => { const el = document.getElementById(id); return el && !el.classList.contains('hidden') && el.dataset.closing !== '1'; });
         if (openSheet) { closeOverlaySmooth(openSheet); return true; }
         if (state.playerOpen) { setPlayerOpen(false); return true; }

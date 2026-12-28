@@ -3047,7 +3047,7 @@
       activeTab: 'home', studioSub: 'dj', carMode: false, carTab: 'now', searchFilter: 'all',
       mfHourFilter: 'all', mfWeekFilter: 'all', mfStatusFilter: 'all', aaMfWeek: 'all', aaMfStatus: 'all',
       activeDeck: 'A', usingFallback: false, deckItem: { A: null, B: null }, djMixStyle: 'bassswap',
-      current: null, isPlaying: false, djMixing: false, autoMixedCurrent: false,
+      current: null, isPlaying: false, isBuffering: false, djMixing: false, autoMixedCurrent: false,
       playerOpen: false, skin: 'immersive', mediaMode: 'audio', atmoMode: 'fluid',
       floatingLyrics: false,
       shuffle: false, repeatMode: 'autoplay', // 'autoplay' | 'all' | 'one' | 'off'
@@ -3154,9 +3154,14 @@
         wetGain.connect(sum);
         if (panner) { sum.connect(panner); panner.connect(analyser); } else sum.connect(analyser);
         analyser.connect(masterGain); masterGain.connect(audioCtx.destination);
+        audioCtx.onstatechange = () => {
+          if (audioCtx && audioCtx.state !== 'running' && state.isPlaying && !state.usingNativeAudio && !state.usingFallback && state.current?.type !== 'youtube') {
+            audioCtx.resume().catch(() => {});
+          }
+        };
         syncDSP();
       }
-      if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+      if (audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
       return true;
     }
 
@@ -3255,22 +3260,53 @@
       }
     }
 
+    let inAudioTeardown = false;
     for (const k of ['A', 'B']) {
       deckEls[k].addEventListener('playing', () => {
         if (state.activeDeck === k || state.djMixing) {
-          state.isPlaying = true; updateMediaSession(); updatePlayerUI();
+          state.isBuffering = false;
+          state.isPlaying = true;
+          updateMediaSession();
+          updatePlayerUI();
           const d = getDurTime(); if (d > 20) refineLyricsByDuration(d);
+        }
+      });
+      deckEls[k].addEventListener('pause', () => {
+        if (!inAudioTeardown && !state.djMixing && state.activeDeck === k && !state.usingNativeAudio && !state.usingFallback && state.current?.type !== 'youtube' && state.isPlaying) {
+          state.isBuffering = false;
+          state.isPlaying = false;
+          updatePlayerUI();
         }
       });
       deckEls[k].addEventListener('ended', () => {
         if (state.activeDeck === k && !state.djMixing && canSpeedShift(state.current)) handleTrackEnded();
       });
     }
-    fallbackEl.addEventListener('playing', () => { state.isPlaying = true; updateMediaSession(); updatePlayerUI(); });
+    fallbackEl.addEventListener('playing', () => {
+      state.isBuffering = false;
+      state.isPlaying = true;
+      updateMediaSession();
+      updatePlayerUI();
+    });
+    fallbackEl.addEventListener('pause', () => {
+      if (!inAudioTeardown && !state.djMixing && state.usingFallback && state.isPlaying) {
+        state.isBuffering = false;
+        state.isPlaying = false;
+        updatePlayerUI();
+      }
+    });
     fallbackEl.addEventListener('ended', () => { if (state.usingFallback && !state.djMixing && canSpeedShift(state.current)) handleTrackEnded(); });
 
     // ==================== YOUTUBE OFFICIAL IFRAME (SONA CINEMA) ====================
-    let ytPlayer = null, ytReady = false, pendingYtId = null;
+    let ytPlayer = null, ytReady = false, pendingYtId = null, ytWantPlay = false;
+    function ensureYtAudible() {
+      if (!ytReady || !ytPlayer) return;
+      try {
+        if (typeof ytPlayer.unMute === 'function') ytPlayer.unMute();
+        const mv = Math.max(5, Number(document.getElementById('masterVol')?.value || 88));
+        if (!inSmoothMixSwitch && typeof ytPlayer.setVolume === 'function') ytPlayer.setVolume(mv);
+      } catch {}
+    }
     (function () { const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s); })();
     window.onYouTubeIframeAPIReady = function () {
       ytPlayer = new YT.Player('ytPlayerMount', {
@@ -3282,22 +3318,62 @@
         events: {
           onReady: () => {
             ytReady = true;
-            try { ytPlayer.setVolume(Number(document.getElementById('masterVol').value)); } catch {}
-            if (pendingYtId) { ytPlayer.loadVideoById(pendingYtId); pendingYtId = null; }
+            ensureYtAudible();
+            if (pendingYtId) {
+              const vid = pendingYtId;
+              pendingYtId = null;
+              ytWantPlay = true;
+              state.isPlaying = true;
+              state.isBuffering = true;
+              ytPlayer.loadVideoById(vid);
+            }
           },
           onStateChange: e => {
             if (state.current?.type !== 'youtube') return;
-            state.isPlaying = e.data === YT.PlayerState.PLAYING;
-            if (state.isPlaying) {
+            const st = e.data;
+            if (st === YT.PlayerState.PLAYING) {
+              ytWantPlay = true;
+              state.isBuffering = false;
+              state.isPlaying = true;
+              ensureYtAudible();
               syncDSP();
               updateMediaSession();
               const d = getDurTime();
               if (d > 20) refineLyricsByDuration(d);
+            } else if (st === YT.PlayerState.BUFFERING) {
+              state.isBuffering = true;
+              if (ytWantPlay) state.isPlaying = true;
+            } else if (st === YT.PlayerState.CUED) {
+              if (ytWantPlay) {
+                ensureYtAudible();
+                try { ytPlayer.playVideo(); } catch {}
+                return;
+              }
+              state.isBuffering = false;
+              state.isPlaying = false;
+            } else if (st === YT.PlayerState.PAUSED) {
+              ytWantPlay = false;
+              state.isBuffering = false;
+              state.isPlaying = false;
+            } else if (st === YT.PlayerState.ENDED) {
+              ytWantPlay = false;
+              state.isBuffering = false;
+              state.isPlaying = false;
+              if (!state.djMixing) handleTrackEnded();
+            } else if (st === YT.PlayerState.UNSTARTED) {
+              if (ytWantPlay) return; // Ignore transient unstarted while loading next video
+              state.isBuffering = false;
+              state.isPlaying = false;
             }
-            if (e.data === YT.PlayerState.ENDED && !state.djMixing) handleTrackEnded();
             updatePlayerUI();
           },
-          onError: () => toast('Este vídeo no permite reproducción incrustada')
+          onError: () => {
+            ytWantPlay = false;
+            state.isBuffering = false;
+            state.isPlaying = false;
+            updatePlayerUI();
+            toast('Este vídeo no permite reproducción incrustada');
+          }
         }
       });
     };
@@ -3333,14 +3409,17 @@
     document.getElementById('fullPlayer').addEventListener('scroll', syncYouTubePosition);
 
     function updateMediaSession() {
+      // Inside SONA Android APK, SonaMediaService owns the single native Android MediaSessionCompat.
+      // Registering a second Chromium MediaSession in WebView causes Bluetooth earbuds to double-toggle Play/Pause!
+      if (window.SonaAndroid) return;
       if (!('mediaSession' in navigator) || !state.current) return;
       try {
         navigator.mediaSession.metadata = new MediaMetadata({
           title: state.current.title, artist: state.current.artist, album: state.current.album || 'SONA',
           artwork: [{ src: state.current.cover || FALLBACK_ART, sizes: '600x600', type: 'image/jpeg' }]
         });
-        navigator.mediaSession.setActionHandler('play', togglePlay);
-        navigator.mediaSession.setActionHandler('pause', togglePlay);
+        navigator.mediaSession.setActionHandler('play', () => togglePlay('play'));
+        navigator.mediaSession.setActionHandler('pause', () => togglePlay('pause'));
         navigator.mediaSession.setActionHandler('nexttrack', () => nextItem(false));
         navigator.mediaSession.setActionHandler('previoustrack', prevItem);
         const canSeek = Boolean(state.current && (state.current.type === 'maxiflaix' || state.current.type === 'audius' || state.current.type === 'youtube'));
@@ -3445,14 +3524,24 @@
     const manualLoadedDeck = { A: false, B: false };
 
     function restoreMasterVolumeNow() {
-      const v = Number(document.getElementById('masterVol').value) / 100;
+      const raw = Number(document.getElementById('masterVol')?.value || 88);
+      const v = Math.max(0.05, Math.min(1, (Number.isFinite(raw) ? raw : 88) / 100));
       if (masterGain && audioCtx) {
         masterGain.gain.cancelScheduledValues(audioCtx.currentTime);
         masterGain.gain.setValueAtTime(v, audioCtx.currentTime);
       }
+      fallbackEl.muted = false;
       fallbackEl.volume = v;
-      if (ytReady && ytPlayer?.setVolume) {
-        try { ytPlayer.setVolume(Math.round(v * 100)); } catch {}
+      deckEls.A.muted = false;
+      deckEls.B.muted = false;
+      if (ytReady && ytPlayer) {
+        try {
+          if (typeof ytPlayer.unMute === 'function') ytPlayer.unMute();
+          if (typeof ytPlayer.setVolume === 'function') ytPlayer.setVolume(Math.round(v * 100));
+        } catch {}
+      }
+      if (state.usingNativeAudio) {
+        try { window.SonaAndroid?.setNativeVolume?.(v); } catch {}
       }
     }
 
@@ -3482,6 +3571,7 @@
       const playSrc = activeOfflineBlobUrl || item.streamUrl;
       if (!playSrc) return;
       try {
+        inAudioTeardown = true;
         if (state.usingNativeAudio) {
           try { window.SonaAndroid?.stopNativeStream?.(); } catch {}
           state.usingNativeAudio = false;
@@ -3490,22 +3580,26 @@
           try { fallbackEl.pause(); fallbackEl.removeAttribute('src'); fallbackEl.load(); } catch {}
           state.usingFallback = false;
         }
-        ensureWebAudio();
+        inAudioTeardown = false;
+        await ensureWebAudioReady();
         state.activeDeck = 'A';
         if (audioCtx) {
           const now = audioCtx.currentTime;
           deckGain.A.gain.setValueAtTime(1.0, now); deckGain.B.gain.setValueAtTime(0.0, now);
           deckBass.A.gain.setValueAtTime(0, now); deckBass.B.gain.setValueAtTime(0, now);
         }
+        deckEls.A.muted = false;
         deckEls.A.src = playSrc;
         if (resumeSec > 1) {
           deckEls.A.addEventListener('loadedmetadata', () => { try { deckEls.A.currentTime = resumeSec; } catch {} }, { once: true });
         }
         applyPlaybackRate(deckEls.A, null, item);
         await deckEls.A.play();
-        if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        if (audioCtx && audioCtx.state !== 'running') await audioCtx.resume().catch(() => {});
         syncDSP();
-      } catch {}
+      } catch {
+        inAudioTeardown = false;
+      }
     }
 
     function restoreNativeAudioIfClean() {
@@ -3513,8 +3607,10 @@
       if (!item || item.type === 'youtube' || !state.isPlaying || state.djMixing || isDspActive()) return;
       if (!canUseNativeExoPlayer(item) || state.usingNativeAudio) return;
       const resumeMs = canSpeedShift(item) ? Math.round((getCurTime() || 0) * 1000) : 0;
+      inAudioTeardown = true;
       for (const k of ['A', 'B']) { try { deckEls[k].pause(); deckEls[k].removeAttribute('src'); deckEls[k].load(); } catch {} }
       try { fallbackEl.pause(); fallbackEl.removeAttribute('src'); fallbackEl.load(); } catch {}
+      inAudioTeardown = false;
       state.usingFallback = false;
       state.usingNativeAudio = true;
       state.nativePosSec = resumeMs / 1000;
@@ -3528,7 +3624,7 @@
           cover: upgradeCoverUrl(item.cover || ''),
           streamUrl: item.streamUrl,
           startPositionMs: resumeMs,
-          volume: Number(document.getElementById('masterVol').value) / 100
+          volume: Math.max(0.05, Number(document.getElementById('masterVol').value) / 100)
         }));
       } catch {}
     }
@@ -3550,29 +3646,38 @@
       el.addEventListener('canplay', seekNow, { once: true });
     }
 
-    function stopAll() {
-      if (state.current?.type === 'maxiflaix') {
-        flushActiveMaxiProgress(true);
+    function stopAll(keepYtAlive = false) {
+      inAudioTeardown = true;
+      try {
+        if (state.current?.type === 'maxiflaix') {
+          flushActiveMaxiProgress(true);
+        }
+        if (!inSmoothMixSwitch) {
+          mixSessionId++;
+          state.djMixing = false;
+          document.getElementById('fpMixOverlay').classList.add('hidden');
+          restoreMasterVolumeNow();
+        }
+        if (activeOfflineBlobUrl) { try { URL.revokeObjectURL(activeOfflineBlobUrl); } catch {} activeOfflineBlobUrl = null; }
+        if (state.usingNativeAudio) {
+          try { window.SonaAndroid?.stopNativeStream?.(); } catch {}
+        }
+        state.usingNativeAudio = false;
+        state.nativePosSec = 0;
+        state.nativeDurSec = 0;
+        state.usingFallback = false;
+        state.isBuffering = false;
+        ytWantPlay = false;
+        manualLoadedDeck.A = false; manualLoadedDeck.B = false;
+        for (const k of ['A', 'B']) { try { deckEls[k].pause(); deckEls[k].removeAttribute('src'); deckEls[k].load(); } catch {} }
+        try { fallbackEl.pause(); fallbackEl.removeAttribute('src'); fallbackEl.load(); } catch {}
+        if (!keepYtAlive) {
+          try { if (ytReady && ytPlayer?.stopVideo) ytPlayer.stopVideo(); } catch {}
+        }
+        state.isPlaying = false;
+      } finally {
+        inAudioTeardown = false;
       }
-      if (!inSmoothMixSwitch) {
-        mixSessionId++;
-        state.djMixing = false;
-        document.getElementById('fpMixOverlay').classList.add('hidden');
-        restoreMasterVolumeNow();
-      }
-      if (activeOfflineBlobUrl) { try { URL.revokeObjectURL(activeOfflineBlobUrl); } catch {} activeOfflineBlobUrl = null; }
-      if (state.usingNativeAudio) {
-        try { window.SonaAndroid?.stopNativeStream?.(); } catch {}
-      }
-      state.usingNativeAudio = false;
-      state.nativePosSec = 0;
-      state.nativeDurSec = 0;
-      state.usingFallback = false;
-      manualLoadedDeck.A = false; manualLoadedDeck.B = false;
-      for (const k of ['A', 'B']) { try { deckEls[k].pause(); deckEls[k].removeAttribute('src'); deckEls[k].load(); } catch {} }
-      try { fallbackEl.pause(); fallbackEl.removeAttribute('src'); fallbackEl.load(); } catch {}
-      try { if (ytReady && ytPlayer?.stopVideo) ytPlayer.stopVideo(); } catch {}
-      state.isPlaying = false;
     }
 
     let playBackStack = [];
@@ -3593,7 +3698,7 @@
     async function playDirectItem(item, preserveQueue = false, skipHistory = false) {
       const outgoing = state.current;
       if (!skipHistory) pushTrackHistory(outgoing, item);
-      stopAll();
+      stopAll(false);
       state.activeDeck = 'A';
       state.current = item;
       state.deckItem.A = item;
@@ -3614,15 +3719,16 @@
 
       if (!inSmoothMixSwitch) document.getElementById('djCrossfader').value = 0;
       syncYouTubePosition();
-      updatePlayerUI();
 
       // Path 1: Inside Android APK with flat DSP -> 100% native Media3 ExoPlayer (crystal-clear hardware audio + lockscreen/car stability!)
       if (canUseNativeExoPlayer(item)) {
         try {
           state.usingNativeAudio = true;
           state.isPlaying = true;
+          state.isBuffering = true;
           state.nativePosSec = resumeSec;
           state.nativeDurSec = item.duration || 0;
+          const vol = Math.max(0.05, Number(document.getElementById('masterVol')?.value || 88) / 100);
           window.SonaAndroid.playNativeStream(JSON.stringify({
             id: item.id,
             type: item.type || 'radio',
@@ -3632,10 +3738,10 @@
             cover: upgradeCoverUrl(item.cover || ''),
             streamUrl: item.streamUrl,
             startPositionMs: Math.round(resumeSec * 1000),
-            volume: Number(document.getElementById('masterVol').value) / 100
+            volume: vol
           }));
           if (resumeSec >= MAXI_START_MIN_SEC) toast(`Reanudando en ${fmt(resumeSec)}`);
-          updatePlayerUI();
+          updatePlayerUI({ fromNative: true });
           if (item.type === 'audius') {
             fetchExactLyrics(item.artist, item.title, item.duration || 0);
           } else if (item.type === 'maxiflaix') {
@@ -3646,8 +3752,11 @@
           return;
         } catch {
           state.usingNativeAudio = false;
+          state.isBuffering = false;
         }
       }
+
+      updatePlayerUI();
 
       // Check local offline Cache API first if downloaded!
       let playSrc = item.streamUrl;
@@ -3663,50 +3772,72 @@
         } catch {}
       }
 
+      const targetVol = Math.max(0.05, Number(document.getElementById('masterVol')?.value || 88) / 100);
+
       // Path 2: Clean native <audio> when DSP is flat (avoids Web Audio PCM resampling artifacts on radios!)
       if (!isDspActive() && !state.djMixing) {
         try {
           state.usingFallback = true;
-          fallbackEl.volume = Number(document.getElementById('masterVol').value) / 100;
+          state.isBuffering = true;
+          fallbackEl.muted = false;
+          fallbackEl.volume = targetVol;
           fallbackEl.src = playSrc;
           if (resumeSec > 0) applyAudioResumePosition(fallbackEl, resumeSec);
           await fallbackEl.play();
           state.isPlaying = true;
+          state.isBuffering = false;
           if (resumeSec >= MAXI_START_MIN_SEC) toast(`Reanudando en ${fmt(resumeSec)}`);
           updatePlayerUI();
         } catch {
           state.usingFallback = false;
+          state.isBuffering = false;
+          state.isPlaying = false;
+          updatePlayerUI();
           toast('No se pudo conectar esta señal ahora');
         }
       } else {
         // Path 3: Web Audio DSP graph (only engaged when Reverb/8D/Slowed/EQ/DJ Mix is active!)
-        ensureWebAudio();
+        await ensureWebAudioReady();
         if (audioCtx) {
           const now = audioCtx.currentTime;
           deckGain.A.gain.cancelScheduledValues(now); deckGain.B.gain.cancelScheduledValues(now);
           deckBass.A.gain.cancelScheduledValues(now); deckBass.B.gain.cancelScheduledValues(now);
           deckGain.A.gain.setValueAtTime(1.0, now); deckGain.B.gain.setValueAtTime(0.0, now);
           deckBass.A.gain.setValueAtTime(0, now); deckBass.B.gain.setValueAtTime(0, now);
+          if (masterGain) masterGain.gain.setValueAtTime(targetVol, now);
         }
         try {
+          // If AudioContext remained suspended (common on Android Bluetooth route switch), fall back to direct <audio> so audio is NEVER silent!
+          if (!audioCtx || audioCtx.state !== 'running') throw new Error('AudioContext suspended');
+          deckEls.A.muted = false;
           deckEls.A.src = playSrc;
           applyPlaybackRate(deckEls.A, null, item);
           if (resumeSec > 0) applyAudioResumePosition(deckEls.A, resumeSec);
           await deckEls.A.play();
-          if (audioCtx && audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+          if (audioCtx.state !== 'running') await audioCtx.resume().catch(() => {});
           if (resumeSec >= MAXI_START_MIN_SEC) toast(`Reanudando en ${fmt(resumeSec)}`);
           syncDSP();
         } catch {
           try {
+            inAudioTeardown = true;
             deckEls.A.pause(); deckEls.A.removeAttribute('src'); deckEls.A.load();
+            inAudioTeardown = false;
             state.usingFallback = true;
-            fallbackEl.volume = Number(document.getElementById('masterVol').value) / 100;
+            fallbackEl.muted = false;
+            fallbackEl.volume = targetVol;
             fallbackEl.src = playSrc;
             if (resumeSec > 0) applyAudioResumePosition(fallbackEl, resumeSec);
             await fallbackEl.play();
+            state.isPlaying = true;
+            state.isBuffering = false;
             if (resumeSec >= MAXI_START_MIN_SEC) toast(`Reanudando en ${fmt(resumeSec)}`);
             updatePlayerUI();
           } catch {
+            inAudioTeardown = false;
+            state.usingFallback = false;
+            state.isPlaying = false;
+            state.isBuffering = false;
+            updatePlayerUI();
             toast('No se pudo conectar esta señal ahora');
           }
         }
@@ -3725,11 +3856,15 @@
       const outgoing = state.current;
       const nextObj = { ...tr, type: 'youtube' };
       if (!skipHistory) pushTrackHistory(outgoing, nextObj);
-      stopAll();
+      // Keep YouTube iframe alive when switching YouTube -> YouTube so stopVideo() never fires a stale pause event!
+      stopAll(true);
       state.current = nextObj;
       state.deckItem.A = state.current;
       state.autoMixedCurrent = false;
       state.lyricOffset = 0;
+      ytWantPlay = true;
+      state.isPlaying = true;
+      state.isBuffering = true;
       document.getElementById('lrcSyncReadout').textContent = '0.0s';
       recordRecent(state.current);
       if (!preserveQueue) {
@@ -3744,10 +3879,19 @@
       updatePlayerUI();
       syncYouTubePosition();
       if (ytReady && ytPlayer) {
-        if (!inSmoothMixSwitch) {
-          try { ytPlayer.setVolume(Number(document.getElementById('masterVol').value)); } catch {}
-        }
+        ensureYtAudible();
         ytPlayer.loadVideoById(tr.id);
+        const expectedId = tr.id;
+        setTimeout(() => {
+          if (!ytWantPlay || state.current?.id !== expectedId || !ytReady || !ytPlayer) return;
+          ensureYtAudible();
+          try {
+            const pState = typeof ytPlayer.getPlayerState === 'function' ? ytPlayer.getPlayerState() : -99;
+            if (pState === YT.PlayerState.CUED || pState === YT.PlayerState.UNSTARTED) {
+              ytPlayer.playVideo();
+            }
+          } catch {}
+        }, 750);
       } else {
         pendingYtId = tr.id;
       }
@@ -4049,34 +4193,81 @@
       }
     }
 
-    function togglePlay() {
-      if (!state.current) return recentHistory.length ? (recentHistory[0].type === 'youtube' ? playYouTubeTrack(recentHistory[0], false) : playDirectItem(recentHistory[0])) : playDirectItem(URBAN_RADIOS_ES[0]);
+    function togglePlay(forceAction = null) {
+      const explicit = (forceAction === 'play' || forceAction === 'pause') ? forceAction : null;
+      if (!state.current) {
+        if (explicit === 'pause') return;
+        return recentHistory.length ? (recentHistory[0].type === 'youtube' ? playYouTubeTrack(recentHistory[0], false) : playDirectItem(recentHistory[0])) : playDirectItem(URBAN_RADIOS_ES[0]);
+      }
+      const wantPlay = explicit ? explicit === 'play' : !state.isPlaying;
+      const isLiveRadio = state.current.type === 'radio' || state.current.type === 'hifi';
+      const targetVol = Math.max(0.05, Number(document.getElementById('masterVol')?.value || 88) / 100);
+
       if (state.current.type === 'youtube') {
         if (ytReady && ytPlayer) {
-          if (state.isPlaying) { ytPlayer.pauseVideo(); state.isPlaying = false; }
-          else { ytPlayer.playVideo(); state.isPlaying = true; }
+          if (wantPlay) {
+            ytWantPlay = true;
+            state.isPlaying = true;
+            state.isBuffering = true;
+            ensureYtAudible();
+            try { ytPlayer.playVideo(); } catch {}
+          } else {
+            ytWantPlay = false;
+            state.isPlaying = false;
+            state.isBuffering = false;
+            try { ytPlayer.pauseVideo(); } catch {}
+          }
         }
       } else if (state.usingNativeAudio) {
-        if (state.isPlaying) {
-          try { window.SonaAndroid?.pauseNativeStream?.(); } catch {}
-          state.isPlaying = false;
-        } else {
-          try { window.SonaAndroid?.resumeNativeStream?.(); } catch {}
+        if (wantPlay) {
           state.isPlaying = true;
+          state.isBuffering = true;
+          try { window.SonaAndroid?.resumeNativeStream?.(); } catch {}
+        } else {
+          state.isPlaying = false;
+          state.isBuffering = false;
+          try { window.SonaAndroid?.pauseNativeStream?.(); } catch {}
         }
       } else if (state.usingFallback) {
-        if (fallbackEl.paused) { fallbackEl.play().catch(() => {}); state.isPlaying = true; }
-        else { fallbackEl.pause(); state.isPlaying = false; }
+        if (wantPlay) {
+          fallbackEl.muted = false;
+          fallbackEl.volume = targetVol;
+          if (isLiveRadio && state.current.streamUrl && (fallbackEl.paused || fallbackEl.readyState < 2)) {
+            inAudioTeardown = true;
+            fallbackEl.src = state.current.streamUrl;
+            inAudioTeardown = false;
+          }
+          state.isPlaying = true;
+          fallbackEl.play().catch(() => { state.isPlaying = false; updatePlayerUI(); });
+        } else {
+          fallbackEl.pause();
+          state.isPlaying = false;
+          state.isBuffering = false;
+        }
       } else {
         ensureWebAudio();
         const el = deckEls[state.activeDeck];
-        if (el.paused) { el.play().catch(() => {}); state.isPlaying = true; }
-        else { el.pause(); state.isPlaying = false; }
+        if (wantPlay) {
+          el.muted = false;
+          if (audioCtx && audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+          if (masterGain && audioCtx) masterGain.gain.setValueAtTime(targetVol, audioCtx.currentTime);
+          if (isLiveRadio && state.current.streamUrl && (el.paused || el.readyState < 2)) {
+            inAudioTeardown = true;
+            el.src = state.current.streamUrl;
+            inAudioTeardown = false;
+          }
+          state.isPlaying = true;
+          el.play().catch(() => { state.isPlaying = false; updatePlayerUI(); });
+        } else {
+          el.pause();
+          state.isPlaying = false;
+          state.isBuffering = false;
+        }
       }
       if (!state.isPlaying && state.current?.type === 'maxiflaix') {
         flushActiveMaxiProgress(true);
       }
-      updatePlayerUI();
+      updatePlayerUI(state.usingNativeAudio ? { fromNative: true } : {});
     }
 
     function playAnyItem(it, customQueue = null, preserveQueue = false, skipHistory = false) {
@@ -8764,12 +8955,13 @@
           type: tr?.type || '',
           streamUrl: tr?.streamUrl || '',
           isPlaying: Boolean(state.isPlaying),
+          buffering: Boolean(state.isBuffering),
           isFav,
           usingNativeAudio: Boolean(state.usingNativeAudio),
           positionMs: Math.max(0, Math.round((getCurTime() || 0) * 1000)),
           durationMs: Math.max(0, Math.round((getDurTime() || 0) * 1000))
         };
-        const sig = `${payload.id}|${payload.isPlaying}|${payload.isFav}|${payload.title}|${Math.floor(payload.positionMs / 4000)}`;
+        const sig = `${payload.id}|${payload.isPlaying}|${payload.buffering}|${payload.isFav}|${payload.title}|${Math.floor(payload.positionMs / 4000)}`;
         if (!force && sig === lastAndroidPlaybackSig) return;
         lastAndroidPlaybackSig = sig;
         window.SonaAndroid.syncPlayback(JSON.stringify(payload));
@@ -8839,11 +9031,22 @@
 
     let pendingApkUpdateUrl = '';
     window.SonaWebBridge = {
-      play() { if (!state.isPlaying) { if (!state.current) playDirectItem(recentHistory[0] || URBAN_RADIOS_ES[1]); else togglePlay(); } syncAndroidPlayback(true); },
-      pause() { if (state.isPlaying) togglePlay(); syncAndroidPlayback(true); },
-      togglePlay() { if (!state.current) playDirectItem(recentHistory[0] || URBAN_RADIOS_ES[1]); else togglePlay(); syncAndroidPlayback(true); },
-      next() { nextItem(false); syncAndroidPlayback(true); },
-      prev() { prevItem(); syncAndroidPlayback(true); },
+      play() {
+        if (!state.current) playDirectItem(recentHistory[0] || URBAN_RADIOS_ES[1]);
+        else togglePlay('play');
+        if (!state.usingNativeAudio) syncAndroidPlayback(true);
+      },
+      pause() {
+        if (state.current) togglePlay('pause');
+        if (!state.usingNativeAudio) syncAndroidPlayback(true);
+      },
+      togglePlay() {
+        if (!state.current) playDirectItem(recentHistory[0] || URBAN_RADIOS_ES[1]);
+        else togglePlay();
+        if (!state.usingNativeAudio) syncAndroidPlayback(true);
+      },
+      next() { nextItem(false); if (!state.usingNativeAudio) syncAndroidPlayback(true); },
+      prev() { prevItem(); if (!state.usingNativeAudio) syncAndroidPlayback(true); },
       toggleFav() {
         document.getElementById('fpLikeBtn')?.click();
         syncAndroidPlayback(true);
@@ -8856,11 +9059,30 @@
       },
       seekTo(ms) {
         seekToSeconds(Math.max(0, Number(ms || 0) / 1000), true);
-        syncAndroidPlayback(true);
+        if (!state.usingNativeAudio) syncAndroidPlayback(true);
       },
       skipBy(deltaSec) {
         skipBySeconds(Number(deltaSec || 0));
-        syncAndroidPlayback(true);
+        if (!state.usingNativeAudio) syncAndroidPlayback(true);
+      },
+      onAudioRouteChanged(added) {
+        if (!state.current) return;
+        if (added && state.isPlaying) {
+          if (state.current.type === 'youtube' && ytReady && ytPlayer) {
+            ensureYtAudible();
+            try {
+              const ps = typeof ytPlayer.getPlayerState === 'function' ? ytPlayer.getPlayerState() : -1;
+              if (ps !== YT.PlayerState.PLAYING && ytWantPlay) ytPlayer.playVideo();
+            } catch {}
+          } else if (!state.usingNativeAudio) {
+            restoreMasterVolumeNow();
+            if (audioCtx && audioCtx.state !== 'running') audioCtx.resume().catch(() => {});
+            const el = state.usingFallback ? fallbackEl : deckEls[state.activeDeck];
+            if (el && el.paused && state.isPlaying) {
+              el.play().catch(() => {});
+            }
+          }
+        }
       },
       onNativeMaxiProgress(jsonStr) {
         try {
@@ -8875,20 +9097,19 @@
       playById(kind, id) {
         if (kind === 'recent') {
           const it = recentHistory.find(x => x.id === id);
-          if (it) { playRecentItem(it); syncAndroidPlayback(true); return true; }
+          if (it) { playRecentItem(it); if (!state.usingNativeAudio) syncAndroidPlayback(true); return true; }
         }
         if (kind === 'maxiflaix') {
           if (id === '__latest__' && maxiFlaixEps.length) {
             maxiFlaixQueue = [...maxiFlaixEps];
             playDirectItem(maxiFlaixEps[0]);
-            syncAndroidPlayback(true);
             return true;
           }
           if (id === '__random__' && maxiFlaixEps.length) {
             return window.SonaWebBridge.playRandomMaxi();
           }
           const ep = maxiFlaixEps.find(x => x.id === id);
-          if (ep) { maxiFlaixQueue = [...maxiFlaixEps]; playDirectItem(ep); syncAndroidPlayback(true); return true; }
+          if (ep) { maxiFlaixQueue = [...maxiFlaixEps]; playDirectItem(ep); return true; }
         }
         if (kind === 'pltrack') {
           for (const pl of (userPlaylists || [])) {
@@ -8896,7 +9117,7 @@
             if (idx >= 0) {
               const queue = pl.tracks.slice(idx + 1);
               playAnyItem(pl.tracks[idx], queue, false);
-              syncAndroidPlayback(true);
+              if (!state.usingNativeAudio) syncAndroidPlayback(true);
               return true;
             }
           }
@@ -8910,12 +9131,12 @@
             } else {
               playAnyItem(favHit, favItems.slice(favIdx + 1), false);
             }
-            syncAndroidPlayback(true);
+            if (!state.usingNativeAudio) syncAndroidPlayback(true);
             return true;
           }
         }
         const st = [...URBAN_RADIOS_ES, ...HIFI_STATIONS].find(x => x.id === id);
-        if (st) { playDirectItem(st); syncAndroidPlayback(true); return true; }
+        if (st) { playDirectItem(st); return true; }
         return false;
       },
       onNativeTick(posMs, durMs) {
@@ -8950,6 +9171,7 @@
             changed = true;
           }
           if (state.usingNativeAudio) {
+            state.isBuffering = Boolean(st.buffering);
             const nextPlaying = Boolean(st.isPlaying);
             if (state.isPlaying !== nextPlaying) {
               state.isPlaying = nextPlaying;
@@ -9221,7 +9443,7 @@
             }
           }
         } catch {}
-        setTimeout(() => { syncAndroidLibrary(); syncAndroidPlayback(true); }, 900);
+        setTimeout(() => { syncAndroidLibrary(); if (!state.usingNativeAudio) syncAndroidPlayback(true); }, 900);
         setInterval(() => {
           if (state.isPlaying && !state.usingNativeAudio) syncAndroidPlayback(false);
         }, 5000);

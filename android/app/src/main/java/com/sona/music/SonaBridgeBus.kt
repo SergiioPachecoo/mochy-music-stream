@@ -99,6 +99,10 @@ object SonaBridgeBus {
         private set
 
     @Volatile
+    var isBuffering: Boolean = false
+        private set
+
+    @Volatile
     var isActivityForeground: Boolean = true
 
     @Volatile
@@ -129,8 +133,7 @@ object SonaBridgeBus {
     @Volatile
     private var pendingCommand: String? = null
 
-    @Volatile
-    private var pendingNativeCmd: NativeAudioCommand? = null
+    private val pendingNativeCmds = ArrayDeque<NativeAudioCommand>()
 
     private val carRefreshListeners = CopyOnWriteArrayList<() -> Unit>()
     private val tokenListeners = CopyOnWriteArrayList<(MediaSessionCompat.Token) -> Unit>()
@@ -219,11 +222,20 @@ object SonaBridgeBus {
     ) {
         servicePlaybackListener = onPlayback
         serviceLibraryListener = onLibrary
-        nativeCmdListener = onNativeCmd
-        val pCmd = pendingNativeCmd
-        if (onNativeCmd != null && pCmd != null) {
-            pendingNativeCmd = null
-            onNativeCmd(pCmd)
+        val queued: List<NativeAudioCommand> = synchronized(pendingNativeCmds) {
+            nativeCmdListener = onNativeCmd
+            if (onNativeCmd != null && pendingNativeCmds.isNotEmpty()) {
+                val copy = pendingNativeCmds.toList()
+                pendingNativeCmds.clear()
+                copy
+            } else {
+                emptyList()
+            }
+        }
+        if (onNativeCmd != null) {
+            for (c in queued) {
+                onNativeCmd(c)
+            }
         }
     }
 
@@ -239,18 +251,26 @@ object SonaBridgeBus {
     }
 
     fun sendNativeAudioCommand(cmd: NativeAudioCommand) {
-        val listener = nativeCmdListener
-        if (listener != null) {
-            listener(cmd)
-        } else {
-            pendingNativeCmd = cmd
+        val listener = synchronized(pendingNativeCmds) {
+            val l = nativeCmdListener
+            if (l == null) {
+                if (cmd is NativeAudioCommand.Stop || cmd is NativeAudioCommand.Play) {
+                    pendingNativeCmds.clear()
+                }
+                if (pendingNativeCmds.size < 16) {
+                    pendingNativeCmds.addLast(cmd)
+                }
+            }
+            l
         }
+        listener?.invoke(cmd)
     }
 
     fun updatePlaybackDirect(snap: PlaybackSnapshot) {
         val trackChanged = playback.id != snap.id || playback.isPlaying != snap.isPlaying
         playback = snap
         isPlaying = snap.isPlaying
+        isBuffering = false
         if (trackChanged) notifyCarUiChanged()
     }
 
@@ -274,6 +294,7 @@ object SonaBridgeBus {
             val trackChanged = playback.id != snap.id || playback.isPlaying != snap.isPlaying
             playback = snap
             isPlaying = snap.isPlaying
+            isBuffering = o.optBoolean("buffering", false)
             servicePlaybackListener?.invoke(snap)
             if (trackChanged) notifyCarUiChanged()
         } catch (_: Exception) {

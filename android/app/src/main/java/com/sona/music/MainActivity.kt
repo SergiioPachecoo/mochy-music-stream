@@ -2,12 +2,18 @@ package com.sona.music
 
 import android.Manifest
 import android.annotation.SuppressLint
+import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.graphics.Color
+import android.media.AudioDeviceCallback
+import android.media.AudioDeviceInfo
+import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
 import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
 import android.view.View
 import android.view.ViewGroup
 import android.view.WindowManager
@@ -53,6 +59,44 @@ class MainActivity : AppCompatActivity() {
     private var isWebPageReady = false
     private var pendingAuthTokens: Pair<String, String>? = null
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
+    private val mainHandler = Handler(Looper.getMainLooper())
+    private var audioRouteReady = false
+    private var routeNotifyRunnable: Runnable? = null
+
+    private val audioDeviceCallback = object : AudioDeviceCallback() {
+        private fun isHeadphoneOrBt(devices: Array<out AudioDeviceInfo>?): Boolean {
+            if (devices == null) return false
+            return devices.any { d ->
+                d.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                    d.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+                    d.type == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
+                    d.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
+                    d.type == AudioDeviceInfo.TYPE_USB_HEADSET ||
+                    (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && d.type == AudioDeviceInfo.TYPE_BLE_HEADSET)
+            }
+        }
+
+        private fun scheduleNotify(added: Boolean) {
+            if (!audioRouteReady || !isWebPageReady) return
+            routeNotifyRunnable?.let { mainHandler.removeCallbacks(it) }
+            val r = Runnable {
+                webView.evaluateJavascript(
+                    "window.SonaWebBridge && window.SonaWebBridge.onAudioRouteChanged($added)",
+                    null
+                )
+            }
+            routeNotifyRunnable = r
+            mainHandler.postDelayed(r, 280L)
+        }
+
+        override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) {
+            if (isHeadphoneOrBt(addedDevices)) scheduleNotify(true)
+        }
+
+        override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) {
+            if (isHeadphoneOrBt(removedDevices)) scheduleNotify(false)
+        }
+    }
 
     private val notifPermLauncher = registerForActivityResult(
         ActivityResultContracts.RequestPermission()
@@ -69,6 +113,7 @@ class MainActivity : AppCompatActivity() {
     @SuppressLint("SetJavaScriptEnabled")
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        volumeControlStream = AudioManager.STREAM_MUSIC
 
         WindowCompat.setDecorFitsSystemWindows(window, true)
         window.statusBarColor = Color.parseColor("#08090F")
@@ -96,6 +141,13 @@ class MainActivity : AppCompatActivity() {
         startMediaService()
         configureWebView()
         setupBackNavigation()
+
+        try {
+            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            am.registerAudioDeviceCallback(audioDeviceCallback, mainHandler)
+            mainHandler.postDelayed({ audioRouteReady = true }, 1200L)
+        } catch (_: Exception) {
+        }
 
         SonaBridgeBus.attachWebDispatcher { jsCall ->
             runOnUiThread {
@@ -380,6 +432,12 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        routeNotifyRunnable?.let { mainHandler.removeCallbacks(it) }
+        try {
+            val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
+            am.unregisterAudioDeviceCallback(audioDeviceCallback)
+        } catch (_: Exception) {
+        }
         SonaBridgeBus.isActivityForeground = false
         SonaBridgeBus.attachWebDispatcher(null)
         uiScope.cancel()

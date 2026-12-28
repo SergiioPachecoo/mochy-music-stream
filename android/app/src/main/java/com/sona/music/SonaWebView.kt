@@ -16,7 +16,7 @@ class SonaWebView @JvmOverloads constructor(
 ) : WebView(context, attrs, defStyleAttr) {
 
     override fun onWindowVisibilityChanged(visibility: Int) {
-        val webViewOwnsAudio = SonaBridgeBus.isPlaying && !SonaBridgeBus.playback.usingNativeAudio
+        val webViewOwnsAudio = (SonaBridgeBus.isPlaying || SonaBridgeBus.isBuffering) && !SonaBridgeBus.playback.usingNativeAudio
         if (visibility != View.VISIBLE && webViewOwnsAudio) {
             super.onWindowVisibilityChanged(View.VISIBLE)
         } else {

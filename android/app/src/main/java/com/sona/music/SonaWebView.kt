@@ -15,12 +15,26 @@ class SonaWebView @JvmOverloads constructor(
     defStyleAttr: Int = 0
 ) : WebView(context, attrs, defStyleAttr) {
 
+    @Volatile
+    var keepAliveInBackground: Boolean = true
+
     override fun onWindowVisibilityChanged(visibility: Int) {
-        val webViewOwnsAudio = (SonaBridgeBus.isPlaying || SonaBridgeBus.isBuffering) && !SonaBridgeBus.playback.usingNativeAudio
-        if (visibility != View.VISIBLE && webViewOwnsAudio) {
+        // Keep Chromium's media pipeline awake even when MainActivity goes to background
+        // (phone locked / Maps / Camera while using Android Auto) so switching from
+        // MaxiFlaix/idle -> YouTube never hits a frozen WebView renderer.
+        if (visibility != View.VISIBLE && keepAliveInBackground) {
             super.onWindowVisibilityChanged(View.VISIBLE)
         } else {
             super.onWindowVisibilityChanged(visibility)
+        }
+    }
+
+    fun wakeForBackgroundMedia() {
+        try {
+            super.onWindowVisibilityChanged(View.VISIBLE)
+            onResume()
+            resumeTimers()
+        } catch (_: Exception) {
         }
     }
 }

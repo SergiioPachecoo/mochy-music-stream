@@ -289,6 +289,10 @@
       opacity: 0.01;
       pointer-events: none;
     }
+    .yt-thumb-crop {
+      transform: scale(1.36);
+      transform-origin: center center;
+    }
     #sonaVidHud {
       opacity: 0;
       transition: opacity 0.24s ease;
@@ -2682,7 +2686,12 @@
     const esc = s => String(s || '').replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
     const norm = s => String(s || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ').trim();
     const fmt = s => { const n = Math.max(0, Math.floor(s || 0)); return `${Math.floor(n / 60)}:${String(n % 60).padStart(2, '0')}`; };
-    const coverHTML = url => `<img src="${esc(url || FALLBACK_ART)}" class="w-full h-full object-cover" loading="lazy" decoding="async" onerror="this.src='${FALLBACK_ART}'" />`;
+    const isLetterboxedYtCover = url => typeof url === 'string' && /i\.ytimg\.com\/vi\/[^/]+\/(hq|sd|default)default\.jpg/i.test(url);
+    const coverHTML = url => {
+      const safe = typeof upgradeCoverUrl === 'function' ? upgradeCoverUrl(url || FALLBACK_ART) : (url || FALLBACK_ART);
+      const cls = isLetterboxedYtCover(safe) ? 'w-full h-full object-cover yt-thumb-crop' : 'w-full h-full object-cover';
+      return `<img src="${esc(safe)}" class="${cls}" loading="lazy" decoding="async" onerror="this.src='${FALLBACK_ART}'" />`;
+    };
     const loadLS = (k, d) => { try { const v = localStorage.getItem('sona_' + k); return v ? JSON.parse(v) : d; } catch { return d; } };
     const SYNCED_LS_KEYS = new Set(['playlists', 'favs', 'pinned', 'recent', 'ytApiKey', 'memories', 'maxiProgress']);
     const saveLS = (k, v, skipCloud = false) => {
@@ -3953,23 +3962,26 @@
         ensureYtAudible();
         ytPlayer.loadVideoById(tr.id);
         const expectedId = tr.id;
-        setTimeout(() => {
-          if (!ytWantPlay || state.current?.id !== expectedId || !ytReady || !ytPlayer) return;
-          if ((Date.now() - ytUserPausedAt) <= 600) return;
-          ensureYtAudible();
-          try {
-            const pState = typeof ytPlayer.getPlayerState === 'function' ? ytPlayer.getPlayerState() : -99;
-            if (pState === YT.PlayerState.CUED || pState === YT.PlayerState.UNSTARTED || pState === YT.PlayerState.PAUSED) {
-              logAudioDiag('YT', `Kickstart playVideo from state=${pState}`);
-              ytPlayer.playVideo();
-            }
-          } catch {}
-        }, 750);
+        [750, 2100].forEach(delayMs => {
+          setTimeout(() => {
+            if (!ytWantPlay || state.current?.id !== expectedId || !ytReady || !ytPlayer) return;
+            if ((Date.now() - ytUserPausedAt) <= 600) return;
+            ensureYtAudible();
+            try {
+              const pState = typeof ytPlayer.getPlayerState === 'function' ? ytPlayer.getPlayerState() : -99;
+              if (pState !== YT.PlayerState.PLAYING) {
+                logAudioDiag('YT', `Kickstart(${delayMs}ms) playVideo from state=${pState}`);
+                ytPlayer.playVideo();
+              }
+            } catch {}
+          }, delayMs);
+        });
       } else {
         pendingYtId = tr.id;
       }
       setTimeout(syncYouTubePosition, 320);
       fetchExactLyrics(tr.artist, tr.title, tr.duration || 0);
+      if (typeof enrichSingleTrackCover === 'function') enrichSingleTrackCover(state.current);
     }
 
     // Resolve an ENTIRE official album playlist on YouTube in 101 units (100 search + 1 playlistItems = ~10-25 songs cached at once!)
@@ -5188,12 +5200,179 @@
       });
     }
 
+    let hdCoverCache = loadLS('hdCoverCache', {});
     function upgradeCoverUrl(url) {
       if (!url || typeof url !== 'string') return url || FALLBACK_ART;
       if (url.includes('dzcdn.net') && /\/(250x250|500x500)-/.test(url)) {
         return url.replace(/\/(250x250|500x500)-/, '/1000x1000-');
       }
       return url;
+    }
+
+    function needsHdCoverUpgrade(url) {
+      if (!url || typeof url !== 'string') return true;
+      return /ytimg\.com|ggpht\.com|youtube\.com/i.test(url);
+    }
+
+    function parseArtistTitleForCover(rawArtist, rawTitle) {
+      let a = String(rawArtist || '').replace(/\s*-\s*Topic$/i, '').replace(/\b(VEVO|Official|Music|Records|Channel)\b/gi, '').trim();
+      let t = cleanTrackTitle(rawTitle || '');
+      const sepMatch = t.match(/^(.{2,40}?)\s[-–—]\s(.{2,80})$/);
+      if (sepMatch) {
+        const left = sepMatch[1].trim(), right = sepMatch[2].trim();
+        if (!a || norm(a) === 'youtube music' || !norm(left).includes(norm(a))) {
+          a = left;
+          t = cleanTrackTitle(right);
+        }
+      }
+      return { artist: a, title: t || String(rawTitle || '').trim() };
+    }
+
+    const hdCoverInFlight = new Map();
+    async function resolveHdCoverForTrack(rawArtist, rawTitle) {
+      const { artist, title } = parseArtistTitleForCover(rawArtist, rawTitle);
+      const tNorm = norm(title);
+      const aNorm = norm(artist);
+      if (!tNorm || tNorm.length < 2) return '';
+      const key = `${aNorm}|${tNorm}`;
+      if (Object.prototype.hasOwnProperty.call(hdCoverCache, key)) {
+        return hdCoverCache[key] === '__none__' ? '' : hdCoverCache[key];
+      }
+      if (hdCoverInFlight.has(key)) return hdCoverInFlight.get(key);
+
+      const job = (async () => {
+        try {
+          const q = `${artist} ${title}`.trim();
+          const res = await dzJsonp(`search?q=${encodeURIComponent(q)}&limit=6`);
+          const list = res?.data || [];
+          const tWords = tNorm.split(' ').filter(w => w.length >= 3);
+          const aWords = aNorm.split(' ').filter(w => w.length >= 3);
+          let best = null, bestScore = 0;
+          for (const item of list) {
+            const cov = item?.album?.cover_xl || item?.album?.cover_big || item?.album?.cover_medium || '';
+            if (!cov) continue;
+            const ct = norm(cleanTrackTitle(item.title_short || item.title || ''));
+            const ca = norm(item.artist?.name || '');
+            let score = 0;
+            if (ct === tNorm) score += 6;
+            else if (ct && (ct.includes(tNorm) || tNorm.includes(ct))) score += 4;
+            else if (tWords.length) {
+              const hits = tWords.filter(w => ct.includes(w)).length;
+              if (hits / tWords.length >= 0.6) score += 3;
+            }
+            if (score === 0) continue; // Require real title match so we never show wrong album art
+            if (aNorm && ca && (ca.includes(aNorm) || aNorm.includes(ca))) score += 4;
+            else if (aWords.length && aWords.some(w => ca.includes(w))) score += 2;
+            if (score > bestScore) { bestScore = score; best = cov; }
+          }
+          const finalUrl = best ? upgradeCoverUrl(best) : '';
+          hdCoverCache[key] = finalUrl || '__none__';
+          const keys = Object.keys(hdCoverCache);
+          if (keys.length > 650) {
+            for (const oldK of keys.slice(0, keys.length - 600)) delete hdCoverCache[oldK];
+          }
+          saveLS('hdCoverCache', hdCoverCache, true);
+          return finalUrl;
+        } catch {
+          return '';
+        } finally {
+          hdCoverInFlight.delete(key);
+        }
+      })();
+      hdCoverInFlight.set(key, job);
+      return job;
+    }
+
+    function applyUpgradedCoverToStores(trackId, newCover) {
+      if (!trackId || !newCover) return false;
+      let touchedRecent = false, touchedPl = false, touchedFav = false, touchedCur = false;
+      if (state.current && state.current.id === trackId && state.current.cover !== newCover) {
+        state.current.cover = newCover;
+        touchedCur = true;
+      }
+      for (const it of (recentHistory || [])) {
+        if (it && it.id === trackId && it.cover !== newCover) { it.cover = newCover; touchedRecent = true; }
+      }
+      for (const pl of (userPlaylists || [])) {
+        let plChanged = false;
+        for (const t of (pl.tracks || [])) {
+          if (t && t.id === trackId && t.cover !== newCover) { t.cover = newCover; plChanged = true; touchedPl = true; }
+        }
+        if (plChanged && pl.tracks?.[0]?.cover) pl.cover = pl.tracks[0].cover;
+      }
+      for (const f of (favItems || [])) {
+        if (f && f.id === trackId && f.cover !== newCover) { f.cover = newCover; touchedFav = true; }
+      }
+      if (touchedRecent) saveLS('recent', recentHistory);
+      if (touchedPl) saveLS('playlists', userPlaylists);
+      if (touchedFav) saveLS('favs', favItems);
+      return touchedCur || touchedRecent || touchedPl || touchedFav;
+    }
+
+    async function enrichSingleTrackCover(tr) {
+      if (!tr || !tr.id || tr.type === 'radio' || tr.type === 'hifi' || tr.type === 'maxiflaix') return;
+      if (!needsHdCoverUpgrade(tr.cover)) return;
+      const hd = await resolveHdCoverForTrack(tr.artist, tr.title);
+      if (!hd) return;
+      tr.cover = hd;
+      const changed = applyUpgradedCoverToStores(tr.id, hd);
+      if (changed) {
+        if (state.current?.id === tr.id) updatePlayerUI({ forceAndroidSync: true });
+        if (state.activeTab === 'home') { renderRecentShelf(); renderHomePlaylists(); }
+        if (state.activeTab === 'playlist' && activePlaylistCtx && typeof openPlaylistView === 'function') {
+          openPlaylistView(activePlaylistCtx.id);
+        }
+        if (typeof syncAndroidLibrary === 'function') syncAndroidLibrary();
+      }
+    }
+
+    let coverEnrichRunning = false;
+    async function enrichYoutubeCoversInBackground(priorityItems = []) {
+      if (coverEnrichRunning) return;
+      coverEnrichRunning = true;
+      try {
+        const seen = new Set();
+        const queue = [];
+        const add = it => {
+          if (!it || !it.id || seen.has(it.id)) return;
+          if (it.type === 'radio' || it.type === 'hifi' || it.type === 'maxiflaix') return;
+          if (!needsHdCoverUpgrade(it.cover)) return;
+          seen.add(it.id);
+          queue.push(it);
+        };
+        (priorityItems || []).forEach(add);
+        if (state.current) add(state.current);
+        (recentHistory || []).forEach(add);
+        // Upgrade the first track of every playlist first so all Mis Listas & Android Auto playlist cards sharpen immediately!
+        (userPlaylists || []).forEach(pl => { if (pl.tracks?.[0]) add(pl.tracks[0]); });
+        (userPlaylists || []).forEach(pl => (pl.tracks || []).slice(1, 25).forEach(add));
+        (favItems || []).forEach(add);
+
+        let upgradedCount = 0;
+        for (const item of queue.slice(0, 42)) {
+          const hd = await resolveHdCoverForTrack(item.artist, item.title);
+          if (hd) {
+            item.cover = hd;
+            applyUpgradedCoverToStores(item.id, hd);
+            upgradedCount++;
+            if (state.current?.id === item.id) updatePlayerUI({ forceAndroidSync: true });
+            if (upgradedCount % 5 === 0) {
+              if (state.activeTab === 'home') { renderRecentShelf(); renderHomePlaylists(); }
+              if (typeof syncAndroidLibrary === 'function') syncAndroidLibrary();
+            }
+          }
+          await new Promise(r => setTimeout(r, 260));
+        }
+        if (upgradedCount > 0) {
+          if (state.activeTab === 'home') { renderRecentShelf(); renderHomePlaylists(); }
+          if (state.activeTab === 'playlist' && activePlaylistCtx && typeof openPlaylistView === 'function') {
+            openPlaylistView(activePlaylistCtx.id);
+          }
+          if (typeof syncAndroidLibrary === 'function') syncAndroidLibrary();
+        }
+      } finally {
+        coverEnrichRunning = false;
+      }
     }
 
     function mapAudius(t) {
@@ -6380,9 +6559,12 @@
       });
       ['fpGalleryImg', 'fpReflectImg'].forEach(id => {
         const imgEl = document.getElementById(id);
-        if (imgEl && imgEl.dataset.src !== coverUrl) {
-          imgEl.dataset.src = coverUrl;
-          imgEl.src = coverUrl;
+        if (imgEl) {
+          imgEl.classList.toggle('yt-thumb-crop', isLetterboxedYtCover(coverUrl));
+          if (imgEl.dataset.src !== coverUrl) {
+            imgEl.dataset.src = coverUrl;
+            imgEl.src = coverUrl;
+          }
         }
       });
       ['miniTitle', 'dockTitle', 'fpTitle', 'aaTitle'].forEach(id => {
@@ -6882,6 +7064,7 @@
         syncYouTubePosition();
         openPlaylistView(pl.id);
         toast(`Importadas ${tracks.length} canciones de "${title}"`);
+        enrichYoutubeCoversInBackground(pl.tracks);
       } catch {
         st.textContent = 'Error de red importando la playlist.';
       }
@@ -9041,7 +9224,7 @@
           isFav,
           usingNativeAudio: Boolean(state.usingNativeAudio),
           positionMs: Math.max(0, Math.round((getCurTime() || 0) * 1000)),
-          durationMs: Math.max(0, Math.round((getDurTime() || 0) * 1000))
+          durationMs: Math.max(0, Math.round((getDurTime() || Number(tr?.duration || 0)) * 1000))
         };
         const sig = `${payload.id}|${payload.isPlaying}|${payload.buffering}|${payload.isFav}|${payload.title}|${Math.floor(payload.positionMs / 4000)}`;
         if (!force && sig === lastAndroidPlaybackSig) return;
@@ -9602,6 +9785,7 @@
     loadMaxiFlaix();
     const deferIdle = window.requestIdleCallback || (fn => setTimeout(fn, 350));
     deferIdle(() => loadAudiusTrending('All'));
+    setTimeout(() => { if (typeof enrichYoutubeCoversInBackground === 'function') enrichYoutubeCoversInBackground(); }, 1800);
     initAndroidApkUI();
     // ==================== CLOUD SYNC STORE BRIDGE ====================
     window.__sonaStore = {
@@ -9761,6 +9945,7 @@
         } finally {
           window.__sonaApplyingCloud = false;
         }
+        setTimeout(() => { if (typeof enrichYoutubeCoversInBackground === 'function') enrichYoutubeCoversInBackground(); }, 700);
         return {
           localHadExtra,
           playlistCount: (userPlaylists || []).length,

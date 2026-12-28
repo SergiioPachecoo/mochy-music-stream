@@ -293,16 +293,21 @@ class SonaMediaService : MediaBrowserServiceCompat() {
             onPlayback = { snap ->
                 mainHandler.post {
                     if (!snap.usingNativeAudio) {
+                        val webBuffering = SonaBridgeBus.isBuffering
                         // Never let a stale/idle syncPlayback kill an active native ExoPlayer stream!
                         // Native streams are stopped explicitly via NativeAudioCommand.Stop, or when YouTube takes over.
                         if (nativeModeActive) {
                             if (snap.isPlaying && snap.type == "youtube") {
                                 stopExoInternal()
-                                updateSessionAndNotification(snap)
+                                ensureForegroundBeforePlay(snap)
+                                updateSessionAndNotification(snap, forceSessionSync = true, isBuffering = webBuffering)
                             }
                             return@post
                         }
-                        updateSessionAndNotification(snap)
+                        if (snap.isPlaying) {
+                            ensureForegroundBeforePlay(snap)
+                        }
+                        updateSessionAndNotification(snap, forceSessionSync = true, isBuffering = webBuffering)
                     } else {
                         if (nativeTrack.isFav != snap.isFav) {
                             nativeTrack = nativeTrack.copy(isFav = snap.isFav)
@@ -886,10 +891,10 @@ class SonaMediaService : MediaBrowserServiceCompat() {
 
         when {
             parentId == ROOT_ID -> {
-                items.add(makeBrowsable(NODE_RECENT, "Recientes", "Retoma al instante", SonaCatalog.nodeArtUri("recent")))
-                items.add(makeBrowsable(NODE_MAXIFLAIX, "MaxiFlaix", "Sesiones de 1 h", SonaCatalog.nodeArtUri("maxiflaix")))
-                items.add(makeBrowsable(NODE_RADIOS, "Radios", "24 emisoras FM y Hi-Fi", SonaCatalog.nodeArtUri("radios")))
-                items.add(makeBrowsable(NODE_LISTS, "Listas", "Tus playlists SONA", SonaCatalog.nodeArtUri("lists")))
+                items.add(makeBrowsable(NODE_RECENT, "Recientes", "Retoma al instante", SonaCatalog.tabIconUri("recent")))
+                items.add(makeBrowsable(NODE_MAXIFLAIX, "MaxiFlaix", "Sesiones de 1 h", SonaCatalog.tabIconUri("maxiflaix")))
+                items.add(makeBrowsable(NODE_RADIOS, "Radios", "24 emisoras FM y Hi-Fi", SonaCatalog.tabIconUri("radios")))
+                items.add(makeBrowsable(NODE_LISTS, "Listas", "Tus playlists SONA", SonaCatalog.tabIconUri("lists")))
             }
             parentId == NODE_RECENT -> {
                 val src = if (lib.recent.isNotEmpty()) lib.recent else lib.radios.take(10)
@@ -976,7 +981,7 @@ class SonaMediaService : MediaBrowserServiceCompat() {
                                 "$PL_PREFIX${pl.id}",
                                 pl.name,
                                 "${pl.tracks.size} canciones",
-                                pl.cover.ifBlank { SonaCatalog.nodeArtUri("lists") },
+                                resolveDisplayCover(pl.id, pl.cover.ifBlank { SonaCatalog.nodeArtUri("lists") }),
                                 childPlayableStyle = CONTENT_STYLE_LIST_ITEM
                             )
                         )
@@ -1025,8 +1030,13 @@ class SonaMediaService : MediaBrowserServiceCompat() {
     }
 
     private fun resolveDisplayCover(id: String, rawCover: String): String {
-        if (rawCover.startsWith("http://") || rawCover.startsWith("https://") || rawCover.startsWith("content://")) {
-            return rawCover
+        if (rawCover.startsWith("content://")) return rawCover
+        if (rawCover.startsWith("http://") || rawCover.startsWith("https://")) {
+            return if (SonaCatalog.isLetterboxedRemoteThumb(rawCover)) {
+                SonaCatalog.squareProxyArtUri(rawCover)
+            } else {
+                rawCover
+            }
         }
         if (SonaCatalog.findRadioById(id) != null) return SonaCatalog.radioArtUri(id)
         return SonaCatalog.nodeArtUri("recent")
@@ -1257,13 +1267,59 @@ class SonaMediaService : MediaBrowserServiceCompat() {
             }
         }
 
-        // 2. YouTube / Playlist tracks -> stop ExoPlayer & dispatch to SONA WebView
+        // 2. YouTube / Playlist tracks -> stop ExoPlayer, promote foreground service & dispatch to SONA WebView
+        val matchedEntry = lib.recent.firstOrNull { it.id == id }
+            ?: lib.playlists.asSequence().flatMap { it.tracks.asSequence() }.firstOrNull { it.id == id }
+
         stopExoInternal()
+
+        if (!SonaBridgeBus.isWebAttached()) {
+            SonaBridgeBus.logAudioEvent("CarYT", "WebView detached for $kind::$id")
+            val errSnap = PlaybackSnapshot(
+                id = id,
+                title = matchedEntry?.title ?: "SONA",
+                artist = matchedEntry?.artist ?: "Abre SONA en el móvil",
+                album = matchedEntry?.album ?: "YouTube",
+                cover = matchedEntry?.cover ?: "",
+                type = "youtube",
+                isPlaying = false,
+                usingNativeAudio = false
+            )
+            updateSessionAndNotification(errSnap, forceSessionSync = true, isBuffering = false)
+            mediaSession.setPlaybackState(
+                PlaybackStateCompat.Builder()
+                    .setState(PlaybackStateCompat.STATE_ERROR, 0L, 0.0f)
+                    .setErrorMessage(
+                        PlaybackStateCompat.ERROR_CODE_APP_ERROR,
+                        "Abre SONA en el móvil una vez para activar canciones de YouTube (MaxiFlaix y Radios suenan siempre)"
+                    )
+                    .build()
+            )
+            return
+        }
+
+        SonaBridgeBus.markInAppPlayIntent("car_yt")
+        val pendingSnap = PlaybackSnapshot(
+            id = id,
+            title = matchedEntry?.title ?: "Cargando...",
+            artist = matchedEntry?.artist ?: "SONA",
+            album = matchedEntry?.album ?: "",
+            cover = matchedEntry?.cover ?: "",
+            type = "youtube",
+            isPlaying = true,
+            usingNativeAudio = false
+        )
+        // Promote foreground service FIRST so Android 15 allows background WebView AudioFocus!
+        ensureForegroundBeforePlay(pendingSnap)
+        updateSessionAndNotification(pendingSnap, forceSessionSync = true, isBuffering = true)
+
         val kindJs = JSONObject.quote(kind)
         val idJs = JSONObject.quote(id)
-        SonaBridgeBus.dispatchJsCommand(
-            "window.SonaWebBridge && window.SonaWebBridge.playById($kindJs, $idJs)"
-        )
+        mainHandler.postDelayed({
+            SonaBridgeBus.dispatchJsCommand(
+                "window.SonaWebBridge && window.SonaWebBridge.playById($kindJs, $idJs)"
+            )
+        }, 120L)
     }
 
     // ==================== NOTIFICATION & MEDIA SESSION METADATA ====================
@@ -1507,17 +1563,11 @@ class SonaMediaService : MediaBrowserServiceCompat() {
                     BitmapFactory.decodeStream(stream)
                 }
             } ?: return null
-            val maxDim = 512
-            if (raw.width > maxDim || raw.height > maxDim) {
-                val scale = maxDim.toFloat() / maxOf(raw.width, raw.height).toFloat()
-                val w = (raw.width * scale).toInt().coerceAtLeast(1)
-                val h = (raw.height * scale).toInt().coerceAtLeast(1)
-                val scaled = Bitmap.createScaledBitmap(raw, w, h, true)
-                if (scaled !== raw) raw.recycle()
-                scaled
-            } else {
-                raw
-            }
+            SonaArtProvider.cropCleanSquare(
+                raw,
+                512,
+                isYtThumb = SonaCatalog.isLetterboxedRemoteThumb(uriStr)
+            )
         } catch (_: Exception) {
             null
         }

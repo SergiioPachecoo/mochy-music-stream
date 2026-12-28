@@ -2,8 +2,10 @@ package com.sona.music
 
 import android.content.ContentProvider
 import android.content.ContentValues
+import android.content.Context
 import android.database.Cursor
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.LinearGradient
@@ -14,14 +16,105 @@ import android.graphics.Shader
 import android.graphics.Typeface
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import android.util.Base64
+import androidx.core.content.ContextCompat
 import java.io.File
 import java.io.FileOutputStream
+import java.net.HttpURLConnection
+import java.net.URL
+import java.security.MessageDigest
 
 /**
- * Generates crisp 512x512 PNG station & category artwork tiles on demand
- * for Android Auto GRID view (since Android Auto does not render inline SVG URIs).
+ * Generates crisp 512x512 PNG station & category artwork tiles, transparent monochrome
+ * Android Auto tab icons (/tab/), and black-bar-trimmed 1:1 HD square artwork (/sq/) on demand.
  */
 class SonaArtProvider : ContentProvider() {
+
+    companion object {
+        /**
+         * Strips black letterbox (top/bottom) and pillarbox (left/right) borders — common on
+         * YouTube thumbnails (hqdefault.jpg / Art Tracks) — then center-crops to a crisp 1:1 square.
+         */
+        fun cropCleanSquare(src: Bitmap, targetSize: Int, isYtThumb: Boolean = false): Bitmap {
+            val w = src.width
+            val h = src.height
+            if (w <= 2 || h <= 2) return src
+
+            val sampleCount = 20
+            fun isDarkRow(y: Int): Boolean {
+                var dark = 0
+                for (i in 0 until sampleCount) {
+                    val x = ((i + 0.5f) * w / sampleCount).toInt().coerceIn(0, w - 1)
+                    val px = src.getPixel(x, y)
+                    val luma = maxOf(Color.red(px), Color.green(px), Color.blue(px))
+                    if (luma <= 24) dark++
+                }
+                return dark >= (sampleCount * 85) / 100
+            }
+
+            fun isDarkCol(x: Int, yStart: Int, yEnd: Int): Boolean {
+                var dark = 0
+                val span = (yEnd - yStart).coerceAtLeast(1)
+                for (i in 0 until sampleCount) {
+                    val y = (yStart + ((i + 0.5f) * span / sampleCount).toInt()).coerceIn(yStart, yEnd - 1)
+                    val px = src.getPixel(x, y)
+                    val luma = maxOf(Color.red(px), Color.green(px), Color.blue(px))
+                    if (luma <= 24) dark++
+                }
+                return dark >= (sampleCount * 85) / 100
+            }
+
+            val maxTrimY = (h * 0.24f).toInt()
+            var top = 0
+            while (top < maxTrimY && isDarkRow(top)) top++
+            var bottom = h
+            while (bottom > h - maxTrimY && bottom - 1 > top && isDarkRow(bottom - 1)) bottom--
+
+            // YouTube 4:3 hqdefault/sddefault thumbnails always bake 12.5% black bars top & bottom
+            val aspect = w.toFloat() / h.toFloat()
+            if (isYtThumb && aspect in 1.28f..1.40f) {
+                val minBar = (h * 0.128f).toInt()
+                if (top < minBar) top = minBar
+                if (h - bottom < minBar) bottom = h - minBar
+            }
+
+            if (bottom - top < (h * 0.35f).toInt()) {
+                top = 0
+                bottom = h
+            }
+
+            val maxTrimX = (w * 0.28f).toInt()
+            var left = 0
+            while (left < maxTrimX && isDarkCol(left, top, bottom)) left++
+            var right = w
+            while (right > w - maxTrimX && right - 1 > left && isDarkCol(right - 1, top, bottom)) right--
+
+            if (right - left < (w * 0.35f).toInt()) {
+                left = 0
+                right = w
+            }
+
+            val activeW = (right - left).coerceAtLeast(1)
+            val activeH = (bottom - top).coerceAtLeast(1)
+            val side = minOf(activeW, activeH).coerceAtLeast(1)
+            val cx = left + (activeW - side) / 2
+            val cy = top + (activeH - side) / 2
+
+            val cropped = if (cx == 0 && cy == 0 && side == w && side == h) {
+                src
+            } else {
+                Bitmap.createBitmap(src, cx, cy, side, side)
+            }
+            val scaled = if (cropped.width == targetSize && cropped.height == targetSize) {
+                cropped
+            } else {
+                Bitmap.createScaledBitmap(cropped, targetSize, targetSize, true)
+            }
+            if (cropped !== src && cropped !== scaled) cropped.recycle()
+            if (src !== scaled) src.recycle()
+            return scaled
+        }
+    }
 
     override fun onCreate(): Boolean = true
 
@@ -34,18 +127,73 @@ class SonaArtProvider : ContentProvider() {
 
         val category = segments[0]
         val rawKey = segments[1].removeSuffix(".png")
-        val artDir = File(ctx.cacheDir, "aa_art_v2").apply { mkdirs() }
-        val safeName = "${category}_${rawKey.replace(Regex("[^a-zA-Z0-9_-]"), "_")}.png"
+        val artDir = File(ctx.cacheDir, "aa_art_v3").apply { mkdirs() }
+        val safeName = if (category == "sq") {
+            "sq_${sha256Short(rawKey)}.png"
+        } else {
+            "${category}_${rawKey.replace(Regex("[^a-zA-Z0-9_-]"), "_")}.png"
+        }
         val outFile = File(artDir, safeName)
 
         if (!outFile.exists() || outFile.length() == 0L) {
-            val bmp = renderTileBitmap(category, rawKey)
+            val bmp = when (category) {
+                "tab" -> renderTransparentTabIcon(ctx, rawKey)
+                "sq" -> renderRemoteSquareBitmap(rawKey) ?: renderTileBitmap("node", "recent")
+                else -> renderTileBitmap(category, rawKey)
+            }
             FileOutputStream(outFile).use { fos ->
                 bmp.compress(Bitmap.CompressFormat.PNG, 92, fos)
             }
             bmp.recycle()
         }
         return ParcelFileDescriptor.open(outFile, ParcelFileDescriptor.MODE_READ_ONLY)
+    }
+
+    private fun sha256Short(input: String): String {
+        val digest = MessageDigest.getInstance("SHA-256").digest(input.toByteArray(Charsets.UTF_8))
+        return digest.take(12).joinToString("") { "%02x".format(it) }
+    }
+
+    private fun renderTransparentTabIcon(ctx: Context, tabKey: String): Bitmap {
+        val size = 128
+        val pad = 18
+        val bmp = Bitmap.createBitmap(size, size, Bitmap.Config.ARGB_8888)
+        val c = Canvas(bmp) // Transparent alpha=0 background so Android Auto tints ONLY the glyph!
+        val resId = when (tabKey) {
+            "recent" -> R.drawable.ic_car_home
+            "maxiflaix" -> R.drawable.ic_car_maxiflaix
+            "radios" -> R.drawable.ic_car_radio
+            "lists" -> R.drawable.ic_car_lists
+            else -> R.drawable.ic_car_home
+        }
+        val drawable = ContextCompat.getDrawable(ctx, resId)?.mutate()
+        if (drawable != null) {
+            drawable.setTint(Color.WHITE)
+            drawable.setBounds(pad, pad, size - pad, size - pad)
+            drawable.draw(c)
+        }
+        return bmp
+    }
+
+    private fun renderRemoteSquareBitmap(encodedUrl: String): Bitmap? {
+        return try {
+            val urlStr = String(
+                Base64.decode(encodedUrl, Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING),
+                Charsets.UTF_8
+            )
+            if (!urlStr.startsWith("http://") && !urlStr.startsWith("https://")) return null
+            val conn = (URL(urlStr).openConnection() as HttpURLConnection).apply {
+                connectTimeout = 5500
+                readTimeout = 6000
+                instanceFollowRedirects = true
+                setRequestProperty("User-Agent", "Mozilla/5.0 (Linux; Android 15) SONA/${BuildConfig.VERSION_NAME}")
+            }
+            if (conn.responseCode !in 200..299) return null
+            val raw = conn.inputStream.use { BitmapFactory.decodeStream(it) } ?: return null
+            cropCleanSquare(raw, 512, isYtThumb = SonaCatalog.isLetterboxedRemoteThumb(urlStr))
+        } catch (_: Exception) {
+            null
+        }
     }
 
     private fun renderTileBitmap(category: String, key: String): Bitmap {

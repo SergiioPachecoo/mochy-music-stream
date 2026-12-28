@@ -1,5 +1,6 @@
 package com.sona.music
 
+import android.util.Base64
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -51,6 +52,22 @@ object SonaCatalog {
 
     fun nodeArtUri(nodeKey: String): String =
         "content://${BuildConfig.APPLICATION_ID}.art/node/$nodeKey.png"
+
+    fun tabIconUri(tabKey: String): String =
+        "content://${BuildConfig.APPLICATION_ID}.art/tab/$tabKey.png"
+
+    fun isLetterboxedRemoteThumb(url: String): Boolean {
+        val low = url.lowercase()
+        return low.contains("ytimg.com") || low.contains("youtube.com") || low.contains("ggpht.com")
+    }
+
+    fun squareProxyArtUri(remoteUrl: String): String {
+        val b64 = Base64.encodeToString(
+            remoteUrl.toByteArray(Charsets.UTF_8),
+            Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING
+        )
+        return "content://${BuildConfig.APPLICATION_ID}.art/sq/$b64.png"
+    }
 
     fun builtinRadioEntries(): List<MediaEntry> = BUILTIN_RADIOS.map {
         MediaEntry(

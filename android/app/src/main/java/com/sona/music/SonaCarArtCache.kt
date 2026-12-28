@@ -104,26 +104,13 @@ object SonaCarArtCache {
             }
             if (conn.responseCode !in 200..299) return null
             val raw = conn.inputStream.use { BitmapFactory.decodeStream(it) } ?: return null
-            cropSquareAndScale(raw, TARGET_PX)
+            SonaArtProvider.cropCleanSquare(raw, TARGET_PX, isYtThumb = SonaCatalog.isLetterboxedRemoteThumb(urlStr))
         } catch (_: Exception) {
             null
         }
     }
 
     private fun cropSquareAndScale(src: Bitmap, size: Int): Bitmap {
-        val w = src.width
-        val h = src.height
-        val side = minOf(w, h).coerceAtLeast(1)
-        val x = (w - side) / 2
-        val y = (h - side) / 2
-        val square = if (w == h) src else Bitmap.createBitmap(src, x, y, side, side)
-        val scaled = if (square.width == size && square.height == size) {
-            square
-        } else {
-            Bitmap.createScaledBitmap(square, size, size, true)
-        }
-        if (square !== src && square !== scaled) square.recycle()
-        if (src !== scaled) src.recycle()
-        return scaled
+        return SonaArtProvider.cropCleanSquare(src, size, isYtThumb = false)
     }
 }

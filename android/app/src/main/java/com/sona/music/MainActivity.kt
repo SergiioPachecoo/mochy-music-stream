@@ -175,6 +175,9 @@ class MainActivity : AppCompatActivity() {
 
         SonaBridgeBus.attachWebDispatcher { jsCall ->
             runOnUiThread {
+                if (!SonaBridgeBus.isActivityForeground) {
+                    webView.wakeForBackgroundMedia()
+                }
                 webView.evaluateJavascript(jsCall, null)
             }
         }
@@ -458,6 +461,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
+        webView.keepAliveInBackground = false
         routeNotifyRunnable?.let { mainHandler.removeCallbacks(it) }
         try {
             val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager

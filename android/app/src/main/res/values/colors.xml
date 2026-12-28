@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="sona_car_primary">#4C3BC2</color>
+    <color name="sona_car_primary_dark">#D4CBFF</color>
+    <color name="sona_car_secondary">#B81D4E</color>
+    <color name="sona_car_secondary_dark">#FDA4AF</color>
+</resources>

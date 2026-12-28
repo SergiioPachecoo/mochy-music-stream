@@ -1,8 +1,11 @@
 package com.sona.music
 
 import android.content.Context
+import android.content.Intent
+import android.support.v4.media.session.MediaSessionCompat
 import org.json.JSONArray
 import org.json.JSONObject
+import java.util.concurrent.CopyOnWriteArrayList
 
 data class PlaybackSnapshot(
     val id: String = "",
@@ -81,6 +84,10 @@ object SonaBridgeBus {
         private set
 
     @Volatile
+    var mediaSessionToken: MediaSessionCompat.Token? = null
+        private set
+
+    @Volatile
     private var jsDispatcher: ((String) -> Unit)? = null
 
     @Volatile
@@ -93,10 +100,90 @@ object SonaBridgeBus {
     private var nativeCmdListener: ((NativeAudioCommand) -> Unit)? = null
 
     @Volatile
+    private var carPlayHandler: ((String, String) -> Unit)? = null
+
+    @Volatile
+    private var carQueueProvider: (() -> List<MediaEntry>)? = null
+
+    @Volatile
+    private var pendingCarPlay: Pair<String, String>? = null
+
+    @Volatile
     private var pendingCommand: String? = null
 
     @Volatile
     private var pendingNativeCmd: NativeAudioCommand? = null
+
+    private val carRefreshListeners = CopyOnWriteArrayList<() -> Unit>()
+    private val tokenListeners = CopyOnWriteArrayList<(MediaSessionCompat.Token) -> Unit>()
+
+    fun addCarRefreshListener(listener: () -> Unit) {
+        carRefreshListeners.addIfAbsent(listener)
+    }
+
+    fun removeCarRefreshListener(listener: () -> Unit) {
+        carRefreshListeners.remove(listener)
+    }
+
+    private fun notifyCarUiChanged() {
+        for (l in carRefreshListeners) {
+            try { l() } catch (_: Exception) {}
+        }
+    }
+
+    fun setMediaSessionToken(token: MediaSessionCompat.Token?) {
+        mediaSessionToken = token
+        if (token != null) {
+            for (l in tokenListeners) {
+                try { l(token) } catch (_: Exception) {}
+            }
+        }
+    }
+
+    fun addTokenListener(listener: (MediaSessionCompat.Token) -> Unit) {
+        tokenListeners.addIfAbsent(listener)
+        mediaSessionToken?.let { tok ->
+            try { listener(tok) } catch (_: Exception) {}
+        }
+    }
+
+    fun removeTokenListener(listener: (MediaSessionCompat.Token) -> Unit) {
+        tokenListeners.remove(listener)
+    }
+
+    fun attachCarPlaybackBridge(
+        onPlayKindId: ((String, String) -> Unit)?,
+        queueProvider: (() -> List<MediaEntry>)?
+    ) {
+        carPlayHandler = onPlayKindId
+        carQueueProvider = queueProvider
+        val pending = pendingCarPlay
+        if (onPlayKindId != null && pending != null) {
+            pendingCarPlay = null
+            onPlayKindId(pending.first, pending.second)
+        }
+    }
+
+    fun playFromCar(context: Context, kind: String, id: String) {
+        try {
+            context.startService(Intent(context, SonaMediaService::class.java))
+        } catch (_: Exception) {
+        }
+        val handler = carPlayHandler
+        if (handler != null) {
+            handler(kind, id)
+        } else {
+            pendingCarPlay = Pair(kind, id)
+        }
+    }
+
+    fun getActiveCarQueue(): List<MediaEntry> {
+        val native = try { carQueueProvider?.invoke().orEmpty() } catch (_: Exception) { emptyList() }
+        if (native.isNotEmpty()) return native
+        val lib = library
+        if (lib.recent.isNotEmpty()) return lib.recent
+        return lib.radios
+    }
 
     fun attachWebDispatcher(dispatcher: ((String) -> Unit)?) {
         jsDispatcher = dispatcher
@@ -143,8 +230,10 @@ object SonaBridgeBus {
     }
 
     fun updatePlaybackDirect(snap: PlaybackSnapshot) {
+        val trackChanged = playback.id != snap.id || playback.isPlaying != snap.isPlaying
         playback = snap
         isPlaying = snap.isPlaying
+        if (trackChanged) notifyCarUiChanged()
     }
 
     fun updatePlaybackFromJson(jsonStr: String) {
@@ -164,9 +253,11 @@ object SonaBridgeBus {
                 positionMs = o.optLong("positionMs", 0L),
                 durationMs = o.optLong("durationMs", 0L)
             )
+            val trackChanged = playback.id != snap.id || playback.isPlaying != snap.isPlaying
             playback = snap
             isPlaying = snap.isPlaying
             servicePlaybackListener?.invoke(snap)
+            if (trackChanged) notifyCarUiChanged()
         } catch (_: Exception) {
         }
     }
@@ -175,6 +266,7 @@ object SonaBridgeBus {
         if (items.isEmpty()) return
         library = library.copy(maxiflaix = items)
         serviceLibraryListener?.invoke()
+        notifyCarUiChanged()
     }
 
     fun updateLibraryFromJson(context: Context, jsonStr: String) {
@@ -185,6 +277,7 @@ object SonaBridgeBus {
                 .apply()
             library = parseLibrary(jsonStr)
             serviceLibraryListener?.invoke()
+            notifyCarUiChanged()
         } catch (_: Exception) {
         }
     }

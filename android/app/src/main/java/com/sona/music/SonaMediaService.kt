@@ -115,6 +115,7 @@ class SonaMediaService : MediaBrowserServiceCompat() {
             isActive = true
         }
         sessionToken = mediaSession.sessionToken
+        SonaBridgeBus.setMediaSessionToken(mediaSession.sessionToken)
 
         SonaBridgeBus.attachServiceListeners(
             onPlayback = { snap ->
@@ -134,6 +135,13 @@ class SonaMediaService : MediaBrowserServiceCompat() {
             onNativeCmd = { cmd ->
                 mainHandler.post { handleNativeCommand(cmd) }
             }
+        )
+
+        SonaBridgeBus.attachCarPlaybackBridge(
+            onPlayKindId = { kind, id ->
+                mainHandler.post { playByKindAndId(kind, id) }
+            },
+            queueProvider = { nativeQueue }
         )
 
         // Proactively refresh live MaxiFlaix catalog natively so Android Auto works with phone locked!
@@ -333,6 +341,8 @@ class SonaMediaService : MediaBrowserServiceCompat() {
 
     override fun onDestroy() {
         SonaBridgeBus.attachServiceListeners(null, null, null)
+        SonaBridgeBus.attachCarPlaybackBridge(null, null)
+        SonaBridgeBus.setMediaSessionToken(null)
         stopExoInternal()
         try { exoPlayer?.release() } catch (_: Exception) {}
         exoPlayer = null
@@ -584,45 +594,47 @@ class SonaMediaService : MediaBrowserServiceCompat() {
             val raw = mediaId ?: return
             val parts = raw.split("::", limit = 2)
             if (parts.size != 2) return
-            val kind = parts[0]
-            val id = parts[1]
-            val lib = SonaBridgeBus.library
-
-            // 1. Direct native ExoPlayer playback for Radios & MaxiFlaix (works 100% even with phone locked!)
-            if (kind == "maxiflaix") {
-                val target = when (id) {
-                    "__latest__" -> lib.maxiflaix.firstOrNull()
-                    "__random__" -> lib.maxiflaix.randomOrNull()
-                    else -> lib.maxiflaix.firstOrNull { it.id == id }
-                }
-                if (target != null && target.streamUrl.isNotBlank()) {
-                    playNativeEntryDirectly(target, lib.maxiflaix)
-                    return
-                }
-            }
-            if (kind == "radio") {
-                val st = lib.radios.firstOrNull { it.id == id }
-                if (st != null && st.streamUrl.isNotBlank()) {
-                    playNativeEntryDirectly(st, lib.radios)
-                    return
-                }
-            }
-            if (kind == "recent") {
-                val rec = lib.recent.firstOrNull { it.id == id }
-                if (rec != null && rec.streamUrl.isNotBlank()) {
-                    playNativeEntryDirectly(rec, lib.recent.filter { it.streamUrl.isNotBlank() })
-                    return
-                }
-            }
-
-            // 2. YouTube / Playlist tracks -> stop ExoPlayer & dispatch to SONA WebView
-            stopExoInternal()
-            val kindJs = JSONObject.quote(kind)
-            val idJs = JSONObject.quote(id)
-            SonaBridgeBus.dispatchJsCommand(
-                "window.SonaWebBridge && window.SonaWebBridge.playById($kindJs, $idJs)"
-            )
+            playByKindAndId(parts[0], parts[1])
         }
+    }
+
+    private fun playByKindAndId(kind: String, id: String) {
+        val lib = SonaBridgeBus.library
+
+        // 1. Direct native ExoPlayer playback for Radios & MaxiFlaix (works 100% even with phone locked!)
+        if (kind == "maxiflaix") {
+            val target = when (id) {
+                "__latest__" -> lib.maxiflaix.firstOrNull()
+                "__random__" -> lib.maxiflaix.randomOrNull()
+                else -> lib.maxiflaix.firstOrNull { it.id == id }
+            }
+            if (target != null && target.streamUrl.isNotBlank()) {
+                playNativeEntryDirectly(target, lib.maxiflaix)
+                return
+            }
+        }
+        if (kind == "radio") {
+            val st = lib.radios.firstOrNull { it.id == id }
+            if (st != null && st.streamUrl.isNotBlank()) {
+                playNativeEntryDirectly(st, lib.radios)
+                return
+            }
+        }
+        if (kind == "recent") {
+            val rec = lib.recent.firstOrNull { it.id == id }
+            if (rec != null && rec.streamUrl.isNotBlank()) {
+                playNativeEntryDirectly(rec, lib.recent.filter { it.streamUrl.isNotBlank() })
+                return
+            }
+        }
+
+        // 2. YouTube / Playlist tracks -> stop ExoPlayer & dispatch to SONA WebView
+        stopExoInternal()
+        val kindJs = JSONObject.quote(kind)
+        val idJs = JSONObject.quote(id)
+        SonaBridgeBus.dispatchJsCommand(
+            "window.SonaWebBridge && window.SonaWebBridge.playById($kindJs, $idJs)"
+        )
     }
 
     // ==================== NOTIFICATION & MEDIA SESSION METADATA ====================

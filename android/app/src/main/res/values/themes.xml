@@ -5,4 +5,11 @@
         <item name="android:navigationBarColor">#08090F</item>
         <item name="android:colorPrimary">#DFD9FA</item>
     </style>
+
+    <style name="Theme.Sona.Car">
+        <item name="carColorPrimary">@color/sona_car_primary</item>
+        <item name="carColorPrimaryDark">@color/sona_car_primary_dark</item>
+        <item name="carColorSecondary">@color/sona_car_secondary</item>
+        <item name="carColorSecondaryDark">@color/sona_car_secondary_dark</item>
+    </style>
 </resources>

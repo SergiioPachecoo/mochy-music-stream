@@ -2,9 +2,13 @@ package com.sona.music
 
 import android.content.Context
 import android.content.Intent
+import android.os.SystemClock
 import android.support.v4.media.session.MediaSessionCompat
 import org.json.JSONArray
 import org.json.JSONObject
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.CopyOnWriteArrayList
 
 data class PlaybackSnapshot(
@@ -72,6 +76,7 @@ sealed class NativeAudioCommand {
     data object Stop : NativeAudioCommand()
     data class Seek(val positionMs: Long) : NativeAudioCommand()
     data class Volume(val volume: Float) : NativeAudioCommand()
+    data class AudioRouteChanged(val added: Boolean) : NativeAudioCommand()
 }
 
 object SonaBridgeBus {
@@ -106,6 +111,10 @@ object SonaBridgeBus {
     var isActivityForeground: Boolean = true
 
     @Volatile
+    var lastInAppPlayElapsedMs: Long = 0L
+        private set
+
+    @Volatile
     var mediaSessionToken: MediaSessionCompat.Token? = null
         private set
 
@@ -134,9 +143,40 @@ object SonaBridgeBus {
     private var pendingCommand: String? = null
 
     private val pendingNativeCmds = ArrayDeque<NativeAudioCommand>()
+    private val audioDiagLog = ArrayDeque<String>()
 
     private val carRefreshListeners = CopyOnWriteArrayList<() -> Unit>()
     private val tokenListeners = CopyOnWriteArrayList<(MediaSessionCompat.Token) -> Unit>()
+
+    fun markInAppPlayIntent(source: String = "ui") {
+        lastInAppPlayElapsedMs = SystemClock.elapsedRealtime()
+        logAudioEvent("UI", "PlayIntent($source)")
+    }
+
+    fun logAudioEvent(source: String, detail: String) {
+        val ts = try {
+            SimpleDateFormat("HH:mm:ss.SSS", Locale.US).format(Date())
+        } catch (_: Exception) {
+            "00:00:00"
+        }
+        val line = "$ts [$source] $detail"
+        synchronized(audioDiagLog) {
+            if (audioDiagLog.size >= 48) audioDiagLog.removeFirst()
+            audioDiagLog.addLast(line)
+        }
+    }
+
+    fun getAudioDiagLogJson(): String {
+        val arr = JSONArray()
+        synchronized(audioDiagLog) {
+            for (line in audioDiagLog) arr.put(line)
+        }
+        return arr.toString()
+    }
+
+    fun clearAudioDiagLog() {
+        synchronized(audioDiagLog) { audioDiagLog.clear() }
+    }
 
     fun addCarRefreshListener(listener: () -> Unit) {
         carRefreshListeners.addIfAbsent(listener)
@@ -292,9 +332,13 @@ object SonaBridgeBus {
                 durationMs = o.optLong("durationMs", 0L)
             )
             val trackChanged = playback.id != snap.id || playback.isPlaying != snap.isPlaying
+            val justStartedPlaying = snap.isPlaying && (!playback.isPlaying || playback.id != snap.id)
             playback = snap
             isPlaying = snap.isPlaying
             isBuffering = o.optBoolean("buffering", false)
+            if (justStartedPlaying && isActivityForeground) {
+                markInAppPlayIntent("web_${snap.type.ifBlank { "media" }}")
+            }
             servicePlaybackListener?.invoke(snap)
             if (trackChanged) notifyCarUiChanged()
         } catch (_: Exception) {

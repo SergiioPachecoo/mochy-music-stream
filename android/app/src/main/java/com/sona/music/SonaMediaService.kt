@@ -11,6 +11,9 @@ import android.content.IntentFilter
 import android.content.pm.ServiceInfo
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.media.AudioAttributes as SysAudioAttributes
+import android.media.AudioDeviceInfo
+import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
@@ -25,6 +28,7 @@ import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
 import android.view.KeyEvent
+import androidx.annotation.OptIn
 import androidx.core.app.NotificationCompat
 import androidx.core.app.ServiceCompat
 import androidx.core.content.ContextCompat
@@ -36,7 +40,10 @@ import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
+import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DefaultHttpDataSource
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -72,6 +79,7 @@ class SonaMediaService : MediaBrowserServiceCompat() {
     }
 
     private lateinit var mediaSession: MediaSessionCompat
+    private lateinit var audioManager: AudioManager
     private var exoPlayer: ExoPlayer? = null
     private var wakeLock: PowerManager.WakeLock? = null
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -91,16 +99,140 @@ class SonaMediaService : MediaBrowserServiceCompat() {
     private var lastNativeMaxiSaveMs: Long = 0L
     private var lastNativeVolume: Float = 1.0f
     private var nativeRetryCount: Int = 0
+    private var retryingNative: Boolean = false
     private var lastMediaBtnElapsedMs: Long = 0L
+    private var lastBtPlayElapsedMs: Long = 0L
     private var retryRunnable: Runnable? = null
+    private var noisyVerifyRunnable: Runnable? = null
+
+    private var nativeFocusRequest: AudioFocusRequest? = null
+    private var hasNativeAudioFocus: Boolean = false
+    private var resumeOnFocusGain: Boolean = false
+    private var focusReclaimCount: Int = 0
+
+    private val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener { focusChange ->
+        mainHandler.post {
+            val player = exoPlayer
+            when (focusChange) {
+                AudioManager.AUDIOFOCUS_GAIN -> {
+                    hasNativeAudioFocus = true
+                    focusReclaimCount = 0
+                    SonaBridgeBus.logAudioEvent("Focus", "GAIN(resume=$resumeOnFocusGain)")
+                    if (nativeModeActive && player != null) {
+                        player.volume = lastNativeVolume.coerceIn(0.05f, 1f)
+                        if (resumeOnFocusGain) {
+                            resumeOnFocusGain = false
+                            player.play()
+                            pushNativeStateToAll(player, ended = false)
+                        }
+                    }
+                }
+                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> {
+                    SonaBridgeBus.logAudioEvent("Focus", "LOSS_TRANSIENT_DUCK")
+                    if (nativeModeActive && player != null) {
+                        player.volume = (lastNativeVolume * 0.25f).coerceIn(0.05f, 0.35f)
+                    }
+                }
+                AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> {
+                    SonaBridgeBus.logAudioEvent("Focus", "LOSS_TRANSIENT")
+                    if (nativeModeActive && player != null && (player.isPlaying || player.playWhenReady)) {
+                        resumeOnFocusGain = true
+                        player.pause()
+                        pushNativeStateToAll(player, ended = false)
+                    }
+                }
+                AudioManager.AUDIOFOCUS_LOSS -> {
+                    hasNativeAudioFocus = false
+                    val sinceInAppPlay = SystemClock.elapsedRealtime() - SonaBridgeBus.lastInAppPlayElapsedMs
+                    if (nativeModeActive &&
+                        player != null &&
+                        SonaBridgeBus.isActivityForeground &&
+                        SonaBridgeBus.lastInAppPlayElapsedMs > 0L &&
+                        sinceInAppPlay in 0L..1800L &&
+                        focusReclaimCount < 1
+                    ) {
+                        focusReclaimCount++
+                        SonaBridgeBus.logAudioEvent("Focus", "LOSS ignored & reclaiming (+${sinceInAppPlay}ms)")
+                        mainHandler.postDelayed({
+                            if (nativeModeActive && SonaBridgeBus.isActivityForeground) {
+                                requestNativeAudioFocus()
+                                exoPlayer?.let { p ->
+                                    p.volume = lastNativeVolume.coerceIn(0.05f, 1f)
+                                    if (!p.isPlaying) p.play()
+                                    pushNativeStateToAll(p, ended = false)
+                                }
+                            }
+                        }, 140L)
+                    } else {
+                        resumeOnFocusGain = false
+                        SonaBridgeBus.logAudioEvent("Focus", "LOSS -> pause")
+                        if (nativeModeActive && player != null) {
+                            flushNativeMaxiProgress(player, forceDone = false, allowEarly = false)
+                            player.pause()
+                            pushNativeStateToAll(player, ended = false)
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    private fun hasConnectedExternalAudioOutput(): Boolean {
+        return try {
+            val devices = audioManager.getDevices(AudioManager.GET_DEVICES_OUTPUTS)
+            devices.any { d ->
+                d.type == AudioDeviceInfo.TYPE_BLUETOOTH_A2DP ||
+                    d.type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||
+                    d.type == AudioDeviceInfo.TYPE_WIRED_HEADSET ||
+                    d.type == AudioDeviceInfo.TYPE_WIRED_HEADPHONES ||
+                    d.type == AudioDeviceInfo.TYPE_USB_HEADSET ||
+                    (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && d.type == AudioDeviceInfo.TYPE_BLE_HEADSET)
+            }
+        } catch (_: Exception) {
+            false
+        }
+    }
 
     private val noisyReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
-                // ExoPlayer handles noisy events itself; pause WebView audio (YouTube / Web DSP) cleanly too
-                if (!nativeModeActive && SonaBridgeBus.isPlaying) {
-                    SonaBridgeBus.dispatchJsCommand("window.SonaWebBridge && window.SonaWebBridge.pause()")
+            if (intent?.action != AudioManager.ACTION_AUDIO_BECOMING_NOISY) return
+            val wasNative = nativeModeActive
+            val player = exoPlayer
+            val wasPlaying = if (wasNative) {
+                player != null && (player.isPlaying || player.playWhenReady)
+            } else {
+                SonaBridgeBus.isPlaying
+            }
+            if (!wasPlaying) return
+
+            val sinceInAppPlay = SystemClock.elapsedRealtime() - SonaBridgeBus.lastInAppPlayElapsedMs
+            SonaBridgeBus.logAudioEvent("Noisy", "BECOMING_NOISY(native=$wasNative, +${sinceInAppPlay}ms)")
+
+            // Pause immediately so audio never leaks out of the speaker on real headphone unplug.
+            if (wasNative && player != null) {
+                flushNativeMaxiProgress(player, forceDone = false, allowEarly = false)
+                player.pause()
+                pushNativeStateToAll(player, ended = false)
+            } else {
+                SonaBridgeBus.dispatchJsCommand("window.SonaWebBridge && window.SonaWebBridge.pause()")
+            }
+
+            // If this fired right after Play during a Bluetooth codec/profile switch and headphones
+            // are STILL connected 450ms later, recover automatically instead of sticking paused.
+            if (SonaBridgeBus.lastInAppPlayElapsedMs > 0L && sinceInAppPlay in 0L..3500L) {
+                noisyVerifyRunnable?.let { mainHandler.removeCallbacks(it) }
+                val verify = Runnable {
+                    if (hasConnectedExternalAudioOutput()) {
+                        SonaBridgeBus.logAudioEvent("Noisy", "Headphones still connected -> auto-resuming")
+                        if (wasNative && nativeModeActive && exoPlayer != null) {
+                            resumeOrReconnectNative(exoPlayer!!)
+                        } else if (!wasNative) {
+                            SonaBridgeBus.dispatchJsCommand("window.SonaWebBridge && window.SonaWebBridge.play()")
+                        }
+                    }
                 }
+                noisyVerifyRunnable = verify
+                mainHandler.postDelayed(verify, 450L)
             }
         }
     }
@@ -110,7 +242,7 @@ class SonaMediaService : MediaBrowserServiceCompat() {
             val player = exoPlayer
             if (nativeModeActive && player != null) {
                 pushNativeStateToAll(player, ended = false, isRoutineTick = true)
-                if (player.isPlaying || (player.playWhenReady && player.playbackState == Player.STATE_BUFFERING)) {
+                if (player.isPlaying || retryingNative || (player.playWhenReady && player.playbackState == Player.STATE_BUFFERING)) {
                     mainHandler.postDelayed(this, 1000L)
                 }
             }
@@ -119,6 +251,7 @@ class SonaMediaService : MediaBrowserServiceCompat() {
 
     override fun onCreate() {
         super.onCreate()
+        audioManager = getSystemService(Context.AUDIO_SERVICE) as AudioManager
         SonaBridgeBus.loadCachedLibrary(applicationContext)
         createNotificationChannel()
 
@@ -204,32 +337,107 @@ class SonaMediaService : MediaBrowserServiceCompat() {
         updateSessionAndNotification(SonaBridgeBus.playback)
     }
 
+    private fun requestNativeAudioFocus(): Boolean {
+        val sysAttrs = SysAudioAttributes.Builder()
+            .setUsage(SysAudioAttributes.USAGE_MEDIA)
+            .setContentType(SysAudioAttributes.CONTENT_TYPE_MUSIC)
+            .build()
+        val req = nativeFocusRequest ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
+            .setAudioAttributes(sysAttrs)
+            .setAcceptsDelayedFocusGain(true)
+            .setOnAudioFocusChangeListener(audioFocusChangeListener, mainHandler)
+            .build().also { nativeFocusRequest = it }
+
+        val res = try {
+            audioManager.requestAudioFocus(req)
+        } catch (_: Exception) {
+            AudioManager.AUDIOFOCUS_REQUEST_FAILED
+        }
+        return when (res) {
+            AudioManager.AUDIOFOCUS_REQUEST_GRANTED -> {
+                hasNativeAudioFocus = true
+                resumeOnFocusGain = false
+                SonaBridgeBus.logAudioEvent("Focus", "GRANTED")
+                true
+            }
+            AudioManager.AUDIOFOCUS_REQUEST_DELAYED -> {
+                hasNativeAudioFocus = false
+                resumeOnFocusGain = true
+                SonaBridgeBus.logAudioEvent("Focus", "DELAYED")
+                false
+            }
+            else -> {
+                hasNativeAudioFocus = false
+                // Workaround for Android 15 / Samsung One UI 7 foreground-service audio focus bug (#375228130):
+                // if the user explicitly tapped Play inside our visible foreground Activity, do not deadlock playback!
+                val sinceInAppPlay = SystemClock.elapsedRealtime() - SonaBridgeBus.lastInAppPlayElapsedMs
+                val allowFgFallback = SonaBridgeBus.isActivityForeground &&
+                    SonaBridgeBus.lastInAppPlayElapsedMs > 0L &&
+                    sinceInAppPlay in 0L..3500L
+                SonaBridgeBus.logAudioEvent("Focus", if (allowFgFallback) "FAILED -> fg fallback" else "FAILED")
+                allowFgFallback
+            }
+        }
+    }
+
+    private fun abandonNativeAudioFocus() {
+        resumeOnFocusGain = false
+        hasNativeAudioFocus = false
+        nativeFocusRequest?.let { req ->
+            try {
+                audioManager.abandonAudioFocusRequest(req)
+            } catch (_: Exception) {
+            }
+        }
+    }
+
+    private fun ensureForegroundBeforePlay(snap: PlaybackSnapshot) {
+        if (!isForegroundActive) {
+            val resolvedCover = resolveDisplayCover(snap.id, snap.cover)
+            val artBmp = if (resolvedCover == cachedArtUrl) cachedArtBitmap else null
+            postOrUpdateNotification(snap.copy(isPlaying = true), artBmp)
+        }
+    }
+
+    @OptIn(UnstableApi::class)
     private fun initExoPlayer() {
         val attrs = AudioAttributes.Builder()
             .setUsage(C.USAGE_MEDIA)
             .setContentType(C.AUDIO_CONTENT_TYPE_MUSIC)
             .build()
 
+        val httpFactory = DefaultHttpDataSource.Factory()
+            .setAllowCrossProtocolRedirects(true)
+            .setConnectTimeoutMs(12_000)
+            .setReadTimeoutMs(15_000)
+            .setUserAgent("Mozilla/5.0 (Linux; Android 15; Mobile) AppleWebKit/537.36 SONA/${BuildConfig.VERSION_NAME}")
+
         exoPlayer = ExoPlayer.Builder(this)
-            .setAudioAttributes(attrs, true)
-            .setHandleAudioBecomingNoisy(true)
+            .setMediaSourceFactory(DefaultMediaSourceFactory(httpFactory))
+            .setAudioAttributes(attrs, false) // Managed explicitly via requestNativeAudioFocus() for Android 15 + WebView safety
+            .setHandleAudioBecomingNoisy(false) // Handled centrally by noisyReceiver with Bluetooth glitch guard
             .build().apply {
                 addListener(object : Player.Listener {
                     override fun onIsPlayingChanged(isPlaying: Boolean) {
                         if (!nativeModeActive) return
-                        if (isPlaying) nativeRetryCount = 0
+                        SonaBridgeBus.logAudioEvent("Exo", "isPlaying=$isPlaying state=${this@apply.playbackState} pwr=${this@apply.playWhenReady}")
+                        if (isPlaying) {
+                            nativeRetryCount = 0
+                            retryingNative = false
+                        }
                         if (!isPlaying && !this@apply.playWhenReady && nativeTrack.type == "maxiflaix") {
                             flushNativeMaxiProgress(this@apply, forceDone = false, allowEarly = false)
                         }
                         pushNativeStateToAll(this@apply, ended = false)
                         mainHandler.removeCallbacks(progressTicker)
-                        if (isPlaying || (this@apply.playWhenReady && this@apply.playbackState == Player.STATE_BUFFERING)) {
+                        if (isPlaying || retryingNative || (this@apply.playWhenReady && this@apply.playbackState == Player.STATE_BUFFERING)) {
                             mainHandler.postDelayed(progressTicker, 1000L)
                         }
                     }
 
                     override fun onPlayWhenReadyChanged(playWhenReady: Boolean, reason: Int) {
                         if (!nativeModeActive) return
+                        SonaBridgeBus.logAudioEvent("Exo", "playWhenReady=$playWhenReady reason=$reason")
                         if (!playWhenReady && nativeTrack.type == "maxiflaix") {
                             flushNativeMaxiProgress(this@apply, forceDone = false, allowEarly = false)
                         }
@@ -238,6 +446,7 @@ class SonaMediaService : MediaBrowserServiceCompat() {
 
                     override fun onPlaybackSuppressionReasonChanged(playbackSuppressionReason: Int) {
                         if (!nativeModeActive) return
+                        SonaBridgeBus.logAudioEvent("Exo", "suppression=$playbackSuppressionReason")
                         pushNativeStateToAll(this@apply, ended = false)
                     }
 
@@ -245,8 +454,10 @@ class SonaMediaService : MediaBrowserServiceCompat() {
                         if (!nativeModeActive) return
                         if (playbackState == Player.STATE_READY) {
                             nativeRetryCount = 0
+                            retryingNative = false
                         }
                         if (playbackState == Player.STATE_ENDED) {
+                            retryingNative = false
                             if (nativeTrack.type == "maxiflaix") {
                                 flushNativeMaxiProgress(this@apply, forceDone = true, allowEarly = true)
                             }
@@ -254,6 +465,10 @@ class SonaMediaService : MediaBrowserServiceCompat() {
                             if (!SonaBridgeBus.isWebAttached()) {
                                 skipNativeQueue(1)
                             }
+                        } else if (playbackState == Player.STATE_IDLE && this@apply.playerError != null && nativeRetryCount < 3) {
+                            // Keep UI in buffering state while onPlayerError schedules an automatic reconnect.
+                            retryingNative = true
+                            pushNativeStateToAll(this@apply, ended = false)
                         } else {
                             pushNativeStateToAll(this@apply, ended = false)
                         }
@@ -261,13 +476,15 @@ class SonaMediaService : MediaBrowserServiceCompat() {
 
                     override fun onPlayerError(error: PlaybackException) {
                         if (!nativeModeActive) return
+                        SonaBridgeBus.logAudioEvent("ExoErr", "${error.errorCodeName}: ${error.message?.take(60) ?: ""}")
                         val url = nativeTrack.streamUrl
                         if (url.isNotBlank() && nativeRetryCount < 3) {
                             nativeRetryCount++
+                            retryingNative = true
                             val delayMs = when (nativeRetryCount) {
-                                1 -> 1500L
-                                2 -> 3000L
-                                else -> 5000L
+                                1 -> 1200L
+                                2 -> 2500L
+                                else -> 4500L
                             }
                             val savedPos = if (nativeTrack.type == "maxiflaix") {
                                 this@apply.currentPosition.coerceAtLeast(nativeTrack.positionMs)
@@ -278,9 +495,14 @@ class SonaMediaService : MediaBrowserServiceCompat() {
                             val r = Runnable {
                                 if (!nativeModeActive || nativeTrack.streamUrl != url) return@Runnable
                                 try {
+                                    ensureForegroundBeforePlay(nativeTrack)
+                                    requestNativeAudioFocus()
                                     this@apply.volume = lastNativeVolume.coerceIn(0.05f, 1f)
-                                    this@apply.setMediaItem(MediaItem.fromUri(url))
-                                    if (savedPos > 0L) this@apply.seekTo(savedPos)
+                                    if (savedPos > 0L) {
+                                        this@apply.setMediaItem(MediaItem.fromUri(url), savedPos)
+                                    } else {
+                                        this@apply.setMediaItem(MediaItem.fromUri(url))
+                                    }
                                     this@apply.prepare()
                                     this@apply.play()
                                 } catch (_: Exception) {
@@ -288,8 +510,14 @@ class SonaMediaService : MediaBrowserServiceCompat() {
                             }
                             retryRunnable = r
                             mainHandler.postDelayed(r, delayMs)
-                        } else {
                             pushNativeStateToAll(this@apply, ended = false)
+                        } else {
+                            retryingNative = false
+                            pushNativeStateToAll(this@apply, ended = false)
+                            if (SonaBridgeBus.isWebAttached()) {
+                                val msg = JSONObject.quote("No se pudo conectar el audio (${error.errorCodeName})")
+                                SonaBridgeBus.dispatchJsCommand("window.SonaWebBridge && window.SonaWebBridge.onNativeError($msg)")
+                            }
                         }
                     }
                 })
@@ -299,11 +527,18 @@ class SonaMediaService : MediaBrowserServiceCompat() {
     private fun cancelPendingRetry() {
         retryRunnable?.let { mainHandler.removeCallbacks(it) }
         retryRunnable = null
+        retryingNative = false
     }
 
     private fun resumeOrReconnectNative(player: ExoPlayer) {
         cancelPendingRetry()
         nativeRetryCount = 0
+        focusReclaimCount = 0
+        ensureForegroundBeforePlay(nativeTrack)
+        if (!requestNativeAudioFocus()) {
+            pushNativeStateToAll(player, ended = false)
+            return
+        }
         player.volume = lastNativeVolume.coerceIn(0.05f, 1f)
         val isLive = nativeTrack.type == "radio" || nativeTrack.type == "hifi"
         val needsPrepare = isLive ||
@@ -311,10 +546,15 @@ class SonaMediaService : MediaBrowserServiceCompat() {
             player.playbackState == Player.STATE_ENDED ||
             player.currentMediaItem == null
         if (needsPrepare && nativeTrack.streamUrl.isNotBlank()) {
-            player.setMediaItem(MediaItem.fromUri(nativeTrack.streamUrl))
-            if (nativeTrack.type == "maxiflaix") {
-                val targetPos = nativeTrack.positionMs.coerceAtLeast(SonaBridgeBus.getMaxiResumePositionMs(nativeTrack.id))
-                if (targetPos > 0L) player.seekTo(targetPos)
+            val targetPos = if (nativeTrack.type == "maxiflaix") {
+                nativeTrack.positionMs.coerceAtLeast(SonaBridgeBus.getMaxiResumePositionMs(nativeTrack.id))
+            } else {
+                0L
+            }
+            if (targetPos > 0L) {
+                player.setMediaItem(MediaItem.fromUri(nativeTrack.streamUrl), targetPos)
+            } else {
+                player.setMediaItem(MediaItem.fromUri(nativeTrack.streamUrl))
             }
             player.prepare()
         }
@@ -346,6 +586,7 @@ class SonaMediaService : MediaBrowserServiceCompat() {
             is NativeAudioCommand.Play -> {
                 cancelPendingRetry()
                 nativeRetryCount = 0
+                focusReclaimCount = 0
                 if (nativeModeActive && nativeTrack.type == "maxiflaix" && nativeTrack.id != cmd.id) {
                     flushNativeMaxiProgress(player, forceDone = false, allowEarly = false)
                 }
@@ -368,9 +609,15 @@ class SonaMediaService : MediaBrowserServiceCompat() {
                     positionMs = cmd.startPositionMs,
                     durationMs = 0L
                 )
+                SonaBridgeBus.logAudioEvent("Exo", "Play(${cmd.type}:${cmd.id} @${cmd.startPositionMs}ms)")
+                ensureForegroundBeforePlay(nativeTrack)
+                requestNativeAudioFocus()
                 player.volume = safeVol
-                player.setMediaItem(MediaItem.fromUri(cmd.streamUrl))
-                if (cmd.startPositionMs > 0L) player.seekTo(cmd.startPositionMs)
+                if (cmd.startPositionMs > 0L) {
+                    player.setMediaItem(MediaItem.fromUri(cmd.streamUrl), cmd.startPositionMs)
+                } else {
+                    player.setMediaItem(MediaItem.fromUri(cmd.streamUrl))
+                }
                 player.prepare()
                 player.play()
                 pushNativeStateToAll(player, ended = false)
@@ -379,6 +626,7 @@ class SonaMediaService : MediaBrowserServiceCompat() {
             }
             is NativeAudioCommand.Pause -> {
                 cancelPendingRetry()
+                resumeOnFocusGain = false
                 if (nativeModeActive) {
                     flushNativeMaxiProgress(player, forceDone = false, allowEarly = false)
                     player.pause()
@@ -416,12 +664,23 @@ class SonaMediaService : MediaBrowserServiceCompat() {
                 lastNativeVolume = safeVol
                 player.volume = safeVol
             }
+            is NativeAudioCommand.AudioRouteChanged -> {
+                if (cmd.added && nativeModeActive && nativeTrack.isPlaying) {
+                    player.volume = lastNativeVolume.coerceIn(0.05f, 1f)
+                    if (!player.isPlaying && player.playWhenReady && player.playbackState == Player.STATE_IDLE) {
+                        resumeOrReconnectNative(player)
+                    }
+                }
+            }
         }
     }
 
     private fun stopExoInternal() {
         cancelPendingRetry()
+        noisyVerifyRunnable?.let { mainHandler.removeCallbacks(it) }
+        noisyVerifyRunnable = null
         nativeRetryCount = 0
+        focusReclaimCount = 0
         exoPlayer?.let { p ->
             if (nativeModeActive && nativeTrack.type == "maxiflaix") {
                 flushNativeMaxiProgress(p, forceDone = false, allowEarly = false)
@@ -430,20 +689,21 @@ class SonaMediaService : MediaBrowserServiceCompat() {
         nativeModeActive = false
         mainHandler.removeCallbacks(progressTicker)
         try {
-            // Explicitly set playWhenReady = false so ExoPlayer cleanly abandons Android Audio Focus!
             exoPlayer?.playWhenReady = false
             exoPlayer?.stop()
             exoPlayer?.clearMediaItems()
         } catch (_: Exception) {
         }
+        // Release AudioFocus immediately so WebView / YouTube never competes with an idle ExoPlayer!
+        abandonNativeAudioFocus()
     }
 
     private fun pushNativeStateToAll(player: ExoPlayer, ended: Boolean, isRoutineTick: Boolean = false) {
         val prevDur = nativeTrack.durationMs
         val dur = if (player.duration > 0L && player.duration != C.TIME_UNSET) player.duration else 0L
         val pos = player.currentPosition.coerceAtLeast(0L)
-        val isBuffering = player.playWhenReady && player.playbackState == Player.STATE_BUFFERING && !ended
-        // Keep playing=true while actively buffering so WebView/UI/Bluetooth never snap back to Paused mid-load!
+        val isBuffering = !ended && (retryingNative || (player.playWhenReady && player.playbackState == Player.STATE_BUFFERING))
+        // Keep playing=true while actively buffering or auto-retrying so UI/Bluetooth never snap to Paused mid-load!
         val playing = (player.isPlaying || isBuffering) && !ended
         nativeTrack = nativeTrack.copy(
             isPlaying = playing,
@@ -773,6 +1033,37 @@ class SonaMediaService : MediaBrowserServiceCompat() {
     }
 
     // ==================== MEDIA SESSION CALLBACKS (CAR SCREEN · STEERING WHEEL · LOCKSCREEN · BLUETOOTH) ====================
+    private fun currentCallerPkg(): String {
+        return try {
+            mediaSession.currentControllerInfo?.packageName.orEmpty()
+        } catch (_: Exception) {
+            ""
+        }
+    }
+
+    private fun isTrustedUiCaller(pkg: String): Boolean {
+        return pkg == "com.android.systemui" ||
+            pkg == "com.google.android.projection.gearhead" ||
+            pkg == "com.samsung.android.app.aodservice" ||
+            pkg == packageName
+    }
+
+    private fun shouldBlockPhantomBtPause(trigger: String, callerPkg: String): Boolean {
+        if (isTrustedUiCaller(callerPkg)) return false
+        val now = SystemClock.elapsedRealtime()
+        val sinceInAppPlay = now - SonaBridgeBus.lastInAppPlayElapsedMs
+        if (SonaBridgeBus.lastInAppPlayElapsedMs > 0L && sinceInAppPlay in 0L..2600L) {
+            SonaBridgeBus.logAudioEvent("BT", "Blocked phantom $trigger (pkg=${callerPkg.ifBlank { "bt" }}, +${sinceInAppPlay}ms)")
+            return true
+        }
+        val sinceBtPlay = now - lastBtPlayElapsedMs
+        if (lastBtPlayElapsedMs > 0L && sinceBtPlay in 0L..1600L) {
+            SonaBridgeBus.logAudioEvent("BT", "Blocked oscillation $trigger (pkg=${callerPkg.ifBlank { "bt" }}, +${sinceBtPlay}ms)")
+            return true
+        }
+        return false
+    }
+
     private val sessionCallback = object : MediaSessionCompat.Callback() {
         @Suppress("DEPRECATION")
         override fun onMediaButtonEvent(mediaButtonEvent: Intent?): Boolean {
@@ -783,18 +1074,40 @@ class SonaMediaService : MediaBrowserServiceCompat() {
             }
             if (ke != null && ke.action == KeyEvent.ACTION_DOWN) {
                 val code = ke.keyCode
-                if (code == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE || code == KeyEvent.KEYCODE_HEADSETHOOK) {
+                val caller = currentCallerPkg()
+                val isPauseOrToggle = code == KeyEvent.KEYCODE_MEDIA_PAUSE ||
+                    code == KeyEvent.KEYCODE_MEDIA_PLAY_PAUSE ||
+                    code == KeyEvent.KEYCODE_HEADSETHOOK
+                if (isPauseOrToggle) {
                     val now = SystemClock.elapsedRealtime()
                     if (now - lastMediaBtnElapsedMs < 350L) {
-                        return true // Drop duplicate Bluetooth earbud play/pause bounce
+                        SonaBridgeBus.logAudioEvent("BT", "Debounced key=$code (pkg=$caller)")
+                        return true // Drop duplicate Bluetooth earbud bounce
                     }
                     lastMediaBtnElapsedMs = now
+                    val currentlyPlaying = if (nativeModeActive) {
+                        exoPlayer?.let { it.isPlaying || it.playWhenReady } == true
+                    } else {
+                        SonaBridgeBus.isPlaying
+                    }
+                    if ((code == KeyEvent.KEYCODE_MEDIA_PAUSE || currentlyPlaying) &&
+                        shouldBlockPhantomBtPause("key=$code", caller)
+                    ) {
+                        val snap = if (nativeModeActive) nativeTrack else SonaBridgeBus.playback
+                        updateSessionAndNotification(snap, forceSessionSync = true)
+                        return true
+                    }
                 }
             }
             return super.onMediaButtonEvent(mediaButtonEvent)
         }
 
         override fun onPlay() {
+            val caller = currentCallerPkg()
+            SonaBridgeBus.logAudioEvent("Session", "onPlay(pkg=${caller.ifBlank { "ext" }})")
+            if (!isTrustedUiCaller(caller)) {
+                lastBtPlayElapsedMs = SystemClock.elapsedRealtime()
+            }
             val player = exoPlayer
             if (nativeModeActive && player != null) {
                 val alreadyActive = player.isPlaying || (player.playWhenReady && player.playbackState == Player.STATE_BUFFERING)
@@ -814,9 +1127,17 @@ class SonaMediaService : MediaBrowserServiceCompat() {
         }
 
         override fun onPause() {
+            val caller = currentCallerPkg()
+            if (shouldBlockPhantomBtPause("onPause", caller)) {
+                val snap = if (nativeModeActive) nativeTrack else SonaBridgeBus.playback
+                updateSessionAndNotification(snap, forceSessionSync = true)
+                return
+            }
+            SonaBridgeBus.logAudioEvent("Session", "onPause(pkg=${caller.ifBlank { "ext" }})")
             val player = exoPlayer
             if (nativeModeActive && player != null) {
                 cancelPendingRetry()
+                resumeOnFocusGain = false
                 flushNativeMaxiProgress(player, forceDone = false, allowEarly = false)
                 player.pause()
                 pushNativeStateToAll(player, ended = false)

@@ -283,10 +283,10 @@
     #ytGlobalLayer.yt-parked {
       left: 0 !important;
       top: 0 !important;
-      width: 240px !important;
-      height: 135px !important;
+      width: 220px !important;
+      height: 220px !important;
       z-index: -1 !important;
-      opacity: 0.001;
+      opacity: 0.01;
       pointer-events: none;
     }
     #sonaVidHud {
@@ -1391,6 +1391,16 @@
             </a>
             <button id="apkCheckUpdateBtn" class="hidden px-4 py-2 rounded-full btn-ice text-[12px] font-bold transition">Comprobar actualización APK</button>
             <button id="settingsSyncDataBtn" class="px-4 py-2 rounded-full glass-pill text-white/90 hover:text-white text-[12px] font-semibold transition">Pasar listas Chrome ↔ APK</button>
+          </div>
+          <div class="pt-2 border-t border-white/[0.08] space-y-2">
+            <div class="flex items-center justify-between gap-2">
+              <button id="audioDiagToggleBtn" class="text-[12px] font-semibold text-white/75 hover:text-white transition">Diagnóstico de audio y auriculares</button>
+              <div id="audioDiagActions" class="hidden flex items-center gap-1.5">
+                <button id="audioDiagRefreshBtn" class="px-2.5 py-1 rounded-full glass-pill text-[11px] text-white/80 hover:text-white transition">Actualizar</button>
+                <button id="audioDiagCopyBtn" class="px-2.5 py-1 rounded-full btn-ice text-[11px] font-bold transition">Copiar log</button>
+              </div>
+            </div>
+            <pre id="audioDiagBox" class="hidden rounded-xl bg-black/45 border border-white/[0.1] p-3 text-[10.5px] font-mono text-white/75 max-h-44 overflow-y-auto whitespace-pre-wrap break-all"></pre>
           </div>
         </div>
       </div>
@@ -3299,6 +3309,19 @@
 
     // ==================== YOUTUBE OFFICIAL IFRAME (SONA CINEMA) ====================
     let ytPlayer = null, ytReady = false, pendingYtId = null, ytWantPlay = false;
+    let ytLoadGuardUntil = 0, ytUserPausedAt = 0, ytAutoRecoverCount = 0;
+    const jsAudioDiagLog = [];
+    function logAudioDiag(source, detail) {
+      try {
+        const now = new Date();
+        const ts = `${String(now.getHours()).padStart(2,'0')}:${String(now.getMinutes()).padStart(2,'0')}:${String(now.getSeconds()).padStart(2,'0')}.${String(now.getMilliseconds()).padStart(3,'0')}`;
+        jsAudioDiagLog.push(`${ts} [${source}] ${detail}`);
+        if (jsAudioDiagLog.length > 48) jsAudioDiagLog.shift();
+        if (window.SonaAndroid && typeof window.SonaAndroid.logAudioEvent === 'function') {
+          window.SonaAndroid.logAudioEvent(source, detail);
+        }
+      } catch {}
+    }
     function ensureYtAudible() {
       if (!ytReady || !ytPlayer) return;
       try {
@@ -3307,13 +3330,28 @@
         if (!inSmoothMixSwitch && typeof ytPlayer.setVolume === 'function') ytPlayer.setVolume(mv);
       } catch {}
     }
+    function verifyYtAudibleLater(expectedId) {
+      [350, 950].forEach(ms => {
+        setTimeout(() => {
+          if (!ytReady || !ytPlayer || !state.isPlaying || state.current?.type !== 'youtube' || state.current?.id !== expectedId) return;
+          try {
+            const muted = typeof ytPlayer.isMuted === 'function' ? ytPlayer.isMuted() : false;
+            const vol = typeof ytPlayer.getVolume === 'function' ? ytPlayer.getVolume() : 100;
+            if (muted || vol < 5) {
+              logAudioDiag('YT', `Unmuted silent playback (muted=${muted}, vol=${vol})`);
+              ensureYtAudible();
+            }
+          } catch {}
+        }, ms);
+      });
+    }
     (function () { const s = document.createElement('script'); s.src = 'https://www.youtube.com/iframe_api'; document.head.appendChild(s); })();
     window.onYouTubeIframeAPIReady = function () {
       ytPlayer = new YT.Player('ytPlayerMount', {
         width: '100%', height: '100%',
         playerVars: {
-          playsinline: 1, rel: 0, controls: 0, iv_load_policy: 3, fs: 0, disablekb: 1,
-          modestbranding: 1, origin: location.origin
+          autoplay: 1, enablejsapi: 1, playsinline: 1, rel: 0, controls: 0, iv_load_policy: 3, fs: 0, disablekb: 1,
+          modestbranding: 1, origin: location.origin, widget_referrer: location.origin
         },
         events: {
           onReady: () => {
@@ -3323,6 +3361,8 @@
               const vid = pendingYtId;
               pendingYtId = null;
               ytWantPlay = true;
+              ytLoadGuardUntil = Date.now() + 2800;
+              ytAutoRecoverCount = 0;
               state.isPlaying = true;
               state.isBuffering = true;
               ytPlayer.loadVideoById(vid);
@@ -3331,11 +3371,14 @@
           onStateChange: e => {
             if (state.current?.type !== 'youtube') return;
             const st = e.data;
+            const loadedVid = (typeof ytPlayer?.getVideoData === 'function' ? ytPlayer.getVideoData()?.video_id : '') || '';
             if (st === YT.PlayerState.PLAYING) {
               ytWantPlay = true;
+              ytAutoRecoverCount = 0;
               state.isBuffering = false;
               state.isPlaying = true;
               ensureYtAudible();
+              verifyYtAudibleLater(state.current.id);
               syncDSP();
               updateMediaSession();
               const d = getDurTime();
@@ -3352,6 +3395,28 @@
               state.isBuffering = false;
               state.isPlaying = false;
             } else if (st === YT.PlayerState.PAUSED) {
+              // 1. Ignore stale PAUSED event emitted by the previous YouTube track while switching to a new track!
+              if (ytWantPlay && loadedVid && state.current.id && loadedVid !== state.current.id) {
+                logAudioDiag('YT', `Ignored stale PAUSED from ${loadedVid} -> ${state.current.id}`);
+                return;
+              }
+              // 2. Recover spurious WebView / Bluetooth auto-pause during initial load/play window (capped at 2 tries)
+              const nowMs = Date.now();
+              if (ytWantPlay && nowMs < ytLoadGuardUntil && (nowMs - ytUserPausedAt) > 600 && ytAutoRecoverCount < 2) {
+                ytAutoRecoverCount++;
+                const expectedId = state.current.id;
+                logAudioDiag('YT', `Auto-recovering spurious PAUSED (#${ytAutoRecoverCount})`);
+                state.isBuffering = true;
+                state.isPlaying = true;
+                setTimeout(() => {
+                  if (!ytWantPlay || !ytReady || !ytPlayer || state.current?.id !== expectedId) return;
+                  if ((Date.now() - ytUserPausedAt) <= 600) return;
+                  ensureYtAudible();
+                  try { ytPlayer.playVideo(); } catch {}
+                }, 180);
+                return;
+              }
+              logAudioDiag('YT', `PAUSED (vid=${loadedVid || state.current.id})`);
               ytWantPlay = false;
               state.isBuffering = false;
               state.isPlaying = false;
@@ -3367,7 +3432,8 @@
             }
             updatePlayerUI();
           },
-          onError: () => {
+          onError: ev => {
+            logAudioDiag('YT', `ERROR code=${ev?.data ?? '?'}`);
             ytWantPlay = false;
             state.isBuffering = false;
             state.isPlaying = false;
@@ -3672,6 +3738,7 @@
         for (const k of ['A', 'B']) { try { deckEls[k].pause(); deckEls[k].removeAttribute('src'); deckEls[k].load(); } catch {} }
         try { fallbackEl.pause(); fallbackEl.removeAttribute('src'); fallbackEl.load(); } catch {}
         if (!keepYtAlive) {
+          try { if (ytReady && ytPlayer?.pauseVideo) ytPlayer.pauseVideo(); } catch {}
           try { if (ytReady && ytPlayer?.stopVideo) ytPlayer.stopVideo(); } catch {}
         }
         state.isPlaying = false;
@@ -3856,6 +3923,8 @@
       const outgoing = state.current;
       const nextObj = { ...tr, type: 'youtube' };
       if (!skipHistory) pushTrackHistory(outgoing, nextObj);
+      try { window.SonaAndroid?.markUserPlayIntent?.('yt_track'); } catch {}
+      logAudioDiag('YT', `Load ${tr.id} (${String(tr.title || '').slice(0, 28)})`);
       // Keep YouTube iframe alive when switching YouTube -> YouTube so stopVideo() never fires a stale pause event!
       stopAll(true);
       state.current = nextObj;
@@ -3863,6 +3932,8 @@
       state.autoMixedCurrent = false;
       state.lyricOffset = 0;
       ytWantPlay = true;
+      ytLoadGuardUntil = Date.now() + 2800;
+      ytAutoRecoverCount = 0;
       state.isPlaying = true;
       state.isBuffering = true;
       document.getElementById('lrcSyncReadout').textContent = '0.0s';
@@ -3884,10 +3955,12 @@
         const expectedId = tr.id;
         setTimeout(() => {
           if (!ytWantPlay || state.current?.id !== expectedId || !ytReady || !ytPlayer) return;
+          if ((Date.now() - ytUserPausedAt) <= 600) return;
           ensureYtAudible();
           try {
             const pState = typeof ytPlayer.getPlayerState === 'function' ? ytPlayer.getPlayerState() : -99;
-            if (pState === YT.PlayerState.CUED || pState === YT.PlayerState.UNSTARTED) {
+            if (pState === YT.PlayerState.CUED || pState === YT.PlayerState.UNSTARTED || pState === YT.PlayerState.PAUSED) {
+              logAudioDiag('YT', `Kickstart playVideo from state=${pState}`);
               ytPlayer.playVideo();
             }
           } catch {}
@@ -4202,19 +4275,28 @@
       const wantPlay = explicit ? explicit === 'play' : !state.isPlaying;
       const isLiveRadio = state.current.type === 'radio' || state.current.type === 'hifi';
       const targetVol = Math.max(0.05, Number(document.getElementById('masterVol')?.value || 88) / 100);
+      if (wantPlay) {
+        try { window.SonaAndroid?.markUserPlayIntent?.(`toggle_${state.current.type || 'audio'}`); } catch {}
+      }
 
       if (state.current.type === 'youtube') {
         if (ytReady && ytPlayer) {
           if (wantPlay) {
             ytWantPlay = true;
+            ytLoadGuardUntil = Date.now() + 2600;
+            ytAutoRecoverCount = 0;
             state.isPlaying = true;
             state.isBuffering = true;
             ensureYtAudible();
+            logAudioDiag('UI', 'YT playVideo()');
             try { ytPlayer.playVideo(); } catch {}
           } else {
+            ytUserPausedAt = Date.now();
             ytWantPlay = false;
+            ytLoadGuardUntil = 0;
             state.isPlaying = false;
             state.isBuffering = false;
+            logAudioDiag('UI', 'YT pauseVideo()');
             try { ytPlayer.pauseVideo(); } catch {}
           }
         }
@@ -9066,10 +9148,12 @@
         if (!state.usingNativeAudio) syncAndroidPlayback(true);
       },
       onAudioRouteChanged(added) {
+        logAudioDiag('Route', added ? 'Connected' : 'Disconnected');
         if (!state.current) return;
         if (added && state.isPlaying) {
           if (state.current.type === 'youtube' && ytReady && ytPlayer) {
             ensureYtAudible();
+            verifyYtAudibleLater(state.current.id);
             try {
               const ps = typeof ytPlayer.getPlayerState === 'function' ? ytPlayer.getPlayerState() : -1;
               if (ps !== YT.PlayerState.PLAYING && ytWantPlay) ytPlayer.playVideo();
@@ -9083,6 +9167,10 @@
             }
           }
         }
+      },
+      onNativeError(msg) {
+        logAudioDiag('NativeErr', String(msg || 'error'));
+        if (msg) toast(String(msg));
       },
       onNativeMaxiProgress(jsonStr) {
         try {
@@ -9419,6 +9507,48 @@
         };
       }
       if (dismissBtn) dismissBtn.onclick = () => document.getElementById('apkUpdateBanner')?.classList.add('hidden');
+      const diagToggleBtn = document.getElementById('audioDiagToggleBtn');
+      const diagBox = document.getElementById('audioDiagBox');
+      const diagActions = document.getElementById('audioDiagActions');
+      const diagRefreshBtn = document.getElementById('audioDiagRefreshBtn');
+      const diagCopyBtn = document.getElementById('audioDiagCopyBtn');
+      const renderAudioDiag = () => {
+        if (!diagBox) return;
+        let lines = [];
+        try {
+          if (window.SonaAndroid && typeof window.SonaAndroid.getAudioDiagnostics === 'function') {
+            const raw = window.SonaAndroid.getAudioDiagnostics();
+            const parsed = JSON.parse(raw || '[]');
+            if (Array.isArray(parsed) && parsed.length) lines = parsed;
+          }
+        } catch {}
+        if (!lines.length) lines = jsAudioDiagLog.slice();
+        const verStr = window.SonaAndroid && typeof window.SonaAndroid.getAppVersion === 'function'
+          ? `APK v${window.SonaAndroid.getAppVersion()}` : 'Web/PWA';
+        const header = `SONA ${verStr} · actual: ${state.current ? `${state.current.type}:${state.current.title}` : 'ninguno'} · playing=${state.isPlaying} native=${state.usingNativeAudio}`;
+        diagBox.textContent = lines.length ? `${header}\n${lines.slice(-30).join('\n')}` : `${header}\n(Sin eventos de audio todavía)`;
+      };
+      if (diagToggleBtn && diagBox) {
+        diagToggleBtn.onclick = () => {
+          const willShow = diagBox.classList.contains('hidden');
+          diagBox.classList.toggle('hidden', !willShow);
+          if (diagActions) diagActions.classList.toggle('hidden', !willShow);
+          if (willShow) renderAudioDiag();
+        };
+      }
+      if (diagRefreshBtn) diagRefreshBtn.onclick = renderAudioDiag;
+      if (diagCopyBtn) {
+        diagCopyBtn.onclick = async () => {
+          renderAudioDiag();
+          try {
+            await navigator.clipboard.writeText(diagBox?.textContent || '');
+            toast('Diagnóstico copiado');
+          } catch {
+            toast('No se pudo copiar automáticamente');
+          }
+        };
+      }
+
       if (window.SonaAndroid) {
         const ver = typeof window.SonaAndroid.getAppVersion === 'function' ? window.SonaAndroid.getAppVersion() : '1.0.0';
         if (verBadge) verBadge.textContent = `APK v${ver} · Activa`;

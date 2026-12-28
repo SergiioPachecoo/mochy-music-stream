@@ -33,6 +33,7 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.browser.customtabs.CustomTabColorSchemeParams
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
@@ -57,6 +58,7 @@ class MainActivity : AppCompatActivity() {
     private var filePathCallback: android.webkit.ValueCallback<Array<Uri>>? = null
     private var initialUpdateChecked = false
     private var isWebPageReady = false
+    private var isImmersiveBars = false
     private var pendingAuthTokens: Pair<String, String>? = null
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -77,7 +79,10 @@ class MainActivity : AppCompatActivity() {
         }
 
         private fun scheduleNotify(added: Boolean) {
-            if (!audioRouteReady || !isWebPageReady) return
+            if (!audioRouteReady) return
+            SonaBridgeBus.logAudioEvent("Route", if (added) "Headphone/BT added" else "Headphone/BT removed")
+            SonaBridgeBus.sendNativeAudioCommand(NativeAudioCommand.AudioRouteChanged(added))
+            if (!isWebPageReady) return
             routeNotifyRunnable?.let { mainHandler.removeCallbacks(it) }
             val r = Runnable {
                 webView.evaluateJavascript(
@@ -115,9 +120,15 @@ class MainActivity : AppCompatActivity() {
         super.onCreate(savedInstanceState)
         volumeControlStream = AudioManager.STREAM_MUSIC
 
-        WindowCompat.setDecorFitsSystemWindows(window, true)
+        WindowCompat.setDecorFitsSystemWindows(window, false)
+        @Suppress("DEPRECATION")
         window.statusBarColor = Color.parseColor("#08090F")
+        @Suppress("DEPRECATION")
         window.navigationBarColor = Color.parseColor("#08090F")
+        WindowInsetsControllerCompat(window, window.decorView).apply {
+            isAppearanceLightStatusBars = false
+            isAppearanceLightNavigationBars = false
+        }
 
         rootContainer = FrameLayout(this).apply {
             setBackgroundColor(Color.parseColor("#08090F"))
@@ -125,6 +136,18 @@ class MainActivity : AppCompatActivity() {
                 ViewGroup.LayoutParams.MATCH_PARENT,
                 ViewGroup.LayoutParams.MATCH_PARENT
             )
+        }
+
+        ViewCompat.setOnApplyWindowInsetsListener(rootContainer) { v, insets ->
+            if (isImmersiveBars) {
+                v.setPadding(0, 0, 0, 0)
+            } else {
+                val sys = insets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+                )
+                v.setPadding(sys.left, sys.top, sys.right, sys.bottom)
+            }
+            insets
         }
 
         webView = SonaWebView(this).apply {
@@ -136,6 +159,7 @@ class MainActivity : AppCompatActivity() {
         }
         rootContainer.addView(webView)
         setContentView(rootContainer)
+        ViewCompat.requestApplyInsets(rootContainer)
 
         requestNotificationsIfNeeded()
         startMediaService()
@@ -400,6 +424,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun setImmersiveSystemBars(immersive: Boolean) {
+        isImmersiveBars = immersive
         val controller = WindowInsetsControllerCompat(window, rootContainer)
         if (immersive) {
             controller.hide(WindowInsetsCompat.Type.systemBars())
@@ -408,6 +433,7 @@ class MainActivity : AppCompatActivity() {
         } else {
             controller.show(WindowInsetsCompat.Type.systemBars())
         }
+        ViewCompat.requestApplyInsets(rootContainer)
     }
 
     private fun checkApkUpdate(manual: Boolean) {
@@ -447,6 +473,24 @@ class MainActivity : AppCompatActivity() {
     inner class SonaJsInterface {
         @JavascriptInterface
         fun getAppVersion(): String = BuildConfig.VERSION_NAME
+
+        @JavascriptInterface
+        fun markUserPlayIntent(source: String) {
+            SonaBridgeBus.markInAppPlayIntent(source.ifBlank { "web_tap" })
+        }
+
+        @JavascriptInterface
+        fun logAudioEvent(source: String, detail: String) {
+            SonaBridgeBus.logAudioEvent(source.ifBlank { "Web" }, detail)
+        }
+
+        @JavascriptInterface
+        fun getAudioDiagnostics(): String = SonaBridgeBus.getAudioDiagLogJson()
+
+        @JavascriptInterface
+        fun clearAudioDiagnostics() {
+            SonaBridgeBus.clearAudioDiagLog()
+        }
 
         @JavascriptInterface
         fun startGoogleSignIn() {
@@ -502,6 +546,7 @@ class MainActivity : AppCompatActivity() {
                 val o = JSONObject(jsonStr)
                 val streamUrl = o.optString("streamUrl", "")
                 if (streamUrl.isBlank()) return
+                SonaBridgeBus.markInAppPlayIntent("native_play_${o.optString("type", "radio")}")
                 SonaBridgeBus.sendNativeAudioCommand(
                     NativeAudioCommand.Play(
                         id = o.optString("id", ""),
@@ -521,16 +566,19 @@ class MainActivity : AppCompatActivity() {
 
         @JavascriptInterface
         fun pauseNativeStream() {
+            SonaBridgeBus.logAudioEvent("UI", "NativePause")
             SonaBridgeBus.sendNativeAudioCommand(NativeAudioCommand.Pause)
         }
 
         @JavascriptInterface
         fun resumeNativeStream() {
+            SonaBridgeBus.markInAppPlayIntent("native_resume")
             SonaBridgeBus.sendNativeAudioCommand(NativeAudioCommand.Resume)
         }
 
         @JavascriptInterface
         fun stopNativeStream() {
+            SonaBridgeBus.logAudioEvent("UI", "NativeStop")
             SonaBridgeBus.sendNativeAudioCommand(NativeAudioCommand.Stop)
         }
 

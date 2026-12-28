@@ -26,6 +26,7 @@
       --glass-highlight: inset 0 1px 0 rgba(255, 255, 255, 0.13);
     }
     * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    button, a, [role="button"], input, select, textarea, label { touch-action: manipulation; }
     html, body {
       margin: 0; padding: 0;
       background: #17171f;
@@ -338,15 +339,85 @@
       animation: sonaMeshDriftB 16s ease-in-out infinite;
       will-change: transform;
     }
-    /* Pause offscreen fullPlayer animations & drop compositing cost when closed */
-    #fullPlayer.translate-y-full {
+    /* 120Hz GPU Sheet Transitions for #fullPlayer + #fpSheetBackdrop (fixes 0ms vanish on close & 1:1 finger drag) */
+    #fpSheetBackdrop {
+      transition: opacity 0.36s cubic-bezier(0.32, 0.72, 0, 1);
+      will-change: opacity;
+    }
+    #fpSheetBackdrop.fp-backdrop-open {
+      opacity: 1;
+    }
+    #fpSheetBackdrop.fp-dragging {
+      transition: none !important;
+    }
+    #fullPlayer {
+      transform: translate3d(0, 100%, 0);
       visibility: hidden;
       pointer-events: none;
+      overscroll-behavior: none;
+      will-change: transform;
+      transition: transform 0.36s cubic-bezier(0.32, 0.72, 0, 1), border-radius 0.24s ease, visibility 0s linear 0.36s;
     }
-    #fullPlayer.translate-y-full .sona-mesh-orb-a,
-    #fullPlayer.translate-y-full .sona-mesh-orb-b {
+    #fullPlayer.fp-open {
+      transform: translate3d(0, 0, 0);
+      visibility: visible;
+      pointer-events: auto;
+      transition: transform 0.38s cubic-bezier(0.32, 0.72, 0, 1), border-radius 0.24s ease, visibility 0s linear 0s;
+    }
+    #fullPlayer.fp-dragging {
+      transition: none !important;
+      border-top-left-radius: 26px;
+      border-top-right-radius: 26px;
+      box-shadow: 0 -18px 54px rgba(0, 0, 0, 0.62);
+    }
+    #fullPlayer:not(.fp-open) .sona-mesh-orb-a,
+    #fullPlayer:not(.fp-open) .sona-mesh-orb-b {
       animation-play-state: paused;
     }
+
+    /* Crisp 120Hz Directional Screen, Skin & Bottom-Sheet Transitions (GPU compositor ONLY: transform + opacity) */
+    @keyframes sonaSlideFromRight {
+      from { opacity: 0; transform: translate3d(16px, 0, 0); }
+      to   { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    @keyframes sonaSlideFromLeft {
+      from { opacity: 0; transform: translate3d(-16px, 0, 0); }
+      to   { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    @keyframes sonaDrillPush {
+      from { opacity: 0; transform: translate3d(24px, 0, 0) scale(0.992); }
+      to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @keyframes sonaDrillPop {
+      from { opacity: 0; transform: translate3d(-18px, 0, 0) scale(0.995); }
+      to   { opacity: 1; transform: translate3d(0, 0, 0) scale(1); }
+    }
+    @keyframes sonaStageEnter {
+      from { opacity: 0; transform: translate3d(0, 7px, 0); }
+      to   { opacity: 1; transform: translate3d(0, 0, 0); }
+    }
+    .sona-view-slide-right { animation: sonaSlideFromRight 0.20s cubic-bezier(0.22, 1, 0.36, 1); will-change: transform, opacity; }
+    .sona-view-slide-left  { animation: sonaSlideFromLeft  0.20s cubic-bezier(0.22, 1, 0.36, 1); will-change: transform, opacity; }
+    .sona-view-push        { animation: sonaDrillPush      0.22s cubic-bezier(0.22, 1, 0.36, 1); will-change: transform, opacity; }
+    .sona-view-pop         { animation: sonaDrillPop       0.20s cubic-bezier(0.22, 1, 0.36, 1); will-change: transform, opacity; }
+    .sona-stage-enter      { animation: sonaStageEnter     0.18s cubic-bezier(0.22, 1, 0.36, 1); will-change: transform, opacity; }
+
+    .nav-btn {
+      transition: background-color 0.18s ease, color 0.18s ease, transform 0.14s cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    .nav-btn:active {
+      transform: scale(0.93);
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .sona-view-slide-right, .sona-view-slide-left, .sona-view-push, .sona-view-pop, .sona-stage-enter, .sheet-slide {
+        animation: none !important;
+      }
+      #fullPlayer, #fullPlayer.fp-open, #fpSheetBackdrop {
+        transition-duration: 0.01s !important;
+      }
+    }
+
     /* Soft colored halo strictly behind crisp 1:1 album cover (never zooms or degrades cover pixels!) */
     .fp-cover-glow {
       position: absolute;
@@ -414,12 +485,29 @@
       border-color: rgba(255, 255, 255, 0.22);
     }
 
-    .sheet-slide {
-      animation: sheetUp 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+    .sheet-slide, .glass-modal {
+      animation: sheetUp 0.22s cubic-bezier(0.22, 1, 0.36, 1);
     }
     @keyframes sheetUp {
-      from { transform: translateY(28px); opacity: 0; }
-      to { transform: translateY(0); opacity: 1; }
+      from { transform: translate3d(0, 26px, 0); opacity: 0; }
+      to { transform: translate3d(0, 0, 0); opacity: 1; }
+    }
+    @keyframes sheetDown {
+      from { transform: translate3d(0, 0, 0); opacity: 1; }
+      to { transform: translate3d(0, 26px, 0); opacity: 0; }
+    }
+    @keyframes sheetBackdropOut {
+      from { opacity: 1; }
+      to { opacity: 0; }
+    }
+    .sheet-closing {
+      pointer-events: none;
+      animation: sheetBackdropOut 0.16s ease forwards;
+    }
+    .sheet-closing .sheet-slide,
+    .sheet-closing .glass-modal,
+    .sheet-closing > div {
+      animation: sheetDown 0.16s cubic-bezier(0.4, 0, 1, 1) forwards;
     }
 
     @keyframes floatUp {
@@ -429,33 +517,43 @@
     }
     .jam-float { position: absolute; bottom: 0; animation: floatUp 1.6s ease-out forwards; pointer-events: none; }
 
-    /* Mobile & Android APK GPU optimization: eliminate per-card backdrop-filter framebuffer copies on scroll */
+    /* Mobile & Android APK GPU optimization: eliminate per-card & full-player backdrop-filter / offscreen blur stalls */
     @media (max-width: 767px) {
       .ambient-layer { filter: blur(34px) saturate(1.45) brightness(0.54); }
-      .ambient-layer-fp { filter: blur(36px) saturate(1.68) brightness(0.40); }
+      .ambient-layer-fp { display: none !important; }
       .surface { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(27, 27, 36, 0.78); }
       .glass-card-quick { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(31, 31, 41, 0.80); }
       .glass-pill { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(34, 34, 46, 0.78); }
       .fp-ghost-btn { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(255, 255, 255, 0.11); }
+      .fp-top-pill, #fullPlayer [class*="backdrop-blur"] { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: rgba(18, 19, 28, 0.74); }
+      #appTopHeader { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: linear-gradient(180deg, rgba(20, 20, 28, 0.96) 0%, rgba(20, 20, 28, 0.82) 74%, rgba(20, 20, 28, 0) 100%) !important; }
+      #topSearchPill { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: rgba(10, 11, 16, 0.64); }
       .drive-fx-pill { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(255, 255, 255, 0.09); }
       .glass-bar { backdrop-filter: blur(14px) saturate(145%); -webkit-backdrop-filter: blur(14px) saturate(145%); background: rgba(22, 22, 30, 0.86); }
       .glass-modal { backdrop-filter: blur(16px) saturate(145%); -webkit-backdrop-filter: blur(16px) saturate(145%); background: rgba(24, 24, 34, 0.92); }
       .sona-dj-card { backdrop-filter: blur(16px) saturate(150%); -webkit-backdrop-filter: blur(16px) saturate(150%); }
       .drive-rail-dock { backdrop-filter: blur(14px) saturate(135%); -webkit-backdrop-filter: blur(14px) saturate(135%); background: rgba(12, 13, 21, 0.74); }
       .fp-cover-glow { filter: none; inset: -38px; opacity: 0.72; }
+      .fp-cover-reflection { filter: none; opacity: 0.30; mask-image: linear-gradient(180deg, transparent 50%, rgba(0,0,0,0.40) 100%); -webkit-mask-image: linear-gradient(180deg, transparent 50%, rgba(0,0,0,0.40) 100%); }
+      #fpAtmoHalo { filter: none !important; }
     }
     html.is-android-apk .ambient-layer { filter: blur(34px) saturate(1.45) brightness(0.54); }
-    html.is-android-apk .ambient-layer-fp { filter: blur(36px) saturate(1.68) brightness(0.40); }
+    html.is-android-apk .ambient-layer-fp { display: none !important; }
     html.is-android-apk .surface { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(27, 27, 36, 0.78); }
     html.is-android-apk .glass-card-quick { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(31, 31, 41, 0.80); }
     html.is-android-apk .glass-pill { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(34, 34, 46, 0.78); }
     html.is-android-apk .fp-ghost-btn { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(255, 255, 255, 0.11); }
+    html.is-android-apk .fp-top-pill, html.is-android-apk #fullPlayer [class*="backdrop-blur"] { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: rgba(18, 19, 28, 0.74); }
+    html.is-android-apk #appTopHeader { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: linear-gradient(180deg, rgba(20, 20, 28, 0.96) 0%, rgba(20, 20, 28, 0.82) 74%, rgba(20, 20, 28, 0) 100%) !important; }
+    html.is-android-apk #topSearchPill { backdrop-filter: none !important; -webkit-backdrop-filter: none !important; background: rgba(10, 11, 16, 0.64); }
     html.is-android-apk .drive-fx-pill { backdrop-filter: none; -webkit-backdrop-filter: none; background: rgba(255, 255, 255, 0.09); }
     html.is-android-apk .glass-bar { backdrop-filter: blur(14px) saturate(145%); -webkit-backdrop-filter: blur(14px) saturate(145%); background: rgba(22, 22, 30, 0.86); }
     html.is-android-apk .glass-modal { backdrop-filter: blur(16px) saturate(145%); -webkit-backdrop-filter: blur(16px) saturate(145%); background: rgba(24, 24, 34, 0.92); }
     html.is-android-apk .sona-dj-card { backdrop-filter: blur(16px) saturate(150%); -webkit-backdrop-filter: blur(16px) saturate(150%); }
     html.is-android-apk .drive-rail-dock { backdrop-filter: blur(14px) saturate(135%); -webkit-backdrop-filter: blur(14px) saturate(135%); background: rgba(12, 13, 21, 0.74); }
     html.is-android-apk .fp-cover-glow { filter: none; inset: -38px; opacity: 0.72; }
+    html.is-android-apk .fp-cover-reflection { filter: none; opacity: 0.30; mask-image: linear-gradient(180deg, transparent 50%, rgba(0,0,0,0.40) 100%); -webkit-mask-image: linear-gradient(180deg, transparent 50%, rgba(0,0,0,0.40) 100%); }
+    html.is-android-apk #fpAtmoHalo { filter: none !important; }
 
     /* ==================== SONA DRIVE — OPCIÓN C: HORIZONTE + CARRIL DE PORTADAS ==================== */
     #carStage {
@@ -681,7 +779,7 @@
   <div id="appShellRight" class="relative z-10 min-h-dvh lg:pl-[264px] transition-[padding] duration-300">
 
     <!-- ==================== STICKY MINIMAL GLASS HEADER ==================== -->
-    <header class="sticky top-0 z-30 pt-[max(8px,env(safe-area-inset-top))] px-3.5 lg:px-6 pb-2.5" style="background: linear-gradient(180deg, rgba(22, 22, 30, 0.72) 0%, rgba(22, 22, 30, 0.25) 75%, transparent 100%); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);">
+    <header id="appTopHeader" class="sticky top-0 z-30 pt-[max(8px,env(safe-area-inset-top))] px-3.5 lg:px-6 pb-2.5" style="background: linear-gradient(180deg, rgba(22, 22, 30, 0.72) 0%, rgba(22, 22, 30, 0.25) 75%, transparent 100%); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);">
       <div class="max-w-6xl mx-auto flex items-center gap-3">
         <!-- Mobile Brand SONA -->
         <button id="brandHomeBtn" class="lg:hidden flex items-center gap-2 shrink-0 group">
@@ -699,7 +797,7 @@
         </div>
 
         <!-- Centered Frosted Search Pill -->
-        <div class="flex-1 min-w-0 lg:max-w-md lg:mx-auto flex items-center gap-2 sm:gap-2.5 bg-black/25 hover:bg-black/32 focus-within:bg-black/42 focus-within:border-white/28 border border-white/[0.11] rounded-full px-3 sm:px-4 py-2 backdrop-blur-xl transition shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
+        <div id="topSearchPill" class="flex-1 min-w-0 lg:max-w-md lg:mx-auto flex items-center gap-2 sm:gap-2.5 bg-black/25 hover:bg-black/32 focus-within:bg-black/42 focus-within:border-white/28 border border-white/[0.11] rounded-full px-3 sm:px-4 py-2 backdrop-blur-xl transition shadow-[inset_0_1px_0_rgba(255,255,255,0.08)]">
           <svg class="w-4 h-4 text-white/50 shrink-0" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
           <input id="globalSearchInput" type="search" autocomplete="off" spellcheck="false"
             placeholder="Artistas, álbumes, canciones o radios..."
@@ -1856,7 +1954,8 @@
   </div>
 
   <!-- ==================== FULL PLAYER OVERLAY — OPCIÓN 3: GALERÍA REFLEJO (B&O / SONOS) ==================== -->
-  <div id="fullPlayer" data-mode="immersive" class="fixed inset-0 z-50 h-dvh w-full overflow-hidden translate-y-full transition-transform duration-300 ease-out bg-[#08090f]">
+  <div id="fpSheetBackdrop" class="fixed inset-0 z-[49] bg-black/65 pointer-events-none opacity-0" aria-hidden="true"></div>
+  <div id="fullPlayer" data-mode="immersive" class="fixed inset-0 z-50 h-dvh w-full overflow-hidden bg-[#08090f]">
     <!-- LIVING CHROMATIC MESH BACKDROP (color ONLY — never stretches or zooms the cover image!) -->
     <div class="absolute inset-0 pointer-events-none overflow-hidden z-0">
       <img id="fpAmbA" alt="" class="ambient-layer-fp opacity-0" />
@@ -1869,19 +1968,22 @@
       <div class="absolute inset-0" style="background: radial-gradient(circle at 50% 34%, transparent 0%, rgba(7,8,14,0.42) 58%, rgba(6,7,12,0.92) 100%);"></div>
     </div>
 
-    <div class="relative z-10 w-full max-w-5xl mx-auto h-full px-3 sm:px-6 lg:px-8 pt-[max(12px,env(safe-area-inset-top))] pb-[max(12px,env(safe-area-inset-bottom))] flex flex-col justify-between gap-2 lg:gap-3 overflow-hidden">
+    <div class="relative z-10 w-full max-w-5xl mx-auto h-full px-3 sm:px-6 lg:px-8 pt-[max(8px,env(safe-area-inset-top))] pb-[max(12px,env(safe-area-inset-bottom))] flex flex-col justify-between gap-1.5 lg:gap-3 overflow-hidden">
 
-      <!-- Minimal Floating Top Bar (ONE unified 4-tab mode pill) -->
+      <!-- Minimal Floating Top Bar + Pull-Down Handle Pill -->
       <div class="relative shrink-0">
+        <div id="fpDragHandle" class="lg:hidden w-full flex justify-center pt-0.5 pb-1.5 cursor-grab active:cursor-grabbing touch-none" aria-hidden="true">
+          <span class="w-9 h-1 rounded-full bg-white/28"></span>
+        </div>
         <div class="flex items-center justify-between gap-1.5 sm:gap-2">
           <div class="flex items-center gap-2.5 min-w-0">
-            <button id="closePlayerBtn" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/30 hover:bg-black/45 border border-white/[0.12] backdrop-blur-xl flex items-center justify-center text-white shrink-0 transition" title="Cerrar">
+            <button id="closePlayerBtn" class="fp-top-pill w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/30 hover:bg-black/45 border border-white/[0.12] backdrop-blur-xl flex items-center justify-center text-white shrink-0 transition" title="Bajar reproductor">
               <svg class="w-4 h-4 sm:w-5 sm:h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M6 9l6 6 6-6"/></svg>
             </button>
             <span id="fpTopSource" class="hidden sm:inline text-[12px] font-medium tracking-wide text-white/65 truncate max-w-[220px]">SONA</span>
           </div>
 
-          <div class="flex items-center gap-0.5 sm:gap-1 bg-black/32 border border-white/[0.12] backdrop-blur-2xl rounded-full p-0.5 sm:p-1">
+          <div class="fp-top-pill flex items-center gap-0.5 sm:gap-1 bg-black/32 border border-white/[0.12] backdrop-blur-2xl rounded-full p-0.5 sm:p-1">
             <button class="skin-btn px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10.5px] sm:text-[11.5px] btn-ice shrink-0 transition" data-skin="immersive">Galería</button>
             <button class="skin-btn px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10.5px] sm:text-[11.5px] font-medium text-white/75 hover:text-white shrink-0 transition" data-skin="lyrics">Letra</button>
             <button class="skin-btn px-2 sm:px-3.5 py-1 sm:py-1.5 rounded-full text-[10.5px] sm:text-[11.5px] font-medium text-white/75 hover:text-white shrink-0 transition" data-skin="atmosphere">Atmósfera</button>
@@ -1889,10 +1991,13 @@
           </div>
 
           <div class="flex items-center gap-1 sm:gap-1.5 shrink-0">
-            <button id="fpTimerBtn" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/30 hover:bg-black/45 border border-white/[0.12] backdrop-blur-xl flex items-center justify-center text-white/85 hover:text-white transition" title="Temporizador">
+            <button id="fpQuickSearchBtn" class="fp-top-pill w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/30 hover:bg-black/45 border border-white/[0.12] backdrop-blur-xl flex items-center justify-center text-white/85 hover:text-white transition" title="Bajar y buscar canciones">
+              <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/></svg>
+            </button>
+            <button id="fpTimerBtn" class="fp-top-pill w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/30 hover:bg-black/45 border border-white/[0.12] backdrop-blur-xl flex items-center justify-center text-white/85 hover:text-white transition" title="Temporizador">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 1.5M9 2h6"/></svg>
             </button>
-            <button id="fpMoreBtn" class="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/30 hover:bg-black/45 border border-white/[0.12] backdrop-blur-xl flex items-center justify-center text-white transition" title="Más opciones (12 acciones)">
+            <button id="fpMoreBtn" class="fp-top-pill w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-black/30 hover:bg-black/45 border border-white/[0.12] backdrop-blur-xl flex items-center justify-center text-white transition" title="Más opciones (12 acciones)">
               <svg class="w-4 h-4" viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>
             </button>
           </div>
@@ -1910,7 +2015,7 @@
 
         <!-- 1. GALERÍA REFLEJO: CRISP 1:1 NATIVE COVER + GLASS FLOOR REFLECTION + FLOATING LYRIC WHISPER -->
         <div id="skin-immersive" class="w-full h-full flex flex-col items-center justify-center min-h-0">
-          <div id="fpGestureZone" class="w-full flex flex-col items-center justify-center cursor-pointer select-none touch-pan-y" title="Doble toque para letra · desliza para cambiar">
+          <div id="fpGestureZone" class="w-full flex flex-col items-center justify-center cursor-pointer select-none touch-none" title="Desliza abajo para minimizar · lateral para cambiar · doble toque para letra">
             <div id="fpGalleryStage" class="relative flex flex-col items-center transition-transform duration-300 ease-out">
               <!-- Soft colored halo strictly behind the crisp cover (never touches pixels!) -->
               <div class="fp-cover-glow"></div>
@@ -3031,6 +3136,9 @@
         HIFI_STATIONS[5],
         URBAN_RADIOS_ES[2]
       ].filter(Boolean);
+      const sig = `${recentHistory.length}||` + items.map(t => `${t.id}:${t.title}:${t.cover || ''}`).join('|');
+      if (box.dataset.renderSig === sig) return;
+      box.dataset.renderSig = sig;
       if (sub) {
         sub.textContent = recentHistory.length
           ? 'Retoma al instante canciones, sesiones y radios'
@@ -3556,17 +3664,32 @@
 
     function renderDjQueue() {
       const next = getNextUpItem(false);
-      if (next) {
-        document.getElementById('fpNextCover').innerHTML = coverHTML(next.cover);
-        document.getElementById('fpNextTitle').textContent = `${next.title} · ${next.artist}`;
-      } else {
-        const endLbl = state.repeatMode === 'one' ? 'Repetir canción en bucle' : (state.repeatMode === 'all' ? 'Volverá a empezar la lista' : (state.repeatMode === 'autoplay' ? 'Sugerencias automáticas al terminar' : 'Fin de la cola'));
-        document.getElementById('fpNextCover').innerHTML = coverHTML(state.current?.cover || FALLBACK_ART);
-        document.getElementById('fpNextTitle').textContent = endLbl;
+      const nextCoverEl = document.getElementById('fpNextCover');
+      const nextTitleEl = document.getElementById('fpNextTitle');
+      if (nextCoverEl && nextTitleEl) {
+        const nextCov = next ? next.cover : (state.current?.cover || FALLBACK_ART);
+        const nextTxt = next ? `${next.title} · ${next.artist}` : (
+          state.repeatMode === 'one' ? 'Repetir canción en bucle'
+            : (state.repeatMode === 'all' ? 'Volverá a empezar la lista'
+              : (state.repeatMode === 'autoplay' ? 'Sugerencias automáticas al terminar' : 'Fin de la cola'))
+        );
+        const nextSig = `${nextCov}||${nextTxt}`;
+        if (nextCoverEl.dataset.renderSig !== nextSig) {
+          nextCoverEl.dataset.renderSig = nextSig;
+          nextCoverEl.innerHTML = coverHTML(nextCov);
+          nextTitleEl.textContent = nextTxt;
+        }
       }
-      if (typeof renderCarNowRecentStrip === 'function') renderCarNowRecentStrip();
+      if (state.carMode && typeof renderCarNowRecentStrip === 'function') renderCarNowRecentStrip();
       const box = document.getElementById('djQueueList');
       if (!box) return;
+      if (state.activeTab !== 'hub') {
+        box.dataset.renderSig = '';
+        return;
+      }
+      const qSig = djUpNextQueue.slice(0, 18).map(it => `${it.id}:${it.title}:${it.cover || ''}`).join('|');
+      if (box.dataset.renderSig === qSig) return;
+      box.dataset.renderSig = qSig;
       box.innerHTML = djUpNextQueue.length ? djUpNextQueue.slice(0, 18).map((it, i) => `
         <div class="flex items-center gap-3 p-2 rounded-2xl ${i===0?'bg-[#dfd9fa]/12 border border-[#dfd9fa]/40':'glass-card-quick'}">
           <span class="w-5 text-center text-[11px] font-mono ${i===0?'text-ice font-bold':'text-white/50'}">${i===0?'B':i+1}</span>
@@ -5137,27 +5260,137 @@
       animLoopRafId = requestAnimationFrame(animLoop);
     }
 
-    // ==================== GALERÍA COVER GESTURES (SWIPE PREV/NEXT + DOUBLE-TAP TO LYRICS) ====================
+    // ==================== FULL PLAYER 1:1 SHEET PULL-DOWN + COVER SWIPE + MINI-PLAYER SWIPE ====================
     (function setupFullBleedGestures() {
+      const fp = document.getElementById('fullPlayer');
+      const backdrop = document.getElementById('fpSheetBackdrop');
       const zone = document.getElementById('fpGestureZone');
       const stageEl = document.getElementById('fpGalleryStage');
       const lyrStage = document.getElementById('skin-lyrics');
-      if (zone) {
-        let sx = 0, sy = 0, dragging = false, lastTap = 0;
-        zone.addEventListener('pointerdown', e => { sx = e.clientX; sy = e.clientY; dragging = true; });
-        zone.addEventListener('pointermove', e => {
-          if (!dragging || !stageEl) return;
-          const dx = e.clientX - sx;
-          if (Math.abs(dx) > 14) {
-            stageEl.style.transform = `translateX(${Math.max(-44, Math.min(44, dx * 0.35)).toFixed(1)}px)`;
+      const mini = document.getElementById('miniPlayer');
+      let sheetPullActive = false;
+      let lastSheetDragEndMs = 0;
+
+      // 1. 1:1 Vertical Pull-Down-to-Dismiss Sheet Physics on #fullPlayer
+      if (fp) {
+        let sx = 0, sy = 0, lastY = 0, lastT = 0, vy = 0, pullY = 0;
+        let tracking = false, axis = null, inLyricsList = null;
+
+        fp.addEventListener('touchstart', e => {
+          if (!state.playerOpen || e.touches.length !== 1) { tracking = false; return; }
+          if (e.target.closest('input, textarea, select, #sonaVidHud')) { tracking = false; return; }
+          const t = e.touches[0];
+          sx = t.clientX;
+          sy = t.clientY;
+          lastY = sy;
+          lastT = performance.now();
+          vy = 0;
+          pullY = 0;
+          axis = null;
+          inLyricsList = e.target.closest('#fpLyricsList');
+          tracking = true;
+        }, { passive: true });
+
+        fp.addEventListener('touchmove', e => {
+          if (!tracking || e.touches.length !== 1 || axis === 'ignore' || axis === 'x') return;
+          const t = e.touches[0];
+          const dx = t.clientX - sx;
+          const dy = t.clientY - sy;
+
+          if (!axis) {
+            if (Math.hypot(dx, dy) < 9) return;
+            if (Math.abs(dx) >= Math.abs(dy) * 0.95) { axis = 'x'; return; }
+            if (dy <= 0) { axis = 'ignore'; return; }
+            if (inLyricsList && inLyricsList.scrollTop > 2) { axis = 'ignore'; return; }
+            axis = 'y';
+            sheetPullActive = true;
+            if (stageEl) stageEl.style.transform = '';
+            fp.classList.add('fp-dragging');
+            if (backdrop) backdrop.classList.add('fp-dragging');
+            if (state.skin === 'video') {
+              const ytL = document.getElementById('ytGlobalLayer');
+              if (ytL) ytL.style.opacity = '0';
+            }
           }
+
+          if (axis === 'y') {
+            if (e.cancelable) e.preventDefault();
+            const now = performance.now();
+            const dt = Math.max(1, now - lastT);
+            const instVy = (t.clientY - lastY) / dt;
+            vy = vy * 0.45 + instVy * 0.55;
+            lastY = t.clientY;
+            lastT = now;
+
+            pullY = Math.max(0, dy);
+            const vh = window.innerHeight || 844;
+            const prog = Math.min(1, pullY / (vh * 0.72));
+            const sc = 1 - prog * 0.032;
+            fp.style.transform = `translate3d(0, ${pullY.toFixed(1)}px, 0) scale(${sc.toFixed(4)})`;
+            if (backdrop) backdrop.style.opacity = String(Math.max(0, 1 - prog * 1.15).toFixed(3));
+          }
+        }, { passive: false });
+
+        const finishSheetTouch = isCancel => {
+          if (!tracking) return;
+          tracking = false;
+          if (axis !== 'y') { axis = null; return; }
+          axis = null;
+          sheetPullActive = false;
+          lastSheetDragEndMs = performance.now();
+          const vh = window.innerHeight || 844;
+          const shouldClose = !isCancel && (pullY > Math.min(125, vh * 0.17) || (pullY > 26 && vy > 0.46));
+
+          fp.classList.remove('fp-dragging');
+          if (backdrop) {
+            backdrop.classList.remove('fp-dragging');
+            backdrop.style.opacity = '';
+          }
+          fp.style.transform = '';
+
+          const ytL = document.getElementById('ytGlobalLayer');
+          if (ytL) ytL.style.opacity = '';
+
+          if (shouldClose) {
+            setPlayerOpen(false);
+          } else if (state.skin === 'video') {
+            setTimeout(syncYouTubePosition, 380);
+          }
+        };
+
+        fp.addEventListener('touchend', () => finishSheetTouch(false), { passive: true });
+        fp.addEventListener('touchcancel', () => finishSheetTouch(true), { passive: true });
+        fp.addEventListener('click', e => {
+          if (performance.now() - lastSheetDragEndMs < 280) {
+            e.stopPropagation();
+            e.preventDefault();
+          }
+        }, true);
+      }
+
+      // 2. Horizontal Cover Swipe (Prev/Next) + Double-Tap to Lyrics on #fpGestureZone
+      if (zone) {
+        let sx = 0, sy = 0, dragging = false, horizLocked = false, lastTap = 0;
+        zone.addEventListener('pointerdown', e => {
+          sx = e.clientX; sy = e.clientY; dragging = true; horizLocked = false;
         });
-        const resetDrag = () => { dragging = false; if (stageEl) stageEl.style.transform = ''; };
-        zone.addEventListener('pointerup', e => {
-          if (!dragging) return;
+        zone.addEventListener('pointermove', e => {
+          if (!dragging || sheetPullActive || !stageEl) return;
           const dx = e.clientX - sx, dy = e.clientY - sy;
+          if (!horizLocked) {
+            if (Math.hypot(dx, dy) < 12) return;
+            if (Math.abs(dx) > Math.abs(dy) * 1.15) horizLocked = true;
+            else { dragging = false; stageEl.style.transform = ''; return; }
+          }
+          stageEl.style.transform = `translate3d(${Math.max(-44, Math.min(44, dx * 0.35)).toFixed(1)}px, 0, 0)`;
+        });
+        const resetDrag = () => { dragging = false; horizLocked = false; if (stageEl) stageEl.style.transform = ''; };
+        zone.addEventListener('pointerup', e => {
+          if (!dragging || sheetPullActive) { resetDrag(); return; }
+          const dx = e.clientX - sx, dy = e.clientY - sy;
+          const wasHoriz = horizLocked;
           resetDrag();
-          if (Math.abs(dx) > 54 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+          if (wasHoriz && Math.abs(dx) > 52 && Math.abs(dx) > Math.abs(dy) * 1.25) {
             if (dx < 0) nextItem(false);
             else prevItem();
             return;
@@ -5171,16 +5404,49 @@
         zone.addEventListener('pointerleave', resetDrag);
         zone.addEventListener('pointercancel', resetDrag);
       }
+
+      // 3. Double-Tap on Lyrics Stage to return to Galería
       if (lyrStage) {
         let bx = 0, by = 0, bTap = 0;
         lyrStage.addEventListener('pointerdown', e => { bx = e.clientX; by = e.clientY; });
         lyrStage.addEventListener('pointerup', e => {
-          if (e.target.closest('button')) return;
+          if (sheetPullActive || e.target.closest('button')) return;
           if (Math.abs(e.clientX - bx) > 14 || Math.abs(e.clientY - by) > 14) return;
           const now = performance.now();
           if (now - bTap < 340) { bTap = 0; setSkin('immersive'); }
           else bTap = now;
         });
+      }
+
+      // 4. Swipe-Up to Open & Horizontal Swipe Prev/Next on #miniPlayer
+      if (mini) {
+        let msx = 0, msy = 0, mTrack = false, mHandledMs = 0;
+        mini.addEventListener('touchstart', e => {
+          if (e.touches.length !== 1) return;
+          msx = e.touches[0].clientX;
+          msy = e.touches[0].clientY;
+          mTrack = !e.target.closest('button');
+        }, { passive: true });
+        mini.addEventListener('touchend', e => {
+          if (!e.changedTouches?.length) return;
+          const dx = e.changedTouches[0].clientX - msx;
+          const dy = e.changedTouches[0].clientY - msy;
+          if (dy < -22 && Math.abs(dy) > Math.abs(dx) * 1.1) {
+            mHandledMs = performance.now();
+            setPlayerOpen(true);
+          } else if (mTrack && Math.abs(dx) > 48 && Math.abs(dx) > Math.abs(dy) * 1.3) {
+            mHandledMs = performance.now();
+            if (dx < 0) nextItem(false);
+            else prevItem();
+          }
+          mTrack = false;
+        }, { passive: true });
+        mini.addEventListener('click', e => {
+          if (performance.now() - mHandledMs < 300) {
+            e.stopPropagation();
+            e.preventDefault();
+          }
+        }, true);
       }
     })();
 
@@ -6343,10 +6609,11 @@
       lastAmbUrl = url;
       const nextSlot = ambSlot === 0 ? 1 : 0;
       const showA = nextSlot === 0;
+      const lite = isAndroidOrMobileLite();
       const gNext = document.getElementById(showA ? 'ambImgA' : 'ambImgB');
       const gPrev = document.getElementById(showA ? 'ambImgB' : 'ambImgA');
-      const fNext = document.getElementById(showA ? 'fpAmbA' : 'fpAmbB');
-      const fPrev = document.getElementById(showA ? 'fpAmbB' : 'fpAmbA');
+      const fNext = lite ? null : document.getElementById(showA ? 'fpAmbA' : 'fpAmbB');
+      const fPrev = lite ? null : document.getElementById(showA ? 'fpAmbB' : 'fpAmbA');
       const aNext = document.getElementById(showA ? 'aaAmbImg' : 'aaAmbImgB');
       const aPrev = document.getElementById(showA ? 'aaAmbImgB' : 'aaAmbImg');
 
@@ -6396,9 +6663,16 @@
       const box = document.getElementById('sidebarSavedList');
       const favBadge = document.getElementById('sideFavCount');
       const qlFavSub = document.getElementById('qlFavsSub');
-      if (favBadge) favBadge.textContent = String(favItems.length);
-      if (qlFavSub) qlFavSub.textContent = `${favItems.length} ${favItems.length === 1 ? 'canción' : 'canciones'}`;
+      const favCountStr = String(favItems.length);
+      if (favBadge && favBadge.textContent !== favCountStr) favBadge.textContent = favCountStr;
+      const favSubStr = `${favItems.length} ${favItems.length === 1 ? 'canción' : 'canciones'}`;
+      if (qlFavSub && qlFavSub.textContent !== favSubStr) qlFavSub.textContent = favSubStr;
       if (!box) return;
+      // Skip hidden desktop sidebar DOM rebuild on mobile / Android APK viewports (< 1024px)
+      if (window.innerWidth < 1024) {
+        box.dataset.renderSig = '';
+        return;
+      }
 
       const entries = [
         ...userPlaylists.map(pl => ({
@@ -6413,6 +6687,10 @@
         { kind: 'radio', idx: 1, title: URBAN_RADIOS_ES[1].title, sub: 'Radio en directo', cover: URBAN_RADIOS_ES[1].cover, round: true },
         { kind: 'hifi', idx: 0, title: HIFI_STATIONS[0].title, sub: 'Hi-Fi 320k', cover: HIFI_STATIONS[0].cover, round: true }
       ];
+
+      const sig = entries.map(e => `${e.kind}:${e.id ?? e.idx}:${e.title}:${e.sub}:${e.cover || ''}`).join('|');
+      if (box.dataset.renderSig === sig) return;
+      box.dataset.renderSig = sig;
 
       box.innerHTML = entries.map((e, i) => `
         <button class="sb-saved-row w-full px-2 py-1.5 rounded-[12px] hover:bg-white/[0.09] flex items-center gap-2.5 text-left transition group" data-i="${i}" title="${esc(e.title)}">
@@ -6673,33 +6951,63 @@
     }, 500);
 
     // ==================== NAVIGATION, FULL-BLEED PRESENTATIONS & MODALS ====================
-    function switchTab(tab, scrollTop = true) {
-      if (!isHistoryNav && tab !== state.activeTab) {
+    const SONA_TAB_ORDER = { home: 0, search: 1, radios: 2, maxiflaix: 3, hub: 4, mobile: 5 };
+    const SONA_DRILL_TABS = new Set(['artist', 'album', 'playlist']);
+    const SONA_VIEW_ANIMS = ['sona-view-slide-right', 'sona-view-slide-left', 'sona-view-push', 'sona-view-pop'];
+    let rootScrollLockTimer = 0;
+
+    function triggerStageEnter(el) {
+      if (!el) return;
+      el.classList.remove('sona-stage-enter');
+      el.classList.add('sona-stage-enter');
+      el.addEventListener('animationend', () => el.classList.remove('sona-stage-enter'), { once: true });
+    }
+
+    function switchTab(tab, scrollTop = true, opts = {}) {
+      const prevTab = state.activeTab;
+      const wasCarMode = state.carMode;
+      if (!isHistoryNav && tab !== prevTab) {
         navHistory = navHistory.slice(0, navHistIdx + 1);
         navHistory.push(tab);
         navHistIdx = navHistory.length - 1;
       }
       updateHistoryButtons();
 
-      const wasMobileTab = state.activeTab === 'mobile';
-      state.activeTab = tab; state.carMode = false;
-      if (typeof syncRootScrollLock === 'function') syncRootScrollLock();
+      const wasMobileTab = prevTab === 'mobile';
+      state.activeTab = tab;
+      state.carMode = false;
+      if (wasCarMode && typeof syncRootScrollLock === 'function') syncRootScrollLock();
       if (tab !== 'playlist') activePlaylistCtx = null;
       document.getElementById('carStage').classList.add('hidden');
       document.getElementById('mainContent').classList.remove('hidden');
+
+      let animCls = '';
+      if (tab !== prevTab && !opts?.skipAnim) {
+        if (SONA_DRILL_TABS.has(tab)) animCls = 'sona-view-push';
+        else if (SONA_DRILL_TABS.has(prevTab)) animCls = 'sona-view-pop';
+        else animCls = (SONA_TAB_ORDER[tab] ?? 0) >= (SONA_TAB_ORDER[prevTab] ?? 0) ? 'sona-view-slide-right' : 'sona-view-slide-left';
+      }
+
       ['home', 'search', 'artist', 'album', 'playlist', 'radios', 'maxiflaix', 'hub', 'mobile'].forEach(t => {
         const vEl = document.getElementById(`view-${t}`);
-        if (vEl) vEl.classList.toggle('hidden', t !== tab);
+        if (!vEl) return;
+        const isTarget = t === tab;
+        vEl.classList.toggle('hidden', !isTarget);
+        vEl.classList.remove(...SONA_VIEW_ANIMS);
+        if (isTarget && animCls) {
+          vEl.classList.add(animCls);
+          vEl.addEventListener('animationend', () => vEl.classList.remove(...SONA_VIEW_ANIMS), { once: true });
+        }
       });
 
       document.querySelectorAll('.nav-btn').forEach(b => {
-        const active = b.dataset.tab === tab || ((tab === 'artist' || tab === 'album' || tab === 'playlist') && b.dataset.tab === prevTabStack);
+        const active = b.dataset.tab === tab || (SONA_DRILL_TABS.has(tab) && b.dataset.tab === prevTabStack);
         b.className = active
           ? 'nav-btn py-1.5 rounded-2xl flex flex-col items-center justify-center gap-1 bg-white/[0.14] text-ice'
           : 'nav-btn py-1.5 rounded-2xl flex flex-col items-center justify-center gap-1 text-white/60 hover:text-white';
       });
       document.querySelectorAll('.side-nav-btn').forEach(b => {
-        const active = b.dataset.tab === tab || ((tab === 'artist' || tab === 'album' || tab === 'playlist') && b.dataset.tab === prevTabStack);
+        const active = b.dataset.tab === tab || (SONA_DRILL_TABS.has(tab) && b.dataset.tab === prevTabStack);
         b.className = active
           ? 'side-nav-btn sb-item w-full px-3 py-2.5 rounded-[14px] flex items-center gap-3 text-[13.5px] font-semibold bg-white/[0.15] text-white transition shadow-[inset_0_1px_0_rgba(255,255,255,0.12)]'
           : 'side-nav-btn sb-item w-full px-3 py-2.5 rounded-[14px] flex items-center gap-3 text-[13.5px] font-medium text-white/65 hover:text-white hover:bg-white/[0.08] transition';
@@ -6728,16 +7036,26 @@
       if (tab === 'mobile' && typeof openMobilePreviewTab === 'function') openMobilePreviewTab();
       if (wasMobileTab && tab !== 'mobile' && typeof pauseMobilePreviewIframe === 'function') pauseMobilePreviewIframe();
       if (scrollTop) window.scrollTo({ top: 0, behavior: 'instant' });
-      syncYouTubePosition();
+      const ytL = document.getElementById('ytGlobalLayer');
+      if ((state.playerOpen && state.skin === 'video') || (ytL && !ytL.classList.contains('yt-parked'))) {
+        syncYouTubePosition();
+      }
     }
 
     function setStudioSub(sub) {
+      const changed = state.studioSub !== sub;
       state.studioSub = sub;
-      ['dj', 'reverb', 'eq', 'radar', 'jam', 'bt', 'settings'].forEach(s => document.getElementById(`st-${s}`).classList.toggle('hidden', s !== sub));
+      ['dj', 'reverb', 'eq', 'radar', 'jam', 'bt', 'settings'].forEach(s => {
+        const el = document.getElementById(`st-${s}`);
+        if (!el) return;
+        const active = s === sub;
+        el.classList.toggle('hidden', !active);
+        if (active && changed) triggerStageEnter(el);
+      });
       document.querySelectorAll('.studio-tab').forEach(b => {
         b.className = b.dataset.st === sub
-          ? 'studio-tab px-3.5 py-2 rounded-full text-[12px] btn-ice shrink-0'
-          : 'studio-tab px-3.5 py-2 rounded-full text-[12px] font-medium glass-pill text-white/80 shrink-0';
+          ? 'studio-tab px-3.5 py-2 rounded-full text-[12px] btn-ice shrink-0 transition'
+          : 'studio-tab px-3.5 py-2 rounded-full text-[12px] font-medium glass-pill text-white/80 shrink-0 transition';
       });
       if (sub === 'jam') renderFavs();
       if (sub === 'dj') { updateDeckCards(); renderDjQueue(); }
@@ -6752,13 +7070,17 @@
       const normalized = sk === 'flagship' ? 'immersive'
         : (sk === 'vinyl' || sk === 'spectrum' ? 'atmosphere' : sk);
       const valid = ['immersive', 'lyrics', 'atmosphere', 'video'].includes(normalized) ? normalized : 'immersive';
+      const changed = state.skin !== valid;
       state.skin = valid;
       state.mediaMode = valid === 'video' ? 'video' : 'audio';
       const fp = document.getElementById('fullPlayer');
       if (fp) fp.dataset.mode = valid;
       ['immersive', 'lyrics', 'atmosphere', 'video'].forEach(s => {
         const el = document.getElementById(`skin-${s}`);
-        if (el) el.classList.toggle('hidden', s !== valid);
+        if (!el) return;
+        const active = s === valid;
+        el.classList.toggle('hidden', !active);
+        if (active && changed && valid !== 'video') triggerStageEnter(el);
       });
       document.querySelectorAll('.skin-btn').forEach(b => {
         b.className = b.dataset.skin === valid
@@ -6777,16 +7099,29 @@
 
     function syncRootScrollLock() {
       const locked = Boolean(state.playerOpen || state.carMode);
-      document.documentElement.style.overflow = locked ? 'hidden' : '';
-      document.body.style.overflow = locked ? 'hidden' : '';
+      const nextVal = locked ? 'hidden' : '';
+      if (document.documentElement.style.overflow !== nextVal) {
+        document.documentElement.style.overflow = nextVal;
+        document.body.style.overflow = nextVal;
+      }
     }
 
     function setPlayerOpen(open) {
-      state.playerOpen = open;
+      const nextOpen = Boolean(open);
+      state.playerOpen = nextOpen;
       const fp = document.getElementById('fullPlayer');
-      fp.classList.toggle('translate-y-full', !open);
-      fp.classList.toggle('translate-y-0', open);
-      if (open) {
+      const backdrop = document.getElementById('fpSheetBackdrop');
+      if (fp) {
+        fp.classList.remove('fp-dragging', 'translate-y-full', 'translate-y-0');
+        fp.style.transform = '';
+        fp.classList.toggle('fp-open', nextOpen);
+      }
+      if (backdrop) {
+        backdrop.classList.remove('fp-dragging');
+        backdrop.style.opacity = '';
+        backdrop.classList.toggle('fp-backdrop-open', nextOpen);
+      }
+      if (nextOpen) {
         if (!state.current) {
           const showcase = recentHistory[0] || maxiFlaixEps[0] || URBAN_RADIOS_ES[1];
           if (showcase?.cover) {
@@ -6812,16 +7147,24 @@
           }
         }
         ensureAnimLoop();
+      } else if (state.skin === 'video') {
+        syncYouTubePosition();
       }
-      syncRootScrollLock();
-      setTimeout(syncYouTubePosition, 320);
-      syncYouTubePosition();
+      // Defer root scroll-lock & layout rect read until after the 360ms GPU slide settles (0ms Frame-0 reflow!)
+      clearTimeout(rootScrollLockTimer);
+      rootScrollLockTimer = setTimeout(() => {
+        syncRootScrollLock();
+        if (state.skin === 'video') syncYouTubePosition();
+      }, 390);
     }
 
     function renderFavs() {
       const box = document.getElementById('favsList');
       renderSidebarSaved();
       if (!box) return;
+      const sig = favItems.map(t => `${t.id}:${t.title}:${t.cover || ''}`).join('|');
+      if (box.dataset.renderSig === sig) return;
+      box.dataset.renderSig = sig;
       box.innerHTML = favItems.length ? favItems.map((t, i) => `
         <div class="w-full flex items-center gap-2 p-1.5 rounded-2xl hover:bg-white/[0.08] transition">
           <button class="fav-it flex-1 min-w-0 flex items-center gap-3 text-left" data-i="${i}">
@@ -6840,8 +7183,15 @@
       const grid = document.getElementById('homePinnedGrid');
       renderSidebarSaved();
       if (!wrap || !grid) return;
-      if (!pinnedItems.length) { wrap.classList.add('hidden'); return; }
+      if (!pinnedItems.length) {
+        wrap.classList.add('hidden');
+        grid.dataset.renderSig = '';
+        return;
+      }
       wrap.classList.remove('hidden');
+      const sig = pinnedItems.map(it => `${it.kind || 't'}:${it.id}:${it.title}:${it.cover || ''}`).join('|');
+      if (grid.dataset.renderSig === sig) return;
+      grid.dataset.renderSig = sig;
       grid.innerHTML = pinnedItems.map((it, i) => `
         <div class="glass-card-quick rounded-[14px] p-2 pr-2.5 flex items-center gap-2.5">
           <button class="pin-play flex-1 min-w-0 flex items-center gap-2.5 text-left" data-i="${i}">
@@ -6892,6 +7242,9 @@
       const shelf = document.getElementById('homePlaylistsShelf');
       renderSidebarSaved();
       if (!shelf) return;
+      const sig = `${favItems.length}||` + userPlaylists.map(pl => `${pl.id}:${pl.name}:${pl.tracks.length}:${pl.tracks[0]?.cover || pl.cover || ''}`).join('|');
+      if (shelf.dataset.renderSig === sig) return;
+      shelf.dataset.renderSig = sig;
       const cards = [
         `<button id="homeFavCard" class="shrink-0 w-[148px] text-left group">
           <div class="w-[148px] h-[148px] rounded-[16px] overflow-hidden bg-gradient-to-br from-rose-500/80 via-fuchsia-800/75 to-indigo-950/90 shadow-[0_14px_34px_rgba(0,0,0,0.42)] ring-1 ring-white/15 group-hover:scale-[1.025] transition flex flex-col justify-end p-3.5">
@@ -7129,6 +7482,27 @@
 
     // ==================== 3-DOTS ACTION SHEET (ALL 12 ACTIONS!) ====================
     let menuTrack = null, menuPlaylistId = null;
+    function closeOverlaySmooth(idOrEl, immediate = false) {
+      const el = typeof idOrEl === 'string' ? document.getElementById(idOrEl) : idOrEl;
+      if (!el || el.classList.contains('hidden')) return;
+      if (el._closeTimer) { clearTimeout(el._closeTimer); el._closeTimer = 0; }
+      if (immediate) {
+        el.classList.remove('sheet-closing');
+        delete el.dataset.closing;
+        el.classList.add('hidden');
+        syncYouTubePosition();
+        return;
+      }
+      el.dataset.closing = '1';
+      el.classList.add('sheet-closing');
+      el._closeTimer = setTimeout(() => {
+        el._closeTimer = 0;
+        el.classList.remove('sheet-closing');
+        delete el.dataset.closing;
+        el.classList.add('hidden');
+        syncYouTubePosition();
+      }, 160);
+    }
     function openTrackMenu(item, fromPlaylistId = null) {
       if (!item) return toast('Reproduce o selecciona una canción primero');
       menuTrack = item;
@@ -7150,12 +7524,14 @@
       const isOff = Boolean(offlineMap[item.id]);
       document.getElementById('tmOfflineLbl').textContent = isOff ? 'Quitar offline' : 'Guardar offline';
 
-      document.getElementById('trackMenuSheet').classList.remove('hidden');
+      const sheet = document.getElementById('trackMenuSheet');
+      if (sheet._closeTimer) { clearTimeout(sheet._closeTimer); sheet._closeTimer = 0; }
+      sheet.classList.remove('sheet-closing', 'hidden');
+      delete sheet.dataset.closing;
       syncYouTubePosition();
     }
-    function closeTrackMenu() {
-      document.getElementById('trackMenuSheet').classList.add('hidden');
-      syncYouTubePosition();
+    function closeTrackMenu(immediate = false) {
+      closeOverlaySmooth('trackMenuSheet', immediate === true);
     }
 
     function openPlaylistPicker(track) {
@@ -7747,7 +8123,29 @@
     }
 
     // ==================== WIRE ALL CONTROLS ====================
-    document.querySelectorAll('.nav-btn').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+    document.querySelectorAll('.nav-btn').forEach(b => b.onclick = () => {
+      if (b.dataset.tab === 'search' && state.activeTab === 'search') {
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+        const inp = document.getElementById('globalSearchInput');
+        if (inp) { inp.focus({ preventScroll: true }); inp.select?.(); }
+        return;
+      }
+      switchTab(b.dataset.tab);
+    });
+    const fpQuickSearchBtn = document.getElementById('fpQuickSearchBtn');
+    if (fpQuickSearchBtn) {
+      fpQuickSearchBtn.onclick = () => {
+        switchTab('search', true, { skipAnim: true });
+        setPlayerOpen(false);
+        setTimeout(() => {
+          const inp = document.getElementById('globalSearchInput');
+          if (inp) {
+            inp.focus({ preventScroll: true });
+            inp.select?.();
+          }
+        }, 320);
+      };
+    }
     document.querySelectorAll('.studio-tab').forEach(b => b.onclick = () => setStudioSub(b.dataset.st));
     document.querySelectorAll('.skin-btn').forEach(b => b.onclick = () => setSkin(b.dataset.skin));
     document.querySelectorAll('.shelf-prev').forEach(b => b.onclick = () => document.getElementById(b.dataset.target).scrollBy({ left: -360, behavior: 'smooth' }));
@@ -8316,27 +8714,35 @@
     document.getElementById('closeFloatingLyrics').onclick = () => { state.floatingLyrics = false; document.getElementById('floatingLyricsCheck').checked = false; document.getElementById('floatingLyricsPill').classList.add('hidden'); };
 
     // Modals close/open
-    document.getElementById('closeYtConnectModal').onclick = () => { document.getElementById('ytConnectModal').classList.add('hidden'); syncYouTubePosition(); };
-    document.getElementById('ytConnectGoSettings').onclick = () => { document.getElementById('ytConnectModal').classList.add('hidden'); setPlayerOpen(false); switchTab('hub'); setStudioSub('settings'); };
+    document.getElementById('closeYtConnectModal').onclick = () => closeOverlaySmooth('ytConnectModal');
+    document.getElementById('ytConnectModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeOverlaySmooth('ytConnectModal'); });
+    document.getElementById('ytConnectGoSettings').onclick = () => { closeOverlaySmooth('ytConnectModal', true); setPlayerOpen(false); switchTab('hub'); setStudioSub('settings'); };
     const ytConnectGoogleBtn = document.getElementById('ytConnectGoogleBtn');
     if (ytConnectGoogleBtn) ytConnectGoogleBtn.onclick = () => {
-      document.getElementById('ytConnectModal').classList.add('hidden');
-      syncYouTubePosition();
+      closeOverlaySmooth('ytConnectModal', true);
       window.SonaCloud?.signIn();
     };
     document.getElementById('openLiveJamBtn').onclick = () => openJamModal('live');
     document.getElementById('openSharedListBtn').onclick = () => openJamModal('list');
-    document.getElementById('closeMemoryModal').onclick = () => { document.getElementById('memoryModal').classList.add('hidden'); syncYouTubePosition(); };
+    document.getElementById('closeMemoryModal').onclick = () => closeOverlaySmooth('memoryModal');
+    document.getElementById('memoryModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeOverlaySmooth('memoryModal'); });
     document.getElementById('saveMemoryBtn').onclick = () => {
       const inp = document.getElementById('newMemoryInput'), txt = inp.value.trim(); if (!txt || !state.current) return;
       if (!MEMORIES[state.current.id]) MEMORIES[state.current.id] = [];
       MEMORIES[state.current.id].unshift({ by: state.account.id, time: fmt(getCurTime()), text: txt });
       saveLS('memories', MEMORIES); inp.value = ''; openMemories(); toast('Nota guardada');
     };
-    document.getElementById('fpTimerBtn').onclick = () => { document.getElementById('timerModal').classList.remove('hidden'); syncYouTubePosition(); };
-    document.getElementById('closeTimerModal').onclick = () => { document.getElementById('timerModal').classList.add('hidden'); syncYouTubePosition(); };
-    document.querySelectorAll('.timer-opt').forEach(b => b.onclick = () => { state.timerSec = Number(b.dataset.sec); document.getElementById('timerModal').classList.add('hidden'); syncYouTubePosition(); toast(state.timerSec ? `Apagado en ${fmt(state.timerSec)}` : 'Temporizador desactivado'); });
-    document.getElementById('closeJamModal').onclick = () => { document.getElementById('jamModal').classList.add('hidden'); syncYouTubePosition(); };
+    document.getElementById('fpTimerBtn').onclick = () => {
+      const tm = document.getElementById('timerModal');
+      if (tm._closeTimer) { clearTimeout(tm._closeTimer); tm._closeTimer = 0; }
+      tm.classList.remove('sheet-closing', 'hidden');
+      delete tm.dataset.closing;
+      syncYouTubePosition();
+    };
+    document.getElementById('closeTimerModal').onclick = () => closeOverlaySmooth('timerModal');
+    document.getElementById('timerModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeOverlaySmooth('timerModal'); });
+    document.querySelectorAll('.timer-opt').forEach(b => b.onclick = () => { state.timerSec = Number(b.dataset.sec); closeOverlaySmooth('timerModal'); toast(state.timerSec ? `Apagado en ${fmt(state.timerSec)}` : 'Temporizador desactivado'); });
+    document.getElementById('closeJamModal').onclick = () => closeOverlaySmooth('jamModal');
     document.getElementById('jamModeLiveBtn').onclick = () => { state.jamMode = 'live'; renderJamModal(); };
     document.getElementById('jamModeListBtn').onclick = () => { state.jamMode = 'list'; renderJamModal(); };
     document.getElementById('jamAddCurrentBtn').onclick = () => {
@@ -8514,11 +8920,15 @@
         if (av) { av.style.background = state.account.color; av.style.color = state.account.fg; }
         document.getElementById('accountModal').classList.add('hidden'); syncYouTubePosition(); toast(`Perfil: ${state.account.name}`);
       });
-      document.getElementById('accountModal').classList.remove('hidden');
+      const accM = document.getElementById('accountModal');
+      if (accM._closeTimer) { clearTimeout(accM._closeTimer); accM._closeTimer = 0; }
+      accM.classList.remove('sheet-closing', 'hidden');
+      delete accM.dataset.closing;
       syncYouTubePosition();
     }
     document.getElementById('avatarBtn').onclick = openAcc;
-    document.getElementById('closeAccountModal').onclick = () => { document.getElementById('accountModal').classList.add('hidden'); syncYouTubePosition(); };
+    document.getElementById('closeAccountModal').onclick = () => closeOverlaySmooth('accountModal');
+    document.getElementById('accountModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeOverlaySmooth('accountModal'); });
 
     // ==================== GREETING, HOME FILTERS, DESKTOP SIDEBAR & 3-ZONE DOCK ====================
     function updateHomeGreeting() {
@@ -8552,7 +8962,14 @@
     // Desktop Sidebar Controls
     document.getElementById('sideBrandHomeBtn').onclick = () => switchTab('home');
     document.getElementById('sidebarToggleBtn').onclick = () => document.body.classList.toggle('sidebar-collapsed');
-    document.querySelectorAll('.side-nav-btn').forEach(b => b.onclick = () => switchTab(b.dataset.tab));
+    document.querySelectorAll('.side-nav-btn').forEach(b => b.onclick = () => {
+      if (b.dataset.tab === 'search' && state.activeTab === 'search') {
+        const inp = document.getElementById('globalSearchInput');
+        if (inp) { inp.focus(); inp.select?.(); }
+        return;
+      }
+      switchTab(b.dataset.tab);
+    });
     document.getElementById('sideFavsBtn').onclick = () => { switchTab('hub'); setStudioSub('jam'); };
     document.getElementById('sideImportPlBtn').onclick = openImportPlaylistModal;
     document.getElementById('sideCarBtn').onclick = () => document.getElementById('quickCarBtn').click();
@@ -9457,10 +9874,14 @@
       openDrive(flag = true) { openCarMode(Boolean(flag)); },
       handleBack() {
         const openSheet = ['backupSyncModal', 'trackMenuSheet', 'playlistPickerModal', 'importPlaylistModal', 'creditsModal', 'timerModal', 'ytConnectModal', 'jamModal', 'memoryModal', 'accountModal', 'sonaDjPopover']
-          .find(id => { const el = document.getElementById(id); return el && !el.classList.contains('hidden'); });
-        if (openSheet) { document.getElementById(openSheet).classList.add('hidden'); return true; }
+          .find(id => { const el = document.getElementById(id); return el && !el.classList.contains('hidden') && el.dataset.closing !== '1'; });
+        if (openSheet) { closeOverlaySmooth(openSheet); return true; }
         if (state.playerOpen) { setPlayerOpen(false); return true; }
         if (state.carMode) { openCarMode(false); return true; }
+        if (state.activeTab === 'artist' || state.activeTab === 'album' || state.activeTab === 'playlist') {
+          switchTab(prevTabStack || 'home', false);
+          return true;
+        }
         if (state.activeTab !== 'home') { switchTab('home'); return true; }
         return false;
       },

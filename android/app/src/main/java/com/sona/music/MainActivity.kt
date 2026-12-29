@@ -155,24 +155,27 @@ class MainActivity : AppCompatActivity() {
             insets
         }
 
-        webView = SonaWebView(this).apply {
-            setBackgroundColor(Color.parseColor("#08090F"))
-            layoutParams = FrameLayout.LayoutParams(
-                FrameLayout.LayoutParams.MATCH_PARENT,
-                FrameLayout.LayoutParams.MATCH_PARENT
-            )
-        }
-        rootContainer.addView(webView)
-
         val skipNativeIntro = intent?.getBooleanExtra("open_drive", false) == true ||
             intent?.data?.scheme == "sona"
+
+        var engineBooted = false
+        val bootEngineOnce = Runnable {
+            if (engineBooted || isFinishing || isDestroyed) return@Runnable
+            engineBooted = true
+            initEngineAndWebView()
+        }
+
         if (!skipNativeIntro) {
-            val intro = SonaIntroView(this) {
-                isNativeIntroMinElapsed = true
-                if (isWebPageReady) {
-                    dismissNativeIntro()
+            val intro = SonaIntroView(
+                context = this,
+                onFirstFrameDrawn = { bootEngineOnce.run() },
+                onTapSkip = {
+                    isNativeIntroMinElapsed = true
+                    if (isWebPageReady) {
+                        dismissNativeIntro()
+                    }
                 }
-            }
+            )
             nativeIntroView = intro
             rootContainer.addView(
                 intro,
@@ -181,7 +184,7 @@ class MainActivity : AppCompatActivity() {
                     FrameLayout.LayoutParams.MATCH_PARENT
                 )
             )
-            val minDurationMs = if (android.animation.ValueAnimator.areAnimatorsEnabled()) 1450L else 650L
+            val minDurationMs = if (android.animation.ValueAnimator.areAnimatorsEnabled()) 1700L else 650L
             val minR = Runnable {
                 isNativeIntroMinElapsed = true
                 maybeDismissNativeIntro()
@@ -192,16 +195,35 @@ class MainActivity : AppCompatActivity() {
             introMinRunnable = minR
             introMaxRunnable = maxR
             mainHandler.postDelayed(minR, minDurationMs)
-            mainHandler.postDelayed(maxR, 2400L)
+            mainHandler.postDelayed(maxR, 2900L)
         }
 
         setContentView(rootContainer)
         ViewCompat.requestApplyInsets(rootContainer)
+        setupBackNavigation()
+
+        if (skipNativeIntro) {
+            bootEngineOnce.run()
+        } else {
+            // Fallback guarantee in case Activity starts off-screen before first vsync
+            mainHandler.postDelayed(bootEngineOnce, 90L)
+        }
+    }
+
+    private fun initEngineAndWebView() {
+        webView = SonaWebView(this).apply {
+            setBackgroundColor(Color.parseColor("#08090F"))
+            layoutParams = FrameLayout.LayoutParams(
+                FrameLayout.LayoutParams.MATCH_PARENT,
+                FrameLayout.LayoutParams.MATCH_PARENT
+            )
+        }
+        // Insert underneath SonaIntroView (index 0) so native 120Hz intro stays seamlessly on top
+        rootContainer.addView(webView, 0)
 
         requestNotificationsIfNeeded()
         startMediaService()
         configureWebView()
-        setupBackNavigation()
 
         try {
             val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager
@@ -212,6 +234,7 @@ class MainActivity : AppCompatActivity() {
 
         SonaBridgeBus.attachWebDispatcher { jsCall ->
             runOnUiThread {
+                if (!::webView.isInitialized) return@runOnUiThread
                 if (!SonaBridgeBus.isActivityForeground) {
                     webView.wakeForBackgroundMedia()
                 }
@@ -250,7 +273,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun deliverAuthTokensToWeb(idToken: String, accessToken: String) {
-        if (!isWebPageReady) {
+        if (!isWebPageReady || !::webView.isInitialized) {
             pendingAuthTokens = Pair(idToken, accessToken)
             return
         }
@@ -294,6 +317,8 @@ class MainActivity : AppCompatActivity() {
         settings.allowFileAccess = false
         settings.loadWithOverviewMode = true
         settings.useWideViewPort = true
+        // Prevent Android/Samsung system font-size scaling (110%-125%) from overflowing fixed UI cards & pills
+        settings.textZoom = 100
         settings.mixedContentMode = WebSettings.MIXED_CONTENT_COMPATIBILITY_MODE
         settings.cacheMode = WebSettings.LOAD_DEFAULT
         settings.javaScriptCanOpenWindowsAutomatically = true
@@ -468,6 +493,11 @@ class MainActivity : AppCompatActivity() {
     private fun setupBackNavigation() {
         onBackPressedDispatcher.addCallback(this, object : OnBackPressedCallback(true) {
             override fun handleOnBackPressed() {
+                if (!::webView.isInitialized) {
+                    isEnabled = false
+                    onBackPressedDispatcher.onBackPressed()
+                    return
+                }
                 if (customFullscreenView != null) {
                     webView.webChromeClient?.onHideCustomView()
                     return
@@ -502,6 +532,7 @@ class MainActivity : AppCompatActivity() {
     }
 
     private fun checkApkUpdate(manual: Boolean) {
+        if (!::webView.isInitialized) return
         uiScope.launch {
             val rel = AppUpdater.checkLatestRelease()
             if (rel != null) {
@@ -523,7 +554,9 @@ class MainActivity : AppCompatActivity() {
     }
 
     override fun onDestroy() {
-        webView.keepAliveInBackground = false
+        if (::webView.isInitialized) {
+            webView.keepAliveInBackground = false
+        }
         introMinRunnable?.let { mainHandler.removeCallbacks(it) }
         introMaxRunnable?.let { mainHandler.removeCallbacks(it) }
         nativeIntroView?.stopAnimation()
@@ -659,6 +692,29 @@ class MainActivity : AppCompatActivity() {
         @JavascriptInterface
         fun setNativeVolume(volume: Float) {
             SonaBridgeBus.sendNativeAudioCommand(NativeAudioCommand.Volume(volume))
+        }
+
+        @JavascriptInterface
+        fun setNativeDsp(jsonStr: String) {
+            try {
+                val o = JSONObject(jsonStr)
+                val eqArr = o.optJSONArray("eqDb")
+                val eqDb = FloatArray(5) { idx ->
+                    eqArr?.optDouble(idx, 0.0)?.toFloat() ?: 0f
+                }
+                SonaBridgeBus.sendNativeAudioCommand(
+                    NativeAudioCommand.SetDsp(
+                        eqEnabled = o.optBoolean("eqEnabled", true),
+                        eqDb = eqDb,
+                        reverbWet = o.optDouble("reverbWet", 0.0).toFloat().coerceIn(0f, 1f),
+                        reverbSize = o.optDouble("reverbSize", 0.4).toFloat().coerceIn(0.1f, 1f),
+                        reverbPreset = o.optString("reverbPreset", "off"),
+                        speed = o.optDouble("speed", 1.0).toFloat().coerceIn(0.75f, 1.25f),
+                        is8D = o.optBoolean("is8D", false)
+                    )
+                )
+            } catch (_: Exception) {
+            }
         }
 
         @JavascriptInterface

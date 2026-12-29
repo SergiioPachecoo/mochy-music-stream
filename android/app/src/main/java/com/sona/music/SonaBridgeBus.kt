@@ -76,6 +76,15 @@ sealed class NativeAudioCommand {
     data object Stop : NativeAudioCommand()
     data class Seek(val positionMs: Long) : NativeAudioCommand()
     data class Volume(val volume: Float) : NativeAudioCommand()
+    data class SetDsp(
+        val eqEnabled: Boolean,
+        val eqDb: FloatArray,
+        val reverbWet: Float,
+        val reverbSize: Float,
+        val reverbPreset: String,
+        val speed: Float,
+        val is8D: Boolean
+    ) : NativeAudioCommand()
     data class AudioRouteChanged(val added: Boolean) : NativeAudioCommand()
 }
 

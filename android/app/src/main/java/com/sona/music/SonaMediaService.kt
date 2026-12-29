@@ -39,10 +39,15 @@ import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.MediaItem
 import androidx.media3.common.PlaybackException
+import androidx.media3.common.PlaybackParameters
 import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.datasource.DefaultHttpDataSource
+import androidx.media3.exoplayer.DefaultLoadControl
+import androidx.media3.exoplayer.DefaultRenderersFactory
 import androidx.media3.exoplayer.ExoPlayer
+import androidx.media3.exoplayer.audio.AudioSink
+import androidx.media3.exoplayer.audio.DefaultAudioSink
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -81,6 +86,9 @@ class SonaMediaService : MediaBrowserServiceCompat() {
     private lateinit var mediaSession: MediaSessionCompat
     private lateinit var audioManager: AudioManager
     private var exoPlayer: ExoPlayer? = null
+    @OptIn(UnstableApi::class)
+    private val sonaDspProcessor = SonaDspAudioProcessor()
+    private var lastNativeSpeed: Float = 1.0f
     private var wakeLock: PowerManager.WakeLock? = null
     private val mainHandler = Handler(Looper.getMainLooper())
     private val serviceScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -119,7 +127,7 @@ class SonaMediaService : MediaBrowserServiceCompat() {
                     focusReclaimCount = 0
                     SonaBridgeBus.logAudioEvent("Focus", "GAIN(resume=$resumeOnFocusGain)")
                     if (nativeModeActive && player != null) {
-                        player.volume = lastNativeVolume.coerceIn(0.05f, 1f)
+                        player.volume = lastNativeVolume.coerceIn(0f, 1f)
                         if (resumeOnFocusGain) {
                             resumeOnFocusGain = false
                             player.play()
@@ -157,7 +165,7 @@ class SonaMediaService : MediaBrowserServiceCompat() {
                             if (nativeModeActive && SonaBridgeBus.isActivityForeground) {
                                 requestNativeAudioFocus()
                                 exoPlayer?.let { p ->
-                                    p.volume = lastNativeVolume.coerceIn(0.05f, 1f)
+                                    p.volume = lastNativeVolume.coerceIn(0f, 1f)
                                     if (!p.isPlaying) p.play()
                                     pushNativeStateToAll(p, ended = false)
                                 }
@@ -413,12 +421,40 @@ class SonaMediaService : MediaBrowserServiceCompat() {
 
         val httpFactory = DefaultHttpDataSource.Factory()
             .setAllowCrossProtocolRedirects(true)
-            .setConnectTimeoutMs(12_000)
-            .setReadTimeoutMs(15_000)
+            .setConnectTimeoutMs(15_000)
+            .setReadTimeoutMs(20_000)
             .setUserAgent("Mozilla/5.0 (Linux; Android 15; Mobile) AppleWebKit/537.36 SONA/${BuildConfig.VERSION_NAME}")
 
-        exoPlayer = ExoPlayer.Builder(this)
+        // Generous 3-minute forward buffer + 30s instant RAM back-buffer eliminates MaxiFlaix micro-stutters
+        val loadControl = DefaultLoadControl.Builder()
+            .setBufferDurationsMs(
+                45_000,   // minBufferMs (45s)
+                180_000,  // maxBufferMs (180s = 3 min ahead)
+                1_200,    // bufferForPlaybackMs (fast 1.2s start)
+                3_000     // bufferForPlaybackAfterRebufferMs
+            )
+            .setBackBuffer(30_000, true)
+            .setPrioritizeTimeOverSizeThresholds(true)
+            .build()
+
+        val renderersFactory = object : DefaultRenderersFactory(this) {
+            override fun buildAudioSink(
+                context: Context,
+                enableFloatOutput: Boolean,
+                enableAudioTrackPlaybackParams: Boolean
+            ): AudioSink {
+                return DefaultAudioSink.Builder(context)
+                    .setEnableFloatOutput(enableFloatOutput)
+                    .setEnableAudioTrackPlaybackParams(enableAudioTrackPlaybackParams)
+                    .setAudioProcessors(arrayOf(sonaDspProcessor))
+                    .build()
+            }
+        }
+
+        exoPlayer = ExoPlayer.Builder(this, renderersFactory)
             .setMediaSourceFactory(DefaultMediaSourceFactory(httpFactory))
+            .setLoadControl(loadControl)
+            .setWakeMode(C.WAKE_MODE_NETWORK) // Holds CPU + high-perf WifiLock so screen-off Wi-Fi PSM never drops MaxiFlaix packets
             .setAudioAttributes(attrs, false) // Managed explicitly via requestNativeAudioFocus() for Android 15 + WebView safety
             .setHandleAudioBecomingNoisy(false) // Handled centrally by noisyReceiver with Bluetooth glitch guard
             .build().apply {
@@ -502,7 +538,7 @@ class SonaMediaService : MediaBrowserServiceCompat() {
                                 try {
                                     ensureForegroundBeforePlay(nativeTrack)
                                     requestNativeAudioFocus()
-                                    this@apply.volume = lastNativeVolume.coerceIn(0.05f, 1f)
+                                    this@apply.volume = lastNativeVolume.coerceIn(0f, 1f)
                                     if (savedPos > 0L) {
                                         this@apply.setMediaItem(MediaItem.fromUri(url), savedPos)
                                     } else {
@@ -544,7 +580,7 @@ class SonaMediaService : MediaBrowserServiceCompat() {
             pushNativeStateToAll(player, ended = false)
             return
         }
-        player.volume = lastNativeVolume.coerceIn(0.05f, 1f)
+        player.volume = lastNativeVolume.coerceIn(0f, 1f)
         val isLive = nativeTrack.type == "radio" || nativeTrack.type == "hifi"
         val needsPrepare = isLive ||
             player.playbackState == Player.STATE_IDLE ||
@@ -618,6 +654,7 @@ class SonaMediaService : MediaBrowserServiceCompat() {
                 ensureForegroundBeforePlay(nativeTrack)
                 requestNativeAudioFocus()
                 player.volume = safeVol
+                applyNativePlaybackParams(player, cmd.type)
                 if (cmd.startPositionMs > 0L) {
                     player.setMediaItem(MediaItem.fromUri(cmd.streamUrl), cmd.startPositionMs)
                 } else {
@@ -669,14 +706,43 @@ class SonaMediaService : MediaBrowserServiceCompat() {
                 lastNativeVolume = safeVol
                 player.volume = safeVol
             }
+            is NativeAudioCommand.SetDsp -> {
+                sonaDspProcessor.updateConfig(
+                    SonaDspAudioProcessor.DspConfig(
+                        eqEnabled = cmd.eqEnabled,
+                        eqDb = cmd.eqDb,
+                        reverbWet = cmd.reverbWet,
+                        reverbSize = cmd.reverbSize,
+                        reverbPreset = cmd.reverbPreset,
+                        is8D = cmd.is8D
+                    )
+                )
+                lastNativeSpeed = if (cmd.speed.isNaN()) 1.0f else cmd.speed.coerceIn(0.75f, 1.25f)
+                if (nativeModeActive) {
+                    applyNativePlaybackParams(player, nativeTrack.type)
+                }
+            }
             is NativeAudioCommand.AudioRouteChanged -> {
                 if (cmd.added && nativeModeActive && nativeTrack.isPlaying) {
-                    player.volume = lastNativeVolume.coerceIn(0.05f, 1f)
+                    player.volume = lastNativeVolume.coerceIn(0f, 1f)
                     if (!player.isPlaying && player.playWhenReady && player.playbackState == Player.STATE_IDLE) {
                         resumeOrReconnectNative(player)
                     }
                 }
             }
+        }
+    }
+
+    private fun applyNativePlaybackParams(player: ExoPlayer, trackType: String) {
+        try {
+            val isLive = trackType == "radio" || trackType == "hifi"
+            val targetSpeed = if (isLive) 1.0f else lastNativeSpeed
+            val targetPitch = lastNativeSpeed
+            val cur = player.playbackParameters
+            if (kotlin.math.abs(cur.speed - targetSpeed) > 0.008f || kotlin.math.abs(cur.pitch - targetPitch) > 0.008f) {
+                player.playbackParameters = PlaybackParameters(targetSpeed, targetPitch)
+            }
+        } catch (_: Exception) {
         }
     }
 
@@ -719,17 +785,21 @@ class SonaMediaService : MediaBrowserServiceCompat() {
 
         if (nativeTrack.type == "maxiflaix" && nativeTrack.id.isNotBlank() && !ended) {
             val nowMs = System.currentTimeMillis()
-            if (nowMs - lastNativeMaxiSaveMs >= 5000L && pos > 0L) {
+            if (nowMs - lastNativeMaxiSaveMs >= 15_000L && pos > 0L) {
                 lastNativeMaxiSaveMs = nowMs
-                SonaBridgeBus.recordNativeMaxiProgress(
-                    context = applicationContext,
-                    id = nativeTrack.id,
-                    posMs = pos,
-                    durMs = dur,
-                    forceDone = false,
-                    allowEarlyOverwrite = false,
-                    notifyWeb = SonaBridgeBus.isActivityForeground
-                )
+                val saveId = nativeTrack.id
+                val fg = SonaBridgeBus.isActivityForeground
+                serviceScope.launch {
+                    SonaBridgeBus.recordNativeMaxiProgress(
+                        context = applicationContext,
+                        id = saveId,
+                        posMs = pos,
+                        durMs = dur,
+                        forceDone = false,
+                        allowEarlyOverwrite = false,
+                        notifyWeb = fg
+                    )
+                }
             }
         }
 

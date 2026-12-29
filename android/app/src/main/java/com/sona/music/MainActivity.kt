@@ -59,6 +59,11 @@ class MainActivity : AppCompatActivity() {
     private var initialUpdateChecked = false
     private var isWebPageReady = false
     private var isImmersiveBars = false
+    private var nativeIntroView: SonaIntroView? = null
+    private var isNativeIntroMinElapsed = false
+    private var isNativeIntroDismissing = false
+    private var introMinRunnable: Runnable? = null
+    private var introMaxRunnable: Runnable? = null
     private var pendingAuthTokens: Pair<String, String>? = null
     private val uiScope = CoroutineScope(SupervisorJob() + Dispatchers.Main)
     private val mainHandler = Handler(Looper.getMainLooper())
@@ -158,6 +163,38 @@ class MainActivity : AppCompatActivity() {
             )
         }
         rootContainer.addView(webView)
+
+        val skipNativeIntro = intent?.getBooleanExtra("open_drive", false) == true ||
+            intent?.data?.scheme == "sona"
+        if (!skipNativeIntro) {
+            val intro = SonaIntroView(this) {
+                isNativeIntroMinElapsed = true
+                if (isWebPageReady) {
+                    dismissNativeIntro()
+                }
+            }
+            nativeIntroView = intro
+            rootContainer.addView(
+                intro,
+                FrameLayout.LayoutParams(
+                    FrameLayout.LayoutParams.MATCH_PARENT,
+                    FrameLayout.LayoutParams.MATCH_PARENT
+                )
+            )
+            val minDurationMs = if (android.animation.ValueAnimator.areAnimatorsEnabled()) 1450L else 650L
+            val minR = Runnable {
+                isNativeIntroMinElapsed = true
+                maybeDismissNativeIntro()
+            }
+            val maxR = Runnable {
+                dismissNativeIntro()
+            }
+            introMinRunnable = minR
+            introMaxRunnable = maxR
+            mainHandler.postDelayed(minR, minDurationMs)
+            mainHandler.postDelayed(maxR, 2400L)
+        }
+
         setContentView(rootContainer)
         ViewCompat.requestApplyInsets(rootContainer)
 
@@ -272,6 +309,7 @@ class MainActivity : AppCompatActivity() {
                 super.onPageFinished(view, url)
                 if (url?.startsWith(SONA_WEB_BASE) == true) {
                     isWebPageReady = true
+                    maybeDismissNativeIntro()
                     pendingAuthTokens?.let { (idTok, accTok) ->
                         pendingAuthTokens = null
                         deliverAuthTokensToWeb(idTok, accTok)
@@ -309,6 +347,7 @@ class MainActivity : AppCompatActivity() {
                 error: WebResourceError?
             ) {
                 if (request?.isForMainFrame == true) {
+                    dismissNativeIntro()
                     val retryHtml = """
                         <!DOCTYPE html>
                         <html lang="es">
@@ -372,7 +411,30 @@ class MainActivity : AppCompatActivity() {
         // Keep HTTP disk cache intact (ETag / 304 revalidation) so warm launches open almost instantly
         // while still picking up newly pushed index.html updates automatically.
         val carParam = if (intent?.getBooleanExtra("open_drive", false) == true) "&car=1" else ""
-        webView.loadUrl("${SONA_WEB_BASE}?app=android${carParam}")
+        val introParam = if (nativeIntroView != null) "&nativeIntro=1" else ""
+        webView.loadUrl("${SONA_WEB_BASE}?app=android${carParam}${introParam}")
+    }
+
+    private fun maybeDismissNativeIntro() {
+        if (isNativeIntroMinElapsed && isWebPageReady) {
+            dismissNativeIntro()
+        }
+    }
+
+    private fun dismissNativeIntro() {
+        val intro = nativeIntroView ?: return
+        if (isNativeIntroDismissing) return
+        isNativeIntroDismissing = true
+        introMinRunnable?.let { mainHandler.removeCallbacks(it) }
+        introMaxRunnable?.let { mainHandler.removeCallbacks(it) }
+        introMinRunnable = null
+        introMaxRunnable = null
+        intro.dismissSmoothly {
+            rootContainer.removeView(intro)
+            if (nativeIntroView === intro) {
+                nativeIntroView = null
+            }
+        }
     }
 
     override fun onResume() {
@@ -462,6 +524,9 @@ class MainActivity : AppCompatActivity() {
 
     override fun onDestroy() {
         webView.keepAliveInBackground = false
+        introMinRunnable?.let { mainHandler.removeCallbacks(it) }
+        introMaxRunnable?.let { mainHandler.removeCallbacks(it) }
+        nativeIntroView?.stopAnimation()
         routeNotifyRunnable?.let { mainHandler.removeCallbacks(it) }
         try {
             val am = getSystemService(Context.AUDIO_SERVICE) as AudioManager

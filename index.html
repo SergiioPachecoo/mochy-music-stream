@@ -321,6 +321,82 @@
       color: rgba(255, 255, 255, 0.50);
       filter: blur(0.25px);
     }
+    /* Word-by-word progressive karaoke illumination */
+    .lyr-w {
+      display: inline-block;
+      transition: color 0.16s ease, opacity 0.16s ease, transform 0.22s cubic-bezier(.22, 1, .36, 1), text-shadow 0.22s ease;
+      will-change: transform, opacity;
+    }
+    .lyr-row.lyr-active .lyr-w.lyr-w-wait {
+      color: rgba(255, 255, 255, 0.44);
+      text-shadow: none;
+    }
+    .lyr-row.lyr-active .lyr-w.lyr-w-now {
+      color: #ffffff;
+      transform: translateY(-1.5px) scale(1.045);
+      text-shadow: 0 0 18px rgba(223, 217, 250, 0.85), 0 0 32px rgba(253, 230, 138, 0.42);
+    }
+    .lyr-row.lyr-active .lyr-w.lyr-w-sung {
+      color: rgba(255, 255, 255, 0.96);
+      text-shadow: 0 2px 16px rgba(223, 217, 250, 0.34);
+    }
+    @keyframes sonaInterludeDot {
+      0%, 100% { opacity: 0.28; transform: scale(0.82); }
+      50% { opacity: 1; transform: scale(1.18); }
+    }
+    .lyr-interlude-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 9999px;
+      background: #dfd9fa;
+      box-shadow: 0 0 10px rgba(223, 217, 250, 0.72);
+      animation: sonaInterludeDot 1.35s ease-in-out infinite;
+    }
+    .lyr-interlude-dot:nth-child(2) { animation-delay: 0.22s; }
+    .lyr-interlude-dot:nth-child(3) { animation-delay: 0.44s; }
+
+    /* Subtle AutoMix blending shimmer on progress bar (zero cover clutter!) */
+    @keyframes sonaAutoMixFlow {
+      0% { background-position: 0% 50%; }
+      100% { background-position: 200% 50%; }
+    }
+    .sona-automix-blending {
+      box-shadow: 0 0 14px rgba(223, 217, 250, 0.55) !important;
+      animation: sonaAutoMixFlow 1.8s linear infinite;
+    }
+
+    /* Swipe-to-Queue smooth GPU track row reveal */
+    .sona-swipe-row {
+      position: relative;
+      overflow: hidden;
+      touch-action: pan-y;
+    }
+    .sona-swipe-reveal {
+      position: absolute;
+      left: 0;
+      top: 0;
+      bottom: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      padding: 0 14px;
+      border-radius: 14px;
+      background: linear-gradient(90deg, rgba(223, 217, 250, 0.22), rgba(223, 217, 250, 0.08));
+      color: rgba(255, 255, 255, 0.78);
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: -0.01em;
+      pointer-events: none;
+      opacity: 0;
+      transition: background 0.16s ease, color 0.16s ease;
+    }
+    .sona-swipe-reveal.is-ready {
+      background: linear-gradient(90deg, rgba(223, 217, 250, 0.92), rgba(253, 230, 138, 0.78));
+      color: #14131c;
+    }
+    .sona-swipe-inner {
+      will-change: transform;
+    }
 
     /* Permanent non-reparented SONA Cinema Video layer */
     #ytGlobalLayer {
@@ -1767,9 +1843,24 @@
             <button class="dj-style-btn px-3 py-2 rounded-xl text-[11.5px] font-medium glass-pill text-white/80 text-center truncate" data-style="slowblend">Blend Largo · 7s</button>
           </div>
 
-          <div class="flex flex-wrap items-center justify-between gap-2 text-[11.5px] text-white/80">
-            <label class="flex items-center gap-2 cursor-pointer"><input id="djAutoCheck" type="checkbox" checked class="accent-[#dfd9fa]" /> Auto-mezcla al acabar</label>
-            <label class="flex items-center gap-2 cursor-pointer"><input id="djBassSwapCheck" type="checkbox" checked class="accent-[#dfd9fa]" /> Cruce limpio de graves</label>
+          <div class="rounded-2xl bg-black/25 border border-white/[0.08] p-3 space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-[12px] font-semibold text-white">AutoMix diario</div>
+                <div class="text-[10.5px] text-white/55 truncate">Pre-carga silenciosa y fundido sin silencio entre temas</div>
+              </div>
+              <div class="flex items-center gap-1 shrink-0">
+                <button type="button" class="automix-dur-btn px-2 py-1 rounded-lg glass-pill text-[10.5px] font-semibold text-white/75" data-sec="0">Off</button>
+                <button type="button" class="automix-dur-btn px-2 py-1 rounded-lg btn-ice text-[10.5px] font-bold" data-sec="4">4s</button>
+                <button type="button" class="automix-dur-btn px-2 py-1 rounded-lg glass-pill text-[10.5px] font-semibold text-white/75" data-sec="6">6s</button>
+                <button type="button" class="automix-dur-btn px-2 py-1 rounded-lg glass-pill text-[10.5px] font-semibold text-white/75" data-sec="8">8s</button>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center justify-between gap-2 text-[11px] text-white/80">
+              <label class="flex items-center gap-1.5 cursor-pointer"><input id="djAutoCheck" type="checkbox" checked class="accent-[#dfd9fa]" /> AutoMix activo</label>
+              <label class="flex items-center gap-1.5 cursor-pointer"><input id="djKeepAlbumCheck" type="checkbox" checked class="accent-[#dfd9fa]" /> Respetar álbumes seguidos</label>
+              <label class="flex items-center gap-1.5 cursor-pointer"><input id="djBassSwapCheck" type="checkbox" checked class="accent-[#dfd9fa]" /> Cruce limpio graves</label>
+            </div>
           </div>
 
           <button id="btnTriggerDjMix" class="w-full py-3 rounded-2xl btn-ice text-[13px] font-bold">Empalmar Deck A → Deck B ahora</button>
@@ -2021,6 +2112,39 @@
             <input id="ytPasteInput" type="text" placeholder="Pega una URL de YouTube..." class="flex-1 min-w-0 rounded-xl bg-black/35 border border-white/[0.14] px-3 py-2.5 text-[13px] text-white placeholder-white/40 focus:outline-none focus:border-white/35" />
             <button id="ytPasteBtn" class="px-4 py-2.5 rounded-xl glass-pill text-white text-[12.5px] font-semibold shrink-0 whitespace-nowrap transition">Reproducir</button>
           </div>
+        </div>
+
+        <div class="surface rounded-[24px] p-4 sm:p-5 space-y-3.5">
+          <div class="min-w-0">
+            <h3 class="text-[14.5px] font-bold text-white">Reproducción inteligente</h3>
+            <p class="text-[11.5px] text-white/55 mt-0.5 leading-snug">AutoMix continuo, salto de intros en videoclips y memoria al reabrir (0 €)</p>
+          </div>
+          <div class="flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-[12.5px] font-medium text-white">AutoMix entre temas</div>
+              <div class="text-[11px] text-white/50 truncate">Fundido automático sin pausas</div>
+            </div>
+            <div class="flex items-center gap-1 shrink-0">
+              <button type="button" class="automix-dur-btn px-2.5 py-1 rounded-lg glass-pill text-[11px] font-semibold text-white/75" data-sec="0">Off</button>
+              <button type="button" class="automix-dur-btn px-2.5 py-1 rounded-lg btn-ice text-[11px] font-bold" data-sec="4">4s</button>
+              <button type="button" class="automix-dur-btn px-2.5 py-1 rounded-lg glass-pill text-[11px] font-semibold text-white/75" data-sec="6">6s</button>
+              <button type="button" class="automix-dur-btn px-2.5 py-1 rounded-lg glass-pill text-[11px] font-semibold text-white/75" data-sec="8">8s</button>
+            </div>
+          </div>
+          <label class="flex items-center justify-between gap-3 pt-2 border-t border-white/[0.08] cursor-pointer">
+            <div class="min-w-0">
+              <div class="text-[12.5px] font-medium text-white">Respetar álbumes seguidos</div>
+              <div class="text-[11px] text-white/50 truncate">No solapa canciones consecutivas del mismo disco</div>
+            </div>
+            <input id="setKeepAlbumCheck" type="checkbox" checked class="w-4 h-4 accent-[#dfd9fa] shrink-0" />
+          </label>
+          <label class="flex items-center justify-between gap-3 pt-2 border-t border-white/[0.08] cursor-pointer">
+            <div class="min-w-0">
+              <div class="text-[12.5px] font-medium text-white">SponsorBlock en videoclips</div>
+              <div class="text-[11px] text-white/50 truncate">Salta intros habladas y pausas no musicales (con Deshacer)</div>
+            </div>
+            <input id="setSponsorBlockCheck" type="checkbox" checked class="w-4 h-4 accent-[#dfd9fa] shrink-0" />
+          </label>
         </div>
 
         <div class="surface rounded-[24px] p-4 sm:p-5 flex items-center justify-between gap-3">
@@ -2584,20 +2708,29 @@
           </div>
         </div>
 
-        <!-- 2. LETRA: FULL-SCREEN CINEMA SYNCED LYRICS DIRECTLY OVER LIVING COLOR MESH -->
+        <!-- 2. LETRA: FULL-SCREEN CINEMA WORD-BY-WORD KARAOKE LYRICS DIRECTLY OVER LIVING COLOR MESH -->
         <div id="skin-lyrics" class="hidden w-full max-w-2xl mx-auto h-full flex flex-col gap-2 min-h-0 py-1 lg:py-3">
-          <div class="flex items-center justify-between gap-2 text-[11px] shrink-0 px-1">
-            <span id="fpLyricsSource" class="text-white/65 truncate font-medium">Letra sincronizada</span>
+          <div class="flex items-center justify-between gap-1.5 text-[11px] shrink-0 px-1 min-w-0">
+            <span id="fpLyricsSource" class="text-white/65 truncate font-medium min-w-0 flex-1">Letra sincronizada</span>
             <div class="flex items-center gap-1 shrink-0">
               <div id="lrcVersionBtns" class="flex items-center gap-1"></div>
-              <button id="lrcSyncMinus" class="px-2 py-0.5 rounded-full fp-ghost-btn text-white/85 font-mono text-[10px]">-0.5</button>
-              <span id="lrcSyncReadout" class="font-mono text-white/70 text-[10px] min-w-[30px] text-center">0.0s</span>
-              <button id="lrcSyncPlus" class="px-2 py-0.5 rounded-full fp-ghost-btn text-white/85 font-mono text-[10px]">+0.5</button>
-              <button id="fpFlipToCoverBtn" class="ml-1 px-2.5 py-0.5 rounded-full btn-ice text-[10px] font-bold">Galería</button>
+              <button id="lrcSyncMinus" type="button" title="Retrasar letra 100 ms (Bluetooth)" class="px-1.5 py-0.5 rounded-full fp-ghost-btn text-white/85 font-mono text-[10px]">−100</button>
+              <button id="lrcSyncReadout" type="button" title="Pulsa para reiniciar a 0 ms" class="font-mono text-ice text-[10px] min-w-[36px] text-center hover:text-white transition">0ms</button>
+              <button id="lrcSyncPlus" type="button" title="Adelantar letra 100 ms (Bluetooth)" class="px-1.5 py-0.5 rounded-full fp-ghost-btn text-white/85 font-mono text-[10px]">+100</button>
+              <button id="fpLyricCardBtn" type="button" title="Crear tarjeta PNG con versos" class="ml-0.5 px-2 py-0.5 rounded-full fp-ghost-btn text-white/90 hover:text-white text-[10px] font-semibold">Tarjeta</button>
+              <button id="fpFlipToCoverBtn" type="button" class="px-2 py-0.5 rounded-full btn-ice text-[10px] font-bold">Galería</button>
             </div>
           </div>
           <div class="h-[2px] w-full rounded-full bg-white/[0.12] overflow-hidden shrink-0">
             <div id="lrcBeatBar" class="h-full bg-[#dfd9fa] transition-[width] duration-75" style="width:0%"></div>
+          </div>
+          <div id="lrcInterludeRow" class="hidden items-center gap-2 px-2 py-0.5 shrink-0">
+            <span class="inline-flex items-center gap-1.5">
+              <span class="lyr-interlude-dot"></span>
+              <span class="lyr-interlude-dot"></span>
+              <span class="lyr-interlude-dot"></span>
+            </span>
+            <span class="text-[10.5px] text-white/55 font-medium tracking-wide">Instrumental</span>
           </div>
           <div id="fpLyricsList" class="lyr-stage-mask flex-1 overflow-y-auto no-scrollbar space-y-4 py-14 px-1 scroll-smooth"></div>
         </div>
@@ -2874,17 +3007,50 @@
     </div>
   </div>
 
-  <!-- Timer Modal -->
+  <!-- Timer Modal (15s Smooth Fade-Out + Fin de canción) -->
   <div id="timerModal" class="hidden fixed inset-0 z-[55] bg-black/65 backdrop-blur-md flex items-end sm:items-center justify-center p-4">
     <div class="w-full max-w-md rounded-[26px] glass-modal p-4 sm:p-5 space-y-3.5">
-      <div class="flex items-center justify-between gap-2"><div class="min-w-0"><h3 class="text-[15px] font-bold text-white">Temporizador</h3><p class="text-[12px] text-white/55">Apagado suave automático</p></div><button id="closeTimerModal" class="w-8 h-8 rounded-full glass-pill text-white/80 text-xs shrink-0">✕</button></div>
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h3 class="text-[15px] font-bold text-white">Temporizador suave</h3>
+          <p id="timerModalStatus" class="text-[12px] text-white/55 truncate">Fundido progresivo de 15 s antes de pausar</p>
+        </div>
+        <button id="closeTimerModal" class="w-8 h-8 rounded-full glass-pill text-white/80 text-xs shrink-0">✕</button>
+      </div>
       <div class="grid grid-cols-3 gap-2">
         <button class="timer-opt py-2.5 rounded-2xl glass-pill text-[12.5px] font-semibold text-white" data-sec="300">5 min</button>
         <button class="timer-opt py-2.5 rounded-2xl glass-pill text-[12.5px] font-semibold text-white" data-sec="900">15 min</button>
         <button class="timer-opt py-2.5 rounded-2xl glass-pill text-[12.5px] font-semibold text-white" data-sec="1800">30 min</button>
         <button class="timer-opt py-2.5 rounded-2xl glass-pill text-[12.5px] font-semibold text-white" data-sec="2700">45 min</button>
         <button class="timer-opt py-2.5 rounded-2xl glass-pill text-[12.5px] font-semibold text-white" data-sec="3600">60 min</button>
-        <button class="timer-opt py-2.5 rounded-2xl bg-black/25 hover:bg-white/[0.1] border border-white/[0.08] text-[12.5px] font-semibold text-white/65" data-sec="0">Desactivar</button>
+        <button class="timer-opt py-2.5 rounded-2xl glass-pill text-[12px] font-semibold text-ice" data-sec="end">Fin de tema</button>
+      </div>
+      <button id="timerOffBtn" class="timer-opt w-full py-2.5 rounded-2xl bg-black/25 hover:bg-white/[0.1] border border-white/[0.08] text-[12.5px] font-semibold text-white/70" data-sec="0">Desactivar temporizador</button>
+    </div>
+  </div>
+
+  <!-- Shareable Lyric Card PNG Modal (100% Client-Side Canvas + Native Android Share) -->
+  <div id="lyricCardModal" class="hidden fixed inset-0 z-[58] bg-black/75 backdrop-blur-md flex items-end sm:items-center justify-center p-3 sm:p-4">
+    <div class="w-full max-w-md rounded-[26px] glass-modal p-4 sm:p-5 space-y-3.5 max-h-[90dvh] overflow-y-auto no-scrollbar">
+      <div class="flex items-center justify-between gap-2">
+        <div class="min-w-0">
+          <h3 class="text-[15px] font-bold text-white truncate">Tarjeta de versos PNG</h3>
+          <p class="text-[11.5px] text-white/55 truncate">Elige de 1 a 4 versos para compartir</p>
+        </div>
+        <button id="closeLyricCardModal" class="w-8 h-8 rounded-full glass-pill text-white/80 text-xs shrink-0">✕</button>
+      </div>
+      <div class="flex justify-center">
+        <canvas id="lyricCardCanvas" width="1080" height="1350" class="w-[216px] sm:w-[236px] aspect-[4/5] rounded-[20px] shadow-2xl ring-1 ring-white/15 bg-[#0e1018]"></canvas>
+      </div>
+      <div class="flex items-center justify-center gap-1.5">
+        <button type="button" class="lcard-theme px-3 py-1 rounded-full text-[11px] btn-ice font-bold" data-theme="atmo">Atmósfera</button>
+        <button type="button" class="lcard-theme px-3 py-1 rounded-full text-[11px] glass-pill text-white/80 font-medium" data-theme="obsidian">Obsidiana</button>
+        <button type="button" class="lcard-theme px-3 py-1 rounded-full text-[11px] glass-pill text-white/80 font-medium" data-theme="ivory">Marfil</button>
+      </div>
+      <div id="lyricCardPickerList" class="space-y-1 max-h-36 overflow-y-auto no-scrollbar rounded-2xl bg-black/30 border border-white/[0.08] p-2"></div>
+      <div class="grid grid-cols-2 gap-2">
+        <button id="lyricCardDownloadBtn" type="button" class="py-2.5 px-3 rounded-2xl glass-pill text-[12px] font-semibold text-white">Guardar PNG</button>
+        <button id="lyricCardShareBtn" type="button" class="py-2.5 px-3 rounded-2xl btn-ice text-[12px] font-bold">Compartir</button>
       </div>
     </div>
   </div>
@@ -3118,7 +3284,7 @@
     </div>
   </div>
 
-  <div id="toast" class="pointer-events-none opacity-0 transition-opacity duration-200 fixed top-[68px] left-1/2 -translate-x-1/2 z-[60] px-4 py-2 rounded-full glass-bar text-[12px] font-medium text-white whitespace-nowrap"></div>
+  <div id="toast" class="pointer-events-none opacity-0 transition-opacity duration-200 fixed top-[68px] left-1/2 -translate-x-1/2 z-[65] max-w-[92vw] px-4 py-2 rounded-full glass-bar text-[12px] font-medium text-white inline-flex items-center gap-2.5 shadow-2xl"><span id="toastText" class="truncate"></span><button id="toastActionBtn" type="button" class="hidden px-2.5 py-0.5 rounded-full btn-ice text-[11px] font-bold shrink-0">Deshacer</button></div>
 
   <script>
     const AUDIUS_APP = 'SONAStreamApp';
@@ -3749,23 +3915,64 @@
       activeTab: 'home', studioSub: 'dj', carMode: false, carTab: 'now', searchFilter: 'all',
       mfHourFilter: 'all', mfWeekFilter: 'all', mfStatusFilter: 'all', aaMfWeek: 'all', aaMfStatus: 'all',
       activeDeck: 'A', usingFallback: false, deckItem: { A: null, B: null }, djMixStyle: 'bassswap',
+      autoMixSec: [0, 4, 6, 8].includes(Number(loadLS('autoMixSec', 4))) ? Number(loadLS('autoMixSec', 4)) : 4,
+      autoMixKeepAlbum: loadLS('autoMixKeepAlbum', true) !== false,
+      autoMixPreloadedForId: '',
+      sponsorBlockEnabled: loadLS('sponsorBlock', true) !== false,
+      sbSkippedUuids: new Set(),
       current: null, isPlaying: false, isBuffering: false, djMixing: false, autoMixedCurrent: false,
+      restoredPending: false, restoredPosSec: 0, restoredDurSec: 0,
       playerOpen: false, skin: 'immersive', mediaMode: 'audio', atmoMode: 'fluid',
       floatingLyrics: false,
       shuffle: false, repeatMode: 'autoplay', // 'autoplay' | 'all' | 'one' | 'off'
       reverbPreset: 'off', reverbWet: 0, reverbSize: 40, speed: 1.0, is8D: false,
-      eqEnabled: true, eqValues: [0, 0, 0, 0, 0], timerSec: 0,
+      eqEnabled: true, eqValues: [0, 0, 0, 0, 0], timerSec: 0, timerEndOfTrack: false,
       usingNativeAudio: false, nativePosSec: 0, nativeDurSec: 0,
       lyricsLines: [], lyricsSource: 'Letra sincronizada', lyricsMode: 'none', lyricCandidates: [], lyricCandIdx: 0,
-      lyricOffset: 0, activeLyricIdx: -1, lyricUserScrollUntil: 0, lyricTrackKey: '',
+      lyricOffset: Math.max(-5000, Math.min(5000, Number(loadLS('lyricOffsetMs', 0)) || 0)) / 1000,
+      activeLyricIdx: -1, lyricUserScrollUntil: 0, lyricTrackKey: '',
+      lyricCardTheme: 'atmo', lyricCardSelected: [],
       moodRec: { kind: 'maxiflaix', title: 'Fiesta MaxiFlaix', desc: 'Sesión 1 h · EQ Club potente', rev: 'off', eq: [4,2,0,3,4], wet: 18, size: 50, speed: 1.0, is8D: false, badge: 'FIESTA' }
     };
 
     let toastT = null;
-    function toast(msg) {
+    function toast(msg, opts = null) {
       const el = document.getElementById('toast');
-      el.textContent = msg; el.classList.remove('opacity-0'); el.classList.add('opacity-100');
-      clearTimeout(toastT); toastT = setTimeout(() => { el.classList.remove('opacity-100'); el.classList.add('opacity-0'); }, 2400);
+      const txtEl = document.getElementById('toastText');
+      const actBtn = document.getElementById('toastActionBtn');
+      if (!el) return;
+      if (txtEl) txtEl.textContent = msg;
+      else el.textContent = msg;
+      if (actBtn) {
+        if (opts && opts.actionLabel && typeof opts.onAction === 'function') {
+          actBtn.textContent = opts.actionLabel;
+          actBtn.classList.remove('hidden');
+          el.classList.remove('pointer-events-none');
+          el.classList.add('pointer-events-auto');
+          actBtn.onclick = e => {
+            e.stopPropagation();
+            clearTimeout(toastT);
+            actBtn.classList.add('hidden');
+            el.classList.remove('opacity-100', 'pointer-events-auto');
+            el.classList.add('opacity-0', 'pointer-events-none');
+            try { opts.onAction(); } catch {}
+          };
+        } else {
+          actBtn.classList.add('hidden');
+          actBtn.onclick = null;
+          el.classList.remove('pointer-events-auto');
+          el.classList.add('pointer-events-none');
+        }
+      }
+      el.classList.remove('opacity-0');
+      el.classList.add('opacity-100');
+      clearTimeout(toastT);
+      const durMs = (opts && Number(opts.durationMs)) || (opts?.actionLabel ? 5000 : 2400);
+      toastT = setTimeout(() => {
+        el.classList.remove('opacity-100', 'pointer-events-auto');
+        el.classList.add('opacity-0', 'pointer-events-none');
+        if (actBtn) { actBtn.classList.add('hidden'); actBtn.onclick = null; }
+      }, durMs);
     }
 
     // ==================== WEB AUDIO ENGINE ====================
@@ -4053,7 +4260,7 @@
     fallbackEl.addEventListener('ended', () => { if (state.usingFallback && !state.djMixing && canSpeedShift(state.current)) handleTrackEnded(); });
 
     // ==================== YOUTUBE OFFICIAL DUAL-SLOT IFRAME ENGINE (SONA CINEMA + CABINA DJ) ====================
-    let ytPlayer = null, ytReady = false, pendingYtId = null, ytWantPlay = false;
+    let ytPlayer = null, ytReady = false, pendingYtId = null, pendingYtStartSec = 0, ytWantPlay = false;
     let ytLoadGuardUntil = 0, ytUserPausedAt = 0, ytAutoRecoverCount = 0;
     const ytSlots = { A: null, B: null };
     const ytSlotReady = { A: false, B: false };
@@ -4136,14 +4343,17 @@
               ensureYtAudible();
               if (pendingYtId) {
                 const vid = pendingYtId;
+                const startS = Math.max(0, Math.floor(pendingYtStartSec || 0));
                 pendingYtId = null;
+                pendingYtStartSec = 0;
                 ytWantPlay = true;
                 ytLoadGuardUntil = Date.now() + 2800;
                 ytAutoRecoverCount = 0;
                 state.isPlaying = true;
                 state.isBuffering = true;
                 ytLastRate[slot] = 1;
-                ytPlayer.loadVideoById(vid);
+                if (startS > 2) ytPlayer.loadVideoById({ videoId: vid, startSeconds: startS });
+                else ytPlayer.loadVideoById(vid);
               }
             }
             const cbs = ytSlotCallbacks[slot].splice(0);
@@ -4269,7 +4479,7 @@
       ensureYouTubeApiLoaded();
     }
 
-    const ALL_MODAL_IDS = ['ytConnectModal', 'jamModal', 'memoryModal', 'timerModal', 'accountModal', 'trackMenuSheet', 'playlistPickerModal', 'creditsModal', 'ytVersionModal', 'importPlaylistModal'];
+    const ALL_MODAL_IDS = ['ytConnectModal', 'jamModal', 'memoryModal', 'timerModal', 'lyricCardModal', 'accountModal', 'trackMenuSheet', 'playlistPickerModal', 'creditsModal', 'ytVersionModal', 'importPlaylistModal'];
     function syncYouTubePosition() {
       const layer = document.getElementById('ytGlobalLayer');
       const ph = document.getElementById('ytVideoPlaceholder');
@@ -4629,7 +4839,7 @@
       if (playBackStack.length > 60) playBackStack.shift();
     }
 
-    async function playDirectItem(item, preserveQueue = false, skipHistory = false) {
+    async function playDirectItem(item, preserveQueue = false, skipHistory = false, explicitResumeSec = null) {
       const outgoing = state.current;
       if (!skipHistory) pushTrackHistory(outgoing, item);
       stopAll(false);
@@ -4638,11 +4848,17 @@
       state.deckItem.A = item;
       manualLoadedDeck.A = true; manualLoadedDeck.B = false;
       state.autoMixedCurrent = false;
-      state.lyricOffset = 0;
-      document.getElementById('lrcSyncReadout').textContent = '0.0s';
+      state.autoMixPreloadedForId = '';
+      state.sbSkippedUuids.clear();
+      state.restoredPending = false;
+      state.restoredPosSec = 0;
+      state.restoredDurSec = 0;
+      if (typeof syncLyricOffsetUI === 'function') syncLyricOffsetUI();
       recordRecent(item);
 
-      const resumeSec = item.type === 'maxiflaix' ? getMaxiResumeSec(item) : 0;
+      const resumeSec = explicitResumeSec != null
+        ? Math.max(0, Number(explicitResumeSec) || 0)
+        : (item.type === 'maxiflaix' ? getMaxiResumeSec(item) : 0);
 
       if (!preserveQueue) rebuildDjQueueFrom(item);
       else {
@@ -4650,6 +4866,7 @@
         state.deckItem.B = djUpNextQueue[0] || (state.repeatMode === 'all' ? activeQueueOrigin[0] : null);
         renderDjQueue();
       }
+      if (typeof saveLastSessionNow === 'function') saveLastSessionNow(resumeSec);
 
       if (!inSmoothMixSwitch) {
         const faderEl = document.getElementById('djCrossfader');
@@ -4791,7 +5008,7 @@
       }
     }
 
-    function playYouTubeTrack(tr, openPlayer = false, customQueue = null, preserveQueue = false, skipHistory = false) {
+    function playYouTubeTrack(tr, openPlayer = false, customQueue = null, preserveQueue = false, skipHistory = false, startSec = 0) {
       ensureYouTubeApiLoaded();
       const outgoing = state.current;
       const nextObj = { ...tr, type: 'youtube' };
@@ -4803,13 +5020,17 @@
       state.current = nextObj;
       state.deckItem.A = state.current;
       state.autoMixedCurrent = false;
-      state.lyricOffset = 0;
+      state.autoMixPreloadedForId = '';
+      state.sbSkippedUuids.clear();
+      state.restoredPending = false;
+      state.restoredPosSec = 0;
+      state.restoredDurSec = 0;
       ytWantPlay = true;
       ytLoadGuardUntil = Date.now() + 2800;
       ytAutoRecoverCount = 0;
       state.isPlaying = true;
       state.isBuffering = true;
-      document.getElementById('lrcSyncReadout').textContent = '0.0s';
+      if (typeof syncLyricOffsetUI === 'function') syncLyricOffsetUI();
       recordRecent(state.current);
       if (!preserveQueue) {
         if (customQueue && customQueue.length) activeAlbumQueue = customQueue;
@@ -4819,6 +5040,9 @@
         state.deckItem.B = djUpNextQueue[0] || (state.repeatMode === 'all' ? activeQueueOrigin[0] : null);
         renderDjQueue();
       }
+      const safeStartSec = Math.max(0, Math.floor(Number(startSec) || 0));
+      if (typeof saveLastSessionNow === 'function') saveLastSessionNow(safeStartSec);
+      if (typeof fetchSponsorBlockSegments === 'function') fetchSponsorBlockSegments(tr.id);
       if (!inSmoothMixSwitch) {
         const faderEl = document.getElementById('djCrossfader');
         if (faderEl) { faderEl.value = 0; syncRangeTrack(faderEl); }
@@ -4832,7 +5056,8 @@
       ytLastRate[curSlot] = 1;
       if (ytReady && ytPlayer) {
         ensureYtAudible();
-        ytPlayer.loadVideoById(tr.id);
+        if (safeStartSec > 2) ytPlayer.loadVideoById({ videoId: tr.id, startSeconds: safeStartSec });
+        else ytPlayer.loadVideoById(tr.id);
         const expectedId = tr.id;
         [750, 2100].forEach(delayMs => {
           setTimeout(() => {
@@ -4850,6 +5075,7 @@
         });
       } else {
         pendingYtId = tr.id;
+        pendingYtStartSec = safeStartSec;
       }
       setTimeout(syncYouTubePosition, 320);
       fetchExactLyrics(tr.artist, tr.title, tr.duration || 0);
@@ -5257,6 +5483,231 @@
       syncYouTubePosition();
     }
 
+    // ==================== SPONSORBLOCK (0 EUR · 0 YOUTUBE QUOTA · CON DESHACER) ====================
+    const sponsorBlockCache = new Map(); // videoId -> [{ uuid, category, start, end }]
+    const SB_LABELS = {
+      music_offtopic: 'Sección no musical saltada',
+      intro: 'Intro saltada',
+      outro: 'Outro saltada',
+      sponsor: 'Patrocinio saltado',
+      selfpromo: 'Promo saltada',
+      interaction: 'Pausa saltada'
+    };
+
+    async function fetchSponsorBlockSegments(vid) {
+      if (!state.sponsorBlockEnabled || !vid || !/^[a-zA-Z0-9_-]{11}$/.test(vid)) return [];
+      if (sponsorBlockCache.has(vid)) return sponsorBlockCache.get(vid);
+      sponsorBlockCache.set(vid, []);
+      try {
+        const cats = encodeURIComponent(JSON.stringify(['music_offtopic', 'intro', 'outro', 'sponsor', 'selfpromo', 'interaction']));
+        const ctrl = typeof AbortController === 'function' ? new AbortController() : null;
+        const tId = ctrl ? setTimeout(() => ctrl.abort(), 3500) : 0;
+        const resp = await fetch(`https://sponsor.ajay.app/api/skipSegments?videoID=${encodeURIComponent(vid)}&categories=${cats}`, ctrl ? { signal: ctrl.signal } : undefined);
+        if (tId) clearTimeout(tId);
+        if (!resp.ok) return [];
+        const arr = await resp.json();
+        const segs = Array.isArray(arr)
+          ? arr.map(s => ({
+              uuid: String(s.UUID || `${s.category}_${Math.round((s.segment?.[0] || 0) * 10)}`),
+              category: String(s.category || 'music_offtopic'),
+              start: Number(s.segment?.[0] || 0),
+              end: Number(s.segment?.[1] || 0)
+            })).filter(s => s.end > s.start + 1.4).sort((a, b) => a.start - b.start)
+          : [];
+        sponsorBlockCache.set(vid, segs);
+        return segs;
+      } catch {
+        return [];
+      }
+    }
+
+    function checkSponsorBlockSkip(cur, dur) {
+      if (!state.sponsorBlockEnabled || !state.isPlaying || state.djMixing || state.isBuffering) return;
+      if (state.current?.type !== 'youtube' || !state.current?.id) return;
+      const segs = sponsorBlockCache.get(state.current.id);
+      if (!segs || !segs.length) return;
+      for (const seg of segs) {
+        if (state.sbSkippedUuids.has(seg.uuid)) continue;
+        if (cur >= seg.start - 0.15 && cur < seg.end - 0.45) {
+          state.sbSkippedUuids.add(seg.uuid);
+          const prevPos = Math.max(0, cur);
+          const label = SB_LABELS[seg.category] || 'Sección no musical saltada';
+          const isOutroTail = dur > 30 && (seg.category === 'outro' || seg.end >= dur - 2.5);
+          if (isOutroTail && state.autoMixSec > 0 && state.repeatMode !== 'one' && djUpNextQueue.length && canAutoMixPair(state.current, djUpNextQueue[0])) {
+            state.deckItem.B = djUpNextQueue[0];
+            toast(`${label} · AutoMix`, { durationMs: 3200 });
+            triggerRealAiDjMix({ autoSec: state.autoMixSec, isAutoMix: true });
+          } else {
+            const target = dur > 2 ? Math.min(dur - 0.3, seg.end) : seg.end;
+            seekToSeconds(target, false);
+            toast(`${label} (${fmt(seg.start)}–${fmt(seg.end)})`, {
+              actionLabel: 'Deshacer',
+              durationMs: 5200,
+              onAction: () => {
+                seekToSeconds(prevPos, true);
+                toast('Segmento restaurado');
+              }
+            });
+          }
+          return;
+        }
+      }
+    }
+
+    // ==================== COLD-BOOT SESSION PERSISTENCE (TRACK + QUEUE + SECOND) ====================
+    function compactTrackForSession(t) {
+      if (!t || !t.id) return null;
+      return {
+        id: t.id,
+        type: t.type || 'youtube',
+        title: t.title || 'SONA',
+        artist: t.artist || '',
+        album: t.album || '',
+        cover: t.cover || '',
+        duration: Number(t.duration || 0),
+        expectedDuration: Number(t.expectedDuration || 0),
+        streamUrl: t.streamUrl || '',
+        tint: t.tint || '#1e1e26',
+        cacheKey: t.cacheKey || '',
+        weekId: t.weekId || '',
+        weekLabel: t.weekLabel || '',
+        date: t.date || '',
+        albumDeezerId: t.albumDeezerId || '',
+        artistDeezerId: t.artistDeezerId || ''
+      };
+    }
+
+    function saveLastSessionNow(overridePosSec = null) {
+      if (!state.current) return;
+      const curSec = overridePosSec != null
+        ? Math.max(0, Math.floor(Number(overridePosSec) || 0))
+        : Math.max(0, Math.floor(getCurTime() || 0));
+      const durSec = Math.max(0, Math.floor(getDurTime() || state.current.duration || 0));
+      const payload = {
+        current: compactTrackForSession(state.current),
+        queue: (djUpNextQueue || []).slice(0, 30).map(compactTrackForSession).filter(Boolean),
+        origin: (activeQueueOrigin || []).slice(0, 30).map(compactTrackForSession).filter(Boolean),
+        posSec: (state.current.type === 'radio' || state.current.type === 'hifi') ? 0 : curSec,
+        durSec,
+        repeatMode: state.repeatMode || 'autoplay',
+        shuffle: Boolean(state.shuffle),
+        savedAt: Date.now()
+      };
+      saveLS('lastSession', payload, true);
+    }
+
+    function restoreLastSessionOnBoot() {
+      const saved = loadLS('lastSession', null);
+      if (!saved || !saved.current || !saved.current.id) return false;
+      const tr = saved.current;
+      state.current = tr;
+      state.deckItem.A = tr;
+      djUpNextQueue = Array.isArray(saved.queue) ? saved.queue.filter(x => x && x.id) : [];
+      activeQueueOrigin = Array.isArray(saved.origin) && saved.origin.length ? saved.origin.filter(x => x && x.id) : [tr, ...djUpNextQueue];
+      if (['autoplay', 'all', 'one', 'off'].includes(saved.repeatMode)) state.repeatMode = saved.repeatMode;
+      state.shuffle = Boolean(saved.shuffle);
+      state.deckItem.B = djUpNextQueue[0] || null;
+      state.isPlaying = false;
+      state.isBuffering = false;
+      const seekable = tr.type === 'youtube' || tr.type === 'maxiflaix' || tr.type === 'audius';
+      const dur = Math.max(0, Number(saved.durSec || tr.duration || 0));
+      let pos = seekable ? Math.max(0, Number(saved.posSec || 0)) : 0;
+      if (tr.type === 'maxiflaix') {
+        const mfPos = getMaxiResumeSec(tr);
+        if (mfPos > pos) pos = mfPos;
+      }
+      if (dur > 10 && pos >= dur - 3) pos = 0;
+      state.restoredPending = true;
+      state.restoredPosSec = pos;
+      state.restoredDurSec = dur;
+      renderDjQueue();
+      updatePlayerUI();
+      syncTimeDisplayNow(pos, dur);
+      if (tr.type === 'youtube' || tr.type === 'audius') {
+        setTimeout(() => {
+          if (state.current?.id === tr.id) fetchExactLyrics(tr.artist, tr.title, dur || 0);
+        }, 1200);
+      }
+      return true;
+    }
+
+    // ==================== DAILY AUTOMIX (RESPECTS CONSECUTIVE ALBUMS + SILENT PRE-WARM) ====================
+    function isSameAlbumPair(a, b) {
+      if (!a || !b) return false;
+      const albA = String(a.album || '').trim();
+      const albB = String(b.album || '').trim();
+      if (!albA || !albB) return false;
+      const generic = new Set(['youtube', 'audius', 'single', 'single / directo', 'maxiflaix', 'radio', 'sona']);
+      const na = norm(albA), nb = norm(albB);
+      if (!na || !nb || generic.has(na) || generic.has(nb) || na !== nb) return false;
+      const artA = norm(String(a.artist || '').split(/[,&·]|feat\.?|ft\.?/i)[0]);
+      const artB = norm(String(b.artist || '').split(/[,&·]|feat\.?|ft\.?/i)[0]);
+      return !artA || !artB || artA === artB;
+    }
+
+    function canAutoMixPair(curTrack, nextTrack) {
+      if (!curTrack || !nextTrack || !state.autoMixSec || state.autoMixSec <= 0) return false;
+      if (state.repeatMode === 'one') return false;
+      if (curTrack.type === 'radio' || curTrack.type === 'hifi') return false;
+      if (state.autoMixKeepAlbum && isSameAlbumPair(curTrack, nextTrack)) return false;
+      return true;
+    }
+
+    function syncAutoMixUI() {
+      const sec = Number(state.autoMixSec || 0);
+      document.querySelectorAll('.automix-dur-btn').forEach(b => {
+        const active = Number(b.dataset.sec) === sec;
+        b.className = active
+          ? 'automix-dur-btn px-2.5 py-1 rounded-lg btn-ice text-[10.5px] font-bold'
+          : 'automix-dur-btn px-2.5 py-1 rounded-lg glass-pill text-[10.5px] font-semibold text-white/75';
+      });
+      const autoChk = document.getElementById('djAutoCheck');
+      if (autoChk) autoChk.checked = sec > 0;
+      const keepDj = document.getElementById('djKeepAlbumCheck');
+      const keepSet = document.getElementById('setKeepAlbumCheck');
+      if (keepDj) keepDj.checked = Boolean(state.autoMixKeepAlbum);
+      if (keepSet) keepSet.checked = Boolean(state.autoMixKeepAlbum);
+      const sbSet = document.getElementById('setSponsorBlockCheck');
+      if (sbSet) sbSet.checked = Boolean(state.sponsorBlockEnabled);
+    }
+
+    function setAutoMixSeconds(sec, silent = false) {
+      const clean = [0, 4, 6, 8].includes(Number(sec)) ? Number(sec) : 4;
+      state.autoMixSec = clean;
+      saveLS('autoMixSec', clean, true);
+      syncAutoMixUI();
+      if (!silent) toast(clean > 0 ? `AutoMix diario: ${clean} s` : 'AutoMix desactivado');
+    }
+
+    async function preloadNextForAutoMix() {
+      if (!state.current || !state.isPlaying || state.djMixing || !djUpNextQueue.length) return;
+      const nextCand = djUpNextQueue[0];
+      if (!canAutoMixPair(state.current, nextCand)) return;
+      const pairKey = `${state.current.id}->${nextCand.id}`;
+      if (state.autoMixPreloadedForId === pairKey) return;
+      state.autoMixPreloadedForId = pairKey;
+      try {
+        const playable = await resolveDjTrackPlayable(nextCand);
+        if (!playable || state.autoMixPreloadedForId !== pairKey) return;
+        state.djResolvedB = playable;
+        state.deckItem.B = playable;
+        if (djUpNextQueue[0] && sameTrackRef(djUpNextQueue[0], nextCand)) {
+          djUpNextQueue[0] = playable;
+        }
+        // Silently warm off-air YouTube slot without audible playback until crossfade moment!
+        if (playable.type === 'youtube') {
+          const offSlot = (state.ytActiveSlot || 'A') === 'A' ? 'B' : 'A';
+          ensureYtSlot(offSlot, p => {
+            try {
+              if (state.djMixing || state.djCuePlayingB) return;
+              if (typeof p.setVolume === 'function') p.setVolume(1);
+              if (typeof p.cueVideoById === 'function') p.cueVideoById(playable.id);
+            } catch {}
+          });
+        }
+      } catch {}
+    }
+
     const MIX_STYLES = {
       bassswap:  { label: 'Suave',       dur: 4.5, bassSwap: true,  echoTail: false, slowBlend: false },
       clubcut:   { label: 'Corte Club',  dur: 2.5, bassSwap: true,  echoTail: false, slowBlend: false },
@@ -5483,6 +5934,9 @@
         state.djResolvedB = null;
         djCueLoadedId = '';
         state.djCrossfadeActive = false;
+        state.autoMixPreloadedForId = '';
+        state.sbSkippedUuids.clear();
+        state.restoredPending = false;
         ytWantPlay = true;
         state.isPlaying = true;
         state.isBuffering = false;
@@ -5504,6 +5958,8 @@
         syncYouTubePosition();
         updateMediaSession();
         updatePlayerUI();
+        saveLastSessionNow(0);
+        fetchSponsorBlockSegments(incoming.id);
         fetchExactLyrics(incoming.artist, incoming.title, incoming.duration || 0);
         return;
       }
@@ -5549,6 +6005,9 @@
         state.djResolvedB = null;
         djCueLoadedId = '';
         state.djCrossfadeActive = false;
+        state.autoMixPreloadedForId = '';
+        state.sbSkippedUuids.clear();
+        state.restoredPending = false;
         ytWantPlay = false;
         state.isPlaying = true;
         state.isBuffering = false;
@@ -5568,6 +6027,7 @@
         syncYouTubePosition();
         updateMediaSession();
         updatePlayerUI();
+        saveLastSessionNow(0);
         if (incoming.type === 'audius') fetchExactLyrics(incoming.artist, incoming.title, incoming.duration || 0);
         else if (incoming.type === 'maxiflaix') setStaticLyrics([{ t: 0, text: incoming.title }, { t: 4, text: 'Sesión continua de 1 hora · Flaix FM' }], 'MaxiFlaix');
         else setStaticLyrics([{ t: 0, text: incoming.title }, { t: 4, text: 'Emisión en directo 24/7' }], 'Radio en directo');
@@ -5579,7 +6039,7 @@
       playAnyItem(incoming, null, true, false);
     }
 
-    async function triggerRealAiDjMix() {
+    async function triggerRealAiDjMix(opts = null) {
       if (state.djMixing) return;
       const nextTrack = getDjDeckBTrack();
       if (!nextTrack) return toast('Elige o añade una pista para el Deck B');
@@ -5589,16 +6049,20 @@
 
       const myMix = ++mixSessionId;
       const style = MIX_STYLES[state.djMixStyle] || MIX_STYLES.bassswap;
+      const targetDurSec = (opts && Number(opts.autoSec) > 0) ? Number(opts.autoSec) : style.dur;
+      const mixLabel = opts?.isAutoMix ? 'AutoMix' : style.label;
       const doBassSwap = Boolean(style.bassSwap && document.getElementById('djBassSwapCheck')?.checked);
       state.djMixing = true;
       state.autoMixedCurrent = true;
 
       const mixOverlay = document.getElementById('fpMixOverlay');
       const mixStatus = document.getElementById('djMixStatus');
-      document.getElementById('fpMixText').textContent = `${style.label} → ${nextTrack.title}`;
-      document.getElementById('fpMixDurBadge').textContent = `${style.dur.toFixed(1)}s`;
+      document.getElementById('fpMixText').textContent = `${mixLabel} → ${nextTrack.title}`;
+      document.getElementById('fpMixDurBadge').textContent = `${targetDurSec.toFixed(1)}s`;
       mixOverlay.classList.remove('hidden');
-      if (mixStatus) mixStatus.textContent = `Mezclando (${style.label}) → ${nextTrack.title}`;
+      document.getElementById('fpSeek')?.classList.add('sona-automix-blending');
+      document.getElementById('miniProgBar')?.classList.add('sona-automix-blending');
+      if (mixStatus) mixStatus.textContent = `Mezclando (${mixLabel}) → ${nextTrack.title}`;
       updateDeckCards();
 
       const prevWet = state.reverbWet;
@@ -5613,14 +6077,14 @@
           return playAnyItem(nextTrack, null, true, false);
         }
 
-        if (style.echoTail && audioCtx && wetGain) {
+        if (style.echoTail && !opts?.isAutoMix && audioCtx && wetGain) {
           const t0 = audioCtx.currentTime;
           wetGain.gain.setTargetAtTime(0.95, t0, 0.3);
           if (reverbFeedback) reverbFeedback.gain.setTargetAtTime(0.36, t0, 0.3);
           if (reverbDelayGain) reverbDelayGain.gain.setTargetAtTime(0.32, t0, 0.3);
         }
 
-        const durMs = Math.max(900, style.dur * 1000 * (1 - startPct / 120));
+        const durMs = Math.max(900, targetDurSec * 1000 * (1 - startPct / 120));
         const tStart = performance.now();
         await new Promise(resolve => {
           const step = () => {
@@ -5635,13 +6099,15 @@
         });
 
         if (myMix !== mixSessionId) return;
-        if (style.echoTail) { state.reverbWet = prevWet; syncDSP(); }
+        if (style.echoTail && !opts?.isAutoMix) { state.reverbWet = prevWet; syncDSP(); }
         await commitDjCueBToMain();
       } finally {
         if (myMix === mixSessionId) {
           state.djMixing = false;
           state.autoMixedCurrent = false;
           mixOverlay.classList.add('hidden');
+          document.getElementById('fpSeek')?.classList.remove('sona-automix-blending');
+          document.getElementById('miniProgBar')?.classList.remove('sona-automix-blending');
           restoreMasterVolumeNow();
           updateDeckCards();
           updatePlayerUI();
@@ -5656,6 +6122,22 @@
         return recentHistory.length ? (recentHistory[0].type === 'youtube' ? playYouTubeTrack(recentHistory[0], false) : playDirectItem(recentHistory[0])) : playDirectItem(URBAN_RADIOS_ES[0]);
       }
       const wantPlay = explicit ? explicit === 'play' : !state.isPlaying;
+      // Seamless first-tap resume after cold boot session restoration!
+      if (state.restoredPending) {
+        if (!wantPlay) return;
+        const tr = state.current;
+        const resumeAt = Math.max(0, Math.floor(state.restoredPosSec || 0));
+        state.restoredPending = false;
+        state.restoredPosSec = 0;
+        if (tr.type === 'youtube') {
+          if (resumeAt > 2) toast(`Reanudando en ${fmt(resumeAt)}`);
+          return playYouTubeTrack(tr, false, null, true, true, resumeAt);
+        }
+        if (tr.type === 'albumTrack') {
+          return playAlbumTrack(tr.artist, tr.title, tr.album, tr.cover, tr.duration, tr.tint, null, true, true);
+        }
+        return playDirectItem(tr, true, true, resumeAt);
+      }
       const isLiveRadio = state.current.type === 'radio' || state.current.type === 'hifi';
       const targetVol = Math.max(0.05, Number(document.getElementById('masterVol')?.value || 88) / 100);
       if (wantPlay) {
@@ -5729,8 +6211,9 @@
           state.isBuffering = false;
         }
       }
-      if (!state.isPlaying && state.current?.type === 'maxiflaix') {
-        flushActiveMaxiProgress(true);
+      if (!state.isPlaying) {
+        if (state.current?.type === 'maxiflaix') flushActiveMaxiProgress(true);
+        saveLastSessionNow();
       }
       updatePlayerUI(state.usingNativeAudio ? { fromNative: true } : {});
     }
@@ -5797,6 +6280,19 @@
       if (state.current.type === 'maxiflaix') {
         const d = getDurTime() || state.current.duration || 3600;
         saveMaxiProgress(state.current.id, d, d, { forceDone: true, pushCloud: true, refreshUi: true });
+      }
+      // 0. End-of-track Sleep Timer pauses cleanly right here!
+      if (state.timerEndOfTrack) {
+        state.timerEndOfTrack = false;
+        state.timerSec = 0;
+        const tmEl = document.getElementById('fpTimerMini');
+        if (tmEl) tmEl.textContent = '';
+        state.isPlaying = false;
+        restoreMasterVolumeNow();
+        updatePlayerUI();
+        saveLastSessionNow(0);
+        toast('Temporizador · Pausado al acabar la canción');
+        return;
       }
       // 1. Repeat ONE (loop current track infinitely)
       if (state.repeatMode === 'one') {
@@ -5897,11 +6393,11 @@
       const other = state.activeDeck === 'A' ? 'B' : 'A';
       state.deckItem[other] = djUpNextQueue[0] || null;
 
-      // Auto-mix on automatic track end using universal Dual-Deck mixer
-      if (fromEnded && document.getElementById('djAutoCheck')?.checked && state.isPlaying && state.current) {
+      // Auto-mix on automatic track end using universal Dual-Deck mixer (respecting consecutive album tracks!)
+      if (fromEnded && canAutoMixPair(state.current, next) && state.isPlaying && state.current) {
         djUpNextQueue.unshift(next);
         state.deckItem.B = next;
-        return triggerRealAiDjMix();
+        return triggerRealAiDjMix({ autoSec: state.autoMixSec, isAutoMix: true });
       }
       return playAnyItem(next, null, true, false);
     }
@@ -5943,6 +6439,7 @@
 
     function getCurTime() {
       if (!state.current) return 0;
+      if (state.restoredPending) return state.restoredPosSec || 0;
       if (state.current.type === 'youtube' && ytReady && ytPlayer?.getCurrentTime) return ytPlayer.getCurrentTime() || 0;
       if (state.usingNativeAudio) return state.nativePosSec || 0;
       if (state.usingFallback) return fallbackEl.currentTime || 0;
@@ -5951,6 +6448,7 @@
 
     function getDurTime() {
       if (!state.current) return 0;
+      if (state.restoredPending) return state.restoredDurSec || state.current.duration || 0;
       if (state.current.type === 'youtube' && ytReady && ytPlayer?.getDuration) return ytPlayer.getDuration() || state.current.duration || 0;
       if (state.usingNativeAudio) return canSpeedShift(state.current) ? (state.nativeDurSec || state.current.duration || 0) : 0;
       if (state.usingFallback) return canSpeedShift(state.current) ? (fallbackEl.duration || state.current.duration || 0) : 0;
@@ -5984,6 +6482,12 @@
       if (!state.current) return;
       const dur = getDurTime();
       const clamped = dur > 0 ? Math.max(0, Math.min(dur - 0.5, sec)) : Math.max(0, sec);
+      if (state.restoredPending) {
+        state.restoredPosSec = clamped;
+        syncTimeDisplayNow(clamped, dur);
+        saveLastSessionNow(clamped);
+        return;
+      }
       if (state.current?.type === 'youtube' && ytReady && ytPlayer?.seekTo) {
         ytPlayer.seekTo(clamped, true);
       } else if (state.usingNativeAudio && canSpeedShift(state.current)) {
@@ -6020,16 +6524,59 @@
     });
     window.addEventListener('pagehide', () => flushActiveMaxiProgress(true));
 
-    // ==================== PRECISION LYRICS ENGINE (VERIFIED ARTIST + TITLE + DURATION!) ====================
+    // ==================== PRECISION WORD-BY-WORD KARAOKE LYRICS ENGINE ====================
     function parseLRC(txt) {
       const out = [];
       for (const raw of String(txt || '').split('\n')) {
-        const matches = [...raw.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];
-        const text = raw.replace(/\[\d+:\d+(?:\.\d+)?\]/g, '').trim();
-        if (!text || !matches.length) continue;
-        for (const m of matches) out.push({ t: Number(m[1]) * 60 + Number(m[2]), text });
+        const lineMatches = [...raw.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];
+        const body = raw.replace(/\[\d+:\d+(?:\.\d+)?\]/g, '').trim();
+        if (!body || !lineMatches.length) continue;
+
+        // Parse optional Enhanced LRC word timestamps: <mm:ss.xx>word
+        const wordMatches = [...body.matchAll(/<(\d+):(\d+(?:\.\d+)?)>([^<]*)/g)];
+        const plainText = body.replace(/<\d+:\d+(?:\.\d+)?>/g, '').replace(/\s+/g, ' ').trim();
+        if (!plainText) continue;
+
+        for (const m of lineMatches) {
+          const baseT = Number(m[1]) * 60 + Number(m[2]);
+          let words = null;
+          if (wordMatches.length >= 2) {
+            words = wordMatches.map((wm, wi) => {
+              const wt = Number(wm[1]) * 60 + Number(wm[2]);
+              const wtxt = String(wm[3] || '').trim();
+              const nextWt = wordMatches[wi + 1] ? (Number(wordMatches[wi + 1][1]) * 60 + Number(wordMatches[wi + 1][2])) : (wt + 0.48);
+              return { text: wtxt, start: wt, end: Math.max(wt + 0.14, nextWt) };
+            }).filter(w => w.text);
+          }
+          out.push({ t: baseT, text: plainText, words, enhanced: Boolean(words && words.length) });
+        }
       }
       out.sort((a, b) => a.t - b.t);
+
+      // Build smooth character-weighted word timings for standard LRCLIB lines + instrumental interlude bounds
+      for (let i = 0; i < out.length; i++) {
+        const line = out[i];
+        const nextT = (i + 1 < out.length) ? out[i + 1].t : (line.t + 4.5);
+        const gap = Math.max(0.55, nextT - line.t);
+        if (line.words && line.words.length) {
+          line.vocalEnd = Math.min(nextT, line.words[line.words.length - 1].end);
+          continue;
+        }
+        const tokens = line.text.split(/\s+/).filter(Boolean);
+        const totalChars = Math.max(1, tokens.reduce((acc, w) => acc + Math.max(2, w.length), 0));
+        // Natural vocal duration prevents stretching a short line across a 15s instrumental solo
+        const naturalDur = Math.max(1.5, Math.min(7.2, totalChars * 0.135));
+        const activeDur = Math.min(Math.max(0.55, gap - 0.08), naturalDur);
+        let cursor = line.t;
+        line.words = tokens.map(tok => {
+          const share = Math.max(2, tok.length) / totalChars;
+          const dur = Math.max(0.11, activeDur * share);
+          const wObj = { text: tok, start: cursor, end: cursor + dur };
+          cursor += dur;
+          return wObj;
+        });
+        line.vocalEnd = cursor;
+      }
       return out;
     }
 
@@ -6040,6 +6587,8 @@
       if (fpLw) { fpLw.textContent = ''; fpLw.classList.add('hidden'); }
       const beatEl = document.getElementById('lrcBeatBar');
       if (beatEl) beatEl.style.width = '0%';
+      const intRow = document.getElementById('lrcInterludeRow');
+      if (intRow) { intRow.classList.add('hidden'); intRow.classList.remove('flex'); }
     }
 
     function setStaticLyrics(lines, source) {
@@ -6090,7 +6639,7 @@
       if (cand.parsed.length >= 5) {
         state.lyricsMode = 'synced';
         state.lyricsLines = cand.parsed;
-        state.lyricsSource = `Sincronizada · ${fmt(cand.duration || 0)}`;
+        state.lyricsSource = `Karaoke · ${fmt(cand.duration || 0)}`;
       } else {
         state.lyricsMode = 'plain';
         state.lyricsLines = cand.plain.map(text => ({ t: -1, text }));
@@ -6220,11 +6769,17 @@
     function mountLyricsDOM() {
       document.getElementById('fpLyricsSource').textContent = state.lyricsSource;
       state.activeLyricIdx = -1;
+      const cardBtn = document.getElementById('fpLyricCardBtn');
+      const hasShareableLyrics = (state.lyricsMode === 'synced' || state.lyricsMode === 'plain') && state.lyricsLines.length >= 1;
+      if (cardBtn) cardBtn.classList.toggle('opacity-40', !hasShareableLyrics);
       const wrap = document.getElementById('fpLyricsList');
       if (state.lyricsMode === 'synced') {
-        wrap.innerHTML = state.lyricsLines.map((l, i) =>
-          `<button class="lyr-row lyr-future block w-full text-left text-[20px] sm:text-[24px] lg:text-[27px] leading-[1.35] tracking-[-0.015em] py-1" data-idx="${i}" data-t="${l.t}">${esc(l.text)}</button>`
-        ).join('');
+        wrap.innerHTML = state.lyricsLines.map((l, i) => {
+          const wordsHtml = (l.words && l.words.length)
+            ? l.words.map(w => `<span class="lyr-w lyr-w-wait">${esc(w.text)}</span>`).join(' ')
+            : esc(l.text);
+          return `<button class="lyr-row lyr-future block w-full text-left text-[20px] sm:text-[24px] lg:text-[27px] leading-[1.35] tracking-[-0.015em] py-1" data-idx="${i}" data-t="${l.t}">${wordsHtml}</button>`;
+        }).join('');
         wrap.querySelectorAll('.lyr-row').forEach(b => b.onclick = () => {
           seekToSeconds(Math.max(0, Number(b.dataset.t) - state.lyricOffset));
           state.lyricUserScrollUntil = 0;
@@ -6253,32 +6808,64 @@
       }
       const cur = getCurTime() + state.lyricOffset;
       let act = 0;
+      const beforeFirstVocal = lines[0] && lines[0].t > 4.5 && cur < lines[0].t - 0.35;
       for (let i = 0; i < lines.length; i++) {
         if (cur >= lines[i].t) act = i; else break;
       }
-      const startT = lines[act].t;
+      const activeLine = lines[act];
+      const startT = activeLine.t;
       const endT = (act + 1 < lines.length) ? lines[act + 1].t : (startT + 4);
-      const pct = Math.max(0, Math.min(100, ((cur - startT) / Math.max(0.4, endT - startT)) * 100));
+      const vocalEnd = activeLine.vocalEnd || endT;
+      const pct = beforeFirstVocal ? 0 : Math.max(0, Math.min(100, ((cur - startT) / Math.max(0.4, endT - startT)) * 100));
       const beatEl = document.getElementById('lrcBeatBar');
       if (beatEl) beatEl.style.width = `${pct.toFixed(1)}%`;
 
+      // Show 3 breathing dots during long intros or instrumental breaks (> 7s between verses)
+      const inInterlude = beforeFirstVocal || ((endT - startT) > 7.0 && cur > vocalEnd + 0.55 && cur < endT - 0.3);
+      const intRow = document.getElementById('lrcInterludeRow');
+      if (intRow) {
+        intRow.classList.toggle('hidden', !inInterlude);
+        intRow.classList.toggle('flex', inInterlude);
+      }
+
+      const rows = document.getElementById('fpLyricsList').children;
       if (act !== state.activeLyricIdx || forceScroll) {
         state.activeLyricIdx = act;
-        const rows = document.getElementById('fpLyricsList').children;
         for (let i = 0; i < rows.length; i++) {
           rows[i].classList.remove('lyr-active', 'lyr-past', 'lyr-future');
           rows[i].classList.add(i === act ? 'lyr-active' : (i < act ? 'lyr-past' : 'lyr-future'));
+          if (i !== act) {
+            const wSpans = rows[i].querySelectorAll('.lyr-w');
+            const cls = i < act ? 'lyr-w lyr-w-sung' : 'lyr-w lyr-w-wait';
+            for (let j = 0; j < wSpans.length; j++) {
+              if (wSpans[j].className !== cls) wSpans[j].className = cls;
+            }
+          }
         }
-        if (lines[act]) {
-          document.getElementById('floatingLyricText').textContent = lines[act].text;
+        if (activeLine) {
+          document.getElementById('floatingLyricText').textContent = activeLine.text;
           const aaLw = document.getElementById('aaLyricWhisper');
-          if (aaLw) { aaLw.textContent = `“${lines[act].text}”`; aaLw.classList.remove('hidden'); }
+          if (aaLw) { aaLw.textContent = `“${activeLine.text}”`; aaLw.classList.remove('hidden'); }
           const fpLw = document.getElementById('fpLyricWhisper');
-          if (fpLw) { fpLw.textContent = `“${lines[act].text}”`; fpLw.classList.remove('hidden'); }
+          if (fpLw) { fpLw.textContent = `“${activeLine.text}”`; fpLw.classList.remove('hidden'); }
         }
         const activeEl = rows[act];
         if (activeEl && state.playerOpen && state.skin === 'lyrics' && (forceScroll || performance.now() > state.lyricUserScrollUntil)) {
           activeEl.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+      }
+
+      // Word-by-word progressive glow on ONLY the active line (~5-12 spans, zero layout thrash!)
+      const activeEl = rows[act];
+      if (activeEl && activeLine?.words && activeLine.words.length) {
+        const wSpans = activeEl.querySelectorAll('.lyr-w');
+        const words = activeLine.words;
+        for (let j = 0; j < wSpans.length && j < words.length; j++) {
+          const w = words[j];
+          const desired = beforeFirstVocal
+            ? 'lyr-w lyr-w-wait'
+            : (cur >= w.end ? 'lyr-w lyr-w-sung' : (cur >= w.start - 0.04 ? 'lyr-w lyr-w-now' : 'lyr-w lyr-w-wait'));
+          if (wSpans[j].className !== desired) wSpans[j].className = desired;
         }
       }
     }
@@ -6554,8 +7141,9 @@
         panner.pan.setTargetAtTime(Math.sin(phase * 0.95) * 0.95, audioCtx.currentTime, 0.04);
       }
 
-      // Fast ~90ms karaoke sync
-      if (state.isPlaying && nowMs - lastLrcCheckMs > 90) {
+      // Smooth 45ms word-by-word karaoke sync when viewing Lyrics (95ms background)
+      const lrcCadence = (state.playerOpen && state.skin === 'lyrics') ? 45 : 95;
+      if (state.isPlaying && nowMs - lastLrcCheckMs > lrcCadence) {
         lastLrcCheckMs = nowMs;
         syncActiveLyric(false);
       }
@@ -7122,9 +7710,10 @@
                   <button class="art-tr-more w-8 h-8 rounded-full hover:bg-white/[0.12] text-white/60 hover:text-white flex items-center justify-center shrink-0" data-i="${i}" title="Opciones">⋯</button>
                 </div>`).join('')}
             </div>`;
-          trBlock.querySelectorAll('.art-tr').forEach(b => b.onclick = () => {
+          trBlock.querySelectorAll('.art-tr').forEach(b => {
             const tr = topTracks[Number(b.dataset.i)];
-            playAlbumTrack(tr.artist, tr.title, tr.album, tr.cover, tr.duration, tr.tint, topTracks);
+            if (typeof bindSwipeToQueueRow === 'function') bindSwipeToQueueRow(b.parentElement, tr);
+            b.onclick = () => playAlbumTrack(tr.artist, tr.title, tr.album, tr.cover, tr.duration, tr.tint, topTracks);
           });
           trBlock.querySelectorAll('.art-tr-more').forEach(b => b.onclick = e => {
             e.stopPropagation();
@@ -7200,9 +7789,10 @@
             <button class="alb-tr-more w-8 h-8 rounded-full hover:bg-white/[0.12] text-white/60 hover:text-white flex items-center justify-center shrink-0" data-i="${i}" title="Opciones">⋯</button>
           </div>`).join('');
 
-        listEl.querySelectorAll('.alb-tr').forEach(b => b.onclick = () => {
+        listEl.querySelectorAll('.alb-tr').forEach(b => {
           const tr = tracks[Number(b.dataset.i)];
-          playAlbumTrack(tr.artist, tr.title, alb.title, alb.cover, tr.duration, alb.tint, tracks);
+          if (typeof bindSwipeToQueueRow === 'function') bindSwipeToQueueRow(b.parentElement, tr);
+          b.onclick = () => playAlbumTrack(tr.artist, tr.title, alb.title, alb.cover, tr.duration, alb.tint, tracks);
         });
         listEl.querySelectorAll('.alb-tr-more').forEach(b => b.onclick = e => {
           e.stopPropagation();
@@ -7508,14 +8098,21 @@
 
       area.querySelectorAll('.sr-art').forEach(b => b.onclick = () => openArtistView(searchResults.artists[Number(b.dataset.i)]));
       area.querySelectorAll('.sr-alb').forEach(b => b.onclick = () => openAlbumView(searchResults.albums[Number(b.dataset.i)]));
-      area.querySelectorAll('.sr-tr').forEach(b => b.onclick = () => {
+      area.querySelectorAll('.sr-tr').forEach(b => {
         const t = searchResults.tracks[Number(b.dataset.i)];
-        if (t.type === 'albumTrack') playAlbumTrack(t.artist, t.title, t.album, t.cover, t.duration, t.tint, searchResults.tracks.filter(x => x.type === 'albumTrack'));
-        else if (t.type === 'youtube') playYouTubeTrack(t, false);
-        else playDirectItem(t);
+        if (typeof bindSwipeToQueueRow === 'function') bindSwipeToQueueRow(b.parentElement, t);
+        b.onclick = () => {
+          if (t.type === 'albumTrack') playAlbumTrack(t.artist, t.title, t.album, t.cover, t.duration, t.tint, searchResults.tracks.filter(x => x.type === 'albumTrack'));
+          else if (t.type === 'youtube') playYouTubeTrack(t, false);
+          else playDirectItem(t);
+        };
       });
       area.querySelectorAll('.sr-tr-more').forEach(b => b.onclick = e => { e.stopPropagation(); openTrackMenu(searchResults.tracks[Number(b.dataset.i)]); });
-      area.querySelectorAll('.sr-yt').forEach(b => b.onclick = () => playYouTubeTrack({ ...searchResults.ytTracks[Number(b.dataset.i)], fromDirectYt: true }, false, searchResults.ytTracks));
+      area.querySelectorAll('.sr-yt').forEach(b => {
+        const t = { ...searchResults.ytTracks[Number(b.dataset.i)], fromDirectYt: true };
+        if (typeof bindSwipeToQueueRow === 'function') bindSwipeToQueueRow(b.parentElement, t);
+        b.onclick = () => playYouTubeTrack(t, false, searchResults.ytTracks);
+      });
       area.querySelectorAll('.sr-yt-more').forEach(b => b.onclick = e => { e.stopPropagation(); openTrackMenu(searchResults.ytTracks[Number(b.dataset.i)]); });
       area.querySelectorAll('.sr-mf').forEach(b => b.onclick = () => playDirectItem(searchResults.maxiflaix[Number(b.dataset.i)]));
       area.querySelectorAll('.sr-rad').forEach(b => b.onclick = () => playDirectItem(searchResults.radios[Number(b.dataset.i)]));
@@ -7732,12 +8329,15 @@
         </div>`).join('');
 
       box.querySelectorAll('.mf-play-wk').forEach(b => b.onclick = () => playMaxiWeekendMarathon(b.dataset.w));
-      box.querySelectorAll('.mf-ep-btn').forEach(b => b.onclick = () => {
+      box.querySelectorAll('.mf-ep-btn').forEach(b => {
         const ep = maxiFlaixEps.find(x => x.id === b.dataset.id);
-        if (ep) {
-          maxiFlaixQueue = state.mfStatusFilter === 'fav' ? [...list] : maxiFlaixEps.filter(x => x.weekId === ep.weekId);
-          playDirectItem(ep);
-        }
+        if (ep && typeof bindSwipeToQueueRow === 'function') bindSwipeToQueueRow(b.closest('.mf-ep-row'), ep);
+        b.onclick = () => {
+          if (ep) {
+            maxiFlaixQueue = state.mfStatusFilter === 'fav' ? [...list] : maxiFlaixEps.filter(x => x.weekId === ep.weekId);
+            playDirectItem(ep);
+          }
+        };
       });
       box.querySelectorAll('.mf-fav-btn').forEach(b => b.onclick = e => {
         e.stopPropagation();
@@ -8401,7 +9001,23 @@
       }
     }
 
-    // 500ms clock / seek / sleep timer / auto-DJ trigger
+    function updateTimerStatusUI() {
+      const tmEl = document.getElementById('fpTimerMini');
+      const statusEl = document.getElementById('timerModalStatus');
+      if (state.timerEndOfTrack) {
+        if (tmEl) tmEl.textContent = 'Fin tema';
+        if (statusEl) statusEl.textContent = 'Pausará suavemente al acabar esta canción';
+      } else if (state.timerSec > 0) {
+        const lbl = fmt(state.timerSec);
+        if (tmEl) tmEl.textContent = lbl;
+        if (statusEl) statusEl.textContent = state.timerSec <= 15 ? `Bajando volumen · ${state.timerSec} s` : `Apagado suave en ${lbl}`;
+      } else {
+        if (tmEl) tmEl.textContent = '';
+        if (statusEl) statusEl.textContent = 'Fundido progresivo de 15 s antes de pausar';
+      }
+    }
+
+    // 500ms clock / seek / 15s fade sleep timer / SponsorBlock / AutoMix daily trigger / session save
     let half = 0, lastClockStr = '';
     setInterval(() => {
       half++;
@@ -8416,17 +9032,28 @@
       }
       if (state.timerSec > 0 && half % 2 === 0) {
         state.timerSec--;
-        const tmEl = document.getElementById('fpTimerMini');
-        if (tmEl) tmEl.textContent = state.timerSec > 0 ? fmt(state.timerSec) : '';
-        if (state.timerSec <= 5 && state.timerSec > 0) {
-          const factor = state.timerSec / 5;
-          const baseV = Number(document.getElementById('masterVol').value);
-          if (masterGain && audioCtx) masterGain.gain.setTargetAtTime(factor * (baseV / 100), audioCtx.currentTime, 0.2);
+        updateTimerStatusUI();
+        if (state.timerSec <= 15 && state.timerSec > 0) {
+          const factor = Math.max(0.02, Math.pow(state.timerSec / 15, 1.35));
+          const baseV = Math.max(5, Number(document.getElementById('masterVol')?.value || 88));
+          const scaledNorm = factor * (baseV / 100);
+          if (masterGain && audioCtx) masterGain.gain.setTargetAtTime(scaledNorm, audioCtx.currentTime, 0.25);
+          if (state.usingFallback) fallbackEl.volume = Math.max(0, scaledNorm);
           if (state.current?.type === 'youtube' && ytReady && ytPlayer?.setVolume) {
-            try { ytPlayer.setVolume(Math.round(factor * baseV)); } catch {}
+            try { ytPlayer.setVolume(Math.max(0, Math.round(factor * baseV))); } catch {}
+          }
+          if (state.usingNativeAudio) {
+            try { window.SonaAndroid?.setNativeVolume?.(scaledNorm); } catch {}
           }
         }
-        if (state.timerSec <= 0) { stopAll(); restoreMasterVolumeNow(); updatePlayerUI(); toast('Reproducción pausada'); }
+        if (state.timerSec <= 0) {
+          state.timerEndOfTrack = false;
+          if (state.isPlaying) togglePlay('pause');
+          setTimeout(() => restoreMasterVolumeNow(), 180);
+          updateTimerStatusUI();
+          saveLastSessionNow();
+          toast('Temporizador finalizado · Pausado suavemente');
+        }
       }
       if (state.isPlaying && state.current) {
         const cur = getCurTime(), dur = getDurTime();
@@ -8467,19 +9094,45 @@
             }
           }
         }
+        // Web PWA OS lockscreen scrubber position state (throttled every 2s)
+        if (!window.SonaAndroid && half % 4 === 0 && dur > 5 && cur >= 0 && cur <= dur && 'mediaSession' in navigator && typeof navigator.mediaSession.setPositionState === 'function') {
+          try {
+            navigator.mediaSession.setPositionState({ duration: dur, playbackRate: Math.max(0.5, Number(state.speed || 1)), position: Math.min(dur, cur) });
+          } catch {}
+        }
+        // SponsorBlock skip check (0 EUR, 0 YouTube API quota, with Undo button)
+        if (state.current.type === 'youtube' && cur > 0) {
+          checkSponsorBlockSkip(cur, dur);
+        }
+        // Periodic cold-boot session persistence (every 6s)
+        if (half % 12 === 0 && cur > 1) {
+          saveLastSessionNow(cur);
+        }
         if (state.current.type === 'maxiflaix' && half % 40 === 0 && cur > 0) {
           saveMaxiProgress(state.current.id, cur, dur || state.current.duration || 3600, {
             pushCloud: half % 120 === 0
           });
         }
-        const leadSec = state.current.type === 'youtube' ? 5.0 : 8;
-        if (state.repeatMode !== 'one' && djUpNextQueue.length && (state.current.type === 'audius' || state.current.type === 'maxiflaix' || state.current.type === 'youtube') && dur > 30 && (dur - cur) < leadSec && (dur - cur) > 0.5 && !state.djMixing && !state.autoMixedCurrent && document.getElementById('djAutoCheck').checked) {
-          triggerRealAiDjMix();
+        // Daily AutoMix: silent pre-warm at (autoMixSec + 7s) & exact blend at autoMixSec (respects consecutive albums!)
+        const amSec = Number(state.autoMixSec || 0);
+        if (amSec > 0 && !state.timerEndOfTrack && djUpNextQueue.length && (state.current.type === 'audius' || state.current.type === 'maxiflaix' || state.current.type === 'youtube') && dur > 45 && !state.djMixing && !state.autoMixedCurrent) {
+          const rem = dur - cur;
+          const nextUp = djUpNextQueue[0];
+          if (canAutoMixPair(state.current, nextUp)) {
+            if (rem <= amSec + 7 && rem > amSec + 0.7) {
+              preloadNextForAutoMix();
+            } else if (rem <= amSec && rem > 0.45) {
+              state.deckItem.B = nextUp;
+              triggerRealAiDjMix({ autoSec: amSec, isAutoMix: true });
+            }
+          }
         }
       } else if (!document.hidden && state.activeTab === 'hub' && state.studioSub === 'dj' && state.djCuePlayingB && typeof syncLiveDjDeckTimers === 'function') {
         syncLiveDjDeckTimers(getCurTime(), getDurTime());
       }
     }, 500);
+    window.addEventListener('pagehide', () => { saveLastSessionNow(); });
+    document.addEventListener('visibilitychange', () => { if (document.hidden) saveLastSessionNow(); });
 
     // ==================== NAVIGATION, FULL-BLEED PRESENTATIONS & MODALS ====================
     const SONA_TAB_ORDER = { home: 0, search: 1, radios: 2, maxiflaix: 3, hub: 4, mobile: 5 };
@@ -8704,7 +9357,11 @@
           </button>
           <button class="fav-more w-8 h-8 rounded-full hover:bg-white/[0.14] text-white/60 hover:text-white shrink-0" data-i="${i}" title="Opciones">⋯</button>
         </div>`).join('') : `<div class="text-xs text-white/50 py-2">Marca canciones con el corazón para guardarlas aquí.</div>`;
-      box.querySelectorAll('.fav-it').forEach(b => b.onclick = () => playAnyItem(favItems[Number(b.dataset.i)], favItems, false));
+      box.querySelectorAll('.fav-it').forEach(b => {
+        const tr = favItems[Number(b.dataset.i)];
+        if (typeof bindSwipeToQueueRow === 'function') bindSwipeToQueueRow(b.parentElement, tr);
+        b.onclick = () => playAnyItem(tr, favItems, false);
+      });
       box.querySelectorAll('.fav-more').forEach(b => b.onclick = e => { e.stopPropagation(); openTrackMenu(favItems[Number(b.dataset.i)]); });
     }
 
@@ -8874,9 +9531,11 @@
           <button class="pl-tr-more w-8 h-8 rounded-full hover:bg-white/[0.12] text-white/60 hover:text-white shrink-0" data-i="${i}" title="Opciones">⋯</button>
         </div>`).join('') : `<div class="py-10 text-center text-xs text-white/55">Esta playlist está vacía. Usa el botón ⋯ en cualquier canción para añadir temas.</div>`;
 
-      listEl.querySelectorAll('.pl-tr').forEach(b => b.onclick = () => {
+      listEl.querySelectorAll('.pl-tr').forEach(b => {
         const idx = Number(b.dataset.i);
-        playAnyItem(pl.tracks[idx], pl.tracks, false);
+        const tr = pl.tracks[idx];
+        if (typeof bindSwipeToQueueRow === 'function') bindSwipeToQueueRow(b.parentElement, tr);
+        b.onclick = () => playAnyItem(tr, pl.tracks, false);
       });
       listEl.querySelectorAll('.pl-tr-more').forEach(b => b.onclick = e => {
         e.stopPropagation();
@@ -9860,16 +10519,131 @@
       e.target.value = '';
     };
 
+    // ==================== UNIVERSAL SWIPE-TO-QUEUE (SWIPE RIGHT ON ANY TRACK ROW -> PLAY NEXT) ====================
+    const swipeRowTrackMap = new WeakMap();
+    let swipeSuppressClickUntil = 0;
+
+    function queueTrackPlayNext(track) {
+      if (!track || !track.id) return;
+      djUpNextQueue = djUpNextQueue.filter(x => x.id !== track.id);
+      djUpNextQueue.unshift(track);
+      state.deckItem[state.activeDeck === 'A' ? 'B' : 'A'] = track;
+      state.autoMixPreloadedForId = '';
+      if (typeof navigator.vibrate === 'function') { try { navigator.vibrate(12); } catch {} }
+      updateDeckCards();
+      renderDjQueue();
+      updatePlayerUI();
+      saveLastSessionNow();
+      toast(`Sonará a continuación: ${track.title}`);
+    }
+
+    function bindSwipeToQueueRow(rowEl, track) {
+      if (!rowEl || !track || !track.id) return;
+      rowEl.classList.add('sona-swipe-row');
+      swipeRowTrackMap.set(rowEl, track);
+    }
+
+    (() => {
+      let swRow = null, swTrack = null, swChildren = [], swReveal = null;
+      let sx = 0, sy = 0, dx = 0, locked = null, hapticFired = false;
+      const THRESHOLD = 58, MAX_PULL = 92;
+
+      document.addEventListener('click', e => {
+        if (performance.now() < swipeSuppressClickUntil) {
+          e.preventDefault();
+          e.stopPropagation();
+        }
+      }, true);
+
+      function resetSwipeRow(triggerQueue) {
+        if (!swRow) return;
+        const row = swRow, track = swTrack, kids = swChildren, rev = swReveal;
+        swRow = null; swTrack = null; swChildren = []; swReveal = null; locked = null; dx = 0; hapticFired = false;
+        kids.forEach(c => {
+          c.style.transition = 'transform 0.24s cubic-bezier(.22, 1, .36, 1)';
+          c.style.transform = 'translate3d(0,0,0)';
+        });
+        if (rev) {
+          rev.style.opacity = '0';
+          rev.classList.remove('is-ready');
+        }
+        setTimeout(() => {
+          kids.forEach(c => { c.style.transition = ''; c.style.transform = ''; c.style.position = ''; c.style.zIndex = ''; });
+          if (rev && rev.parentNode === row) rev.remove();
+        }, 260);
+        if (triggerQueue && track) {
+          swipeSuppressClickUntil = performance.now() + 380;
+          queueTrackPlayNext(track);
+        }
+      }
+
+      document.addEventListener('touchstart', e => {
+        if (e.touches.length !== 1) return;
+        if (e.target.closest('input, textarea, select, [data-no-swipe]')) return;
+        const row = e.target.closest('.sona-swipe-row');
+        if (!row) return;
+        const tr = swipeRowTrackMap.get(row);
+        if (!tr) return;
+        swRow = row;
+        swTrack = tr;
+        sx = e.touches[0].clientX;
+        sy = e.touches[0].clientY;
+        dx = 0;
+        locked = null;
+        hapticFired = false;
+        swChildren = [];
+        swReveal = null;
+      }, { passive: true });
+
+      document.addEventListener('touchmove', e => {
+        if (!swRow || e.touches.length !== 1) return;
+        const rawX = e.touches[0].clientX - sx;
+        const rawY = e.touches[0].clientY - sy;
+        if (locked === null) {
+          if (Math.abs(rawX) < 10 && Math.abs(rawY) < 10) return;
+          if (rawX > 10 && rawX > Math.abs(rawY) * 1.45) {
+            locked = 'h';
+            swChildren = [...swRow.children].filter(c => !c.classList.contains('sona-swipe-reveal'));
+            swChildren.forEach(c => { c.style.transition = 'none'; c.style.position = 'relative'; c.style.zIndex = '1'; });
+            swReveal = document.createElement('div');
+            swReveal.className = 'sona-swipe-reveal';
+            swReveal.innerHTML = '<span>+ A continuación</span>';
+            swRow.insertBefore(swReveal, swRow.firstChild);
+          } else {
+            locked = 'v';
+            swRow = null;
+            return;
+          }
+        }
+        if (locked !== 'h') return;
+        if (e.cancelable) e.preventDefault();
+        dx = Math.max(0, rawX > MAX_PULL ? MAX_PULL + (rawX - MAX_PULL) * 0.22 : rawX);
+        const tx = `translate3d(${dx.toFixed(1)}px,0,0)`;
+        swChildren.forEach(c => { c.style.transform = tx; });
+        if (swReveal) {
+          swReveal.style.opacity = String(Math.min(1, dx / 44));
+          const ready = dx >= THRESHOLD;
+          swReveal.classList.toggle('is-ready', ready);
+          if (ready && !hapticFired) {
+            hapticFired = true;
+            if (typeof navigator.vibrate === 'function') { try { navigator.vibrate(8); } catch {} }
+          }
+        }
+      }, { passive: false });
+
+      document.addEventListener('touchend', () => {
+        if (!swRow) return;
+        resetSwipeRow(locked === 'h' && dx >= THRESHOLD);
+      }, { passive: true });
+      document.addEventListener('touchcancel', () => resetSwipeRow(false), { passive: true });
+    })();
+
     // 3-Dots Action Sheet (All 12 Requested Actions)
     document.getElementById('tmCloseBtn').onclick = closeTrackMenu;
     document.getElementById('trackMenuSheet').addEventListener('click', e => { if (e.target === e.currentTarget) closeTrackMenu(); });
     document.getElementById('tmPlayNext').onclick = () => {
       if (!menuTrack) return;
-      djUpNextQueue = djUpNextQueue.filter(x => x.id !== menuTrack.id);
-      djUpNextQueue.unshift(menuTrack);
-      state.deckItem[state.activeDeck === 'A' ? 'B' : 'A'] = menuTrack;
-      updateDeckCards(); renderDjQueue(); updatePlayerUI();
-      toast(`Sonará a continuación: ${menuTrack.title}`);
+      queueTrackPlayNext(menuTrack);
       closeTrackMenu();
     };
     document.getElementById('tmAddQueue').onclick = () => {
@@ -10038,9 +10812,345 @@
     }
     document.querySelectorAll('.atmo-mode').forEach(b => b.onclick = () => setAtmoMode(b.dataset.am));
 
-    // Lyrics offset fine-tuning
-    document.getElementById('lrcSyncMinus').onclick = e => { e.stopPropagation(); state.lyricOffset = Math.round((state.lyricOffset - 0.5) * 10) / 10; document.getElementById('lrcSyncReadout').textContent = `${state.lyricOffset >= 0 ? '+' : ''}${state.lyricOffset.toFixed(1)}s`; syncActiveLyric(true); };
-    document.getElementById('lrcSyncPlus').onclick = e => { e.stopPropagation(); state.lyricOffset = Math.round((state.lyricOffset + 0.5) * 10) / 10; document.getElementById('lrcSyncReadout').textContent = `${state.lyricOffset >= 0 ? '+' : ''}${state.lyricOffset.toFixed(1)}s`; syncActiveLyric(true); };
+    // Persistent Bluetooth Lyrics Latency Offset (±100 ms steps, saved across tracks!)
+    function syncLyricOffsetUI() {
+      const ms = Math.round((Number(state.lyricOffset) || 0) * 1000);
+      const rd = document.getElementById('lrcSyncReadout');
+      if (rd) rd.textContent = ms === 0 ? '0ms' : `${ms > 0 ? '+' : ''}${ms}ms`;
+    }
+    function adjustLyricOffsetMs(deltaMs, absoluteMs = null) {
+      const curMs = Math.round((Number(state.lyricOffset) || 0) * 1000);
+      const nextMs = Math.max(-5000, Math.min(5000, absoluteMs != null ? absoluteMs : (curMs + deltaMs)));
+      state.lyricOffset = nextMs / 1000;
+      saveLS('lyricOffsetMs', nextMs, true);
+      syncLyricOffsetUI();
+      syncActiveLyric(true);
+    }
+    document.getElementById('lrcSyncMinus').onclick = e => { e.stopPropagation(); adjustLyricOffsetMs(-100); };
+    document.getElementById('lrcSyncPlus').onclick = e => { e.stopPropagation(); adjustLyricOffsetMs(100); };
+    document.getElementById('lrcSyncReadout').onclick = e => { e.stopPropagation(); adjustLyricOffsetMs(0, 0); toast('Sincronización Bluetooth reiniciada a 0 ms'); };
+
+    // ==================== SHAREABLE LYRIC CARD PNG GENERATOR (100% LOCAL · 0 EUR) ====================
+    let lyricCardCoverImg = null, lyricCardCoverUrl = '';
+
+    function wrapCanvasLines(ctx, text, maxW) {
+      const words = String(text || '').split(/\s+/).filter(Boolean);
+      const lines = [];
+      let line = '';
+      for (const w of words) {
+        const test = line ? `${line} ${w}` : w;
+        if (ctx.measureText(test).width > maxW && line) {
+          lines.push(line);
+          line = w;
+        } else {
+          line = test;
+        }
+      }
+      if (line) lines.push(line);
+      return lines;
+    }
+
+    function drawRoundedRectPath(ctx, x, y, w, h, r) {
+      const rad = Math.min(r, w / 2, h / 2);
+      ctx.beginPath();
+      ctx.moveTo(x + rad, y);
+      ctx.arcTo(x + w, y, x + w, y + h, rad);
+      ctx.arcTo(x + w, y + h, x, y + h, rad);
+      ctx.arcTo(x, y + h, x, y, rad);
+      ctx.arcTo(x, y, x + w, y, rad);
+      ctx.closePath();
+    }
+
+    function loadLyricCardCoverSafe(url) {
+      if (!url || url === lyricCardCoverUrl) return;
+      lyricCardCoverUrl = url;
+      lyricCardCoverImg = null;
+      const img = new Image();
+      img.crossOrigin = 'anonymous';
+      img.onload = () => {
+        if (lyricCardCoverUrl !== url) return;
+        // Verify non-tainted draw on a 4x4 scratch canvas before using
+        try {
+          const tc = document.createElement('canvas');
+          tc.width = 4; tc.height = 4;
+          const tctx = tc.getContext('2d');
+          tctx.drawImage(img, 0, 0, 4, 4);
+          tc.toDataURL('image/png');
+          lyricCardCoverImg = img;
+          renderLyricCardCanvas();
+        } catch {
+          lyricCardCoverImg = null;
+        }
+      };
+      img.src = url;
+    }
+
+    function renderLyricCardCanvas() {
+      const cv = document.getElementById('lyricCardCanvas');
+      if (!cv) return;
+      const ctx = cv.getContext('2d');
+      const W = cv.width, H = cv.height;
+      const tr = state.current || { title: 'SONA', artist: 'Música en vivo' };
+      const theme = state.lyricCardTheme || 'atmo';
+      const [r1, g1, b1] = (atmoPal?.c1 || [164, 146, 232]).map(v => Math.round(v));
+      const [r2, g2, b2] = (atmoPal?.c2 || [96, 152, 224]).map(v => Math.round(v));
+
+      // 1. Background Surface
+      if (theme === 'ivory') {
+        const bg = ctx.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, '#f7f5f0');
+        bg.addColorStop(1, '#eae5db');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+        const soft = ctx.createRadialGradient(W * 0.85, H * 0.14, 20, W * 0.85, H * 0.14, W * 0.72);
+        soft.addColorStop(0, `rgba(${r1},${g1},${b1},0.22)`);
+        soft.addColorStop(1, 'rgba(255,255,255,0)');
+        ctx.fillStyle = soft;
+        ctx.fillRect(0, 0, W, H);
+      } else if (theme === 'obsidian') {
+        const bg = ctx.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, '#0c0d14');
+        bg.addColorStop(1, '#181a26');
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+      } else {
+        const bg = ctx.createLinearGradient(0, 0, W, H);
+        bg.addColorStop(0, `rgb(${Math.round(r1 * 0.34)},${Math.round(g1 * 0.34)},${Math.round(b1 * 0.42)})`);
+        bg.addColorStop(0.55, '#0e1019');
+        bg.addColorStop(1, `rgb(${Math.round(r2 * 0.30)},${Math.round(g2 * 0.30)},${Math.round(b2 * 0.38)})`);
+        ctx.fillStyle = bg;
+        ctx.fillRect(0, 0, W, H);
+        const orb1 = ctx.createRadialGradient(W * 0.2, H * 0.22, 40, W * 0.2, H * 0.22, W * 0.78);
+        orb1.addColorStop(0, `rgba(${r1},${g1},${b1},0.42)`);
+        orb1.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = orb1;
+        ctx.fillRect(0, 0, W, H);
+        const orb2 = ctx.createRadialGradient(W * 0.85, H * 0.82, 30, W * 0.85, H * 0.82, W * 0.68);
+        orb2.addColorStop(0, `rgba(${r2},${g2},${b2},0.34)`);
+        orb2.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = orb2;
+        ctx.fillRect(0, 0, W, H);
+      }
+
+      const isLight = theme === 'ivory';
+      const inkMain = isLight ? '#14131c' : '#ffffff';
+      const inkMuted = isLight ? 'rgba(20,19,28,0.62)' : 'rgba(255,255,255,0.66)';
+      const ruleColor = isLight ? 'rgba(20,19,28,0.12)' : 'rgba(255,255,255,0.14)';
+
+      // Subtle architectural inner frame
+      ctx.save();
+      drawRoundedRectPath(ctx, 44, 44, W - 88, H - 88, 46);
+      ctx.strokeStyle = ruleColor;
+      ctx.lineWidth = 2;
+      ctx.stroke();
+      ctx.restore();
+
+      // 2. Clean Header: Crisp 1:1 Cover Art (zero overlays!) + Track & Artist
+      const padX = 96;
+      const artSize = 136;
+      const artY = 104;
+      ctx.save();
+      drawRoundedRectPath(ctx, padX, artY, artSize, artSize, 26);
+      ctx.clip();
+      if (lyricCardCoverImg) {
+        ctx.drawImage(lyricCardCoverImg, padX, artY, artSize, artSize);
+      } else {
+        const fb = ctx.createLinearGradient(padX, artY, padX + artSize, artY + artSize);
+        fb.addColorStop(0, `rgb(${r1},${g1},${b1})`);
+        fb.addColorStop(1, `rgb(${r2},${g2},${b2})`);
+        ctx.fillStyle = fb;
+        ctx.fillRect(padX, artY, artSize, artSize);
+        ctx.fillStyle = 'rgba(255,255,255,0.92)';
+        ctx.font = '800 58px Inter, system-ui, sans-serif';
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'middle';
+        ctx.fillText((tr.title || 'S').trim().charAt(0).toUpperCase(), padX + artSize / 2, artY + artSize / 2 + 2);
+      }
+      ctx.restore();
+
+      ctx.save();
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'alphabetic';
+      const metaX = padX + artSize + 34;
+      const metaMaxW = W - metaX - padX;
+      ctx.fillStyle = inkMain;
+      ctx.font = '700 40px Inter, system-ui, sans-serif';
+      let tStr = String(tr.title || 'SONA');
+      while (tStr.length > 4 && ctx.measureText(tStr).width > metaMaxW) tStr = tStr.slice(0, -2) + '…';
+      ctx.fillText(tStr, metaX, artY + 62);
+      ctx.fillStyle = inkMuted;
+      ctx.font = '500 30px Inter, system-ui, sans-serif';
+      let aStr = String(tr.artist || '');
+      while (aStr.length > 4 && ctx.measureText(aStr).width > metaMaxW) aStr = aStr.slice(0, -2) + '…';
+      ctx.fillText(aStr, metaX, artY + 108);
+      ctx.restore();
+
+      // 3. Center Editorial Verses (1–4 selected lines, dynamically sized to fit cleanly)
+      const pickedLines = (state.lyricCardSelected || [])
+        .map(idx => state.lyricsLines[idx]?.text)
+        .filter(Boolean);
+      const verses = pickedLines.length ? pickedLines : [state.lyricsLines[Math.max(0, state.activeLyricIdx)]?.text || tr.title || 'SONA'];
+      const totalChars = verses.join(' ').length;
+      const fontSize = totalChars > 170 ? 50 : (totalChars > 110 ? 58 : (totalChars > 65 ? 66 : 74));
+      const lineH = Math.round(fontSize * 1.28);
+
+      ctx.save();
+      ctx.font = `800 ${fontSize}px Inter, system-ui, sans-serif`;
+      ctx.fillStyle = inkMain;
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'top';
+      const maxTextW = W - padX * 2;
+      const allWrapped = [];
+      verses.forEach((v, vi) => {
+        const prefix = vi === 0 ? '“' : '';
+        const suffix = vi === verses.length - 1 ? '”' : '';
+        const wrapped = wrapCanvasLines(ctx, `${prefix}${v}${suffix}`, maxTextW);
+        wrapped.forEach(wl => allWrapped.push({ text: wl, gapAfter: false }));
+        if (allWrapped.length && vi < verses.length - 1) allWrapped[allWrapped.length - 1].gapAfter = true;
+      });
+      const paraGap = Math.round(fontSize * 0.42);
+      const totalH = allWrapped.reduce((acc, item) => acc + lineH + (item.gapAfter ? paraGap : 0), 0);
+      const stageTop = 310, stageBottom = H - 220;
+      let y = Math.max(stageTop, stageTop + ((stageBottom - stageTop) - totalH) / 2);
+      for (const item of allWrapped) {
+        if (y + lineH > stageBottom + 40) break;
+        ctx.fillText(item.text, padX, y);
+        y += lineH + (item.gapAfter ? paraGap : 0);
+      }
+      ctx.restore();
+
+      // 4. Minimal Footer Brand Line
+      ctx.save();
+      ctx.strokeStyle = ruleColor;
+      ctx.lineWidth = 2;
+      ctx.beginPath();
+      ctx.moveTo(padX, H - 178);
+      ctx.lineTo(W - padX, H - 178);
+      ctx.stroke();
+
+      ctx.fillStyle = inkMain;
+      ctx.font = '800 34px Inter, system-ui, sans-serif';
+      ctx.textAlign = 'left';
+      ctx.textBaseline = 'middle';
+      ctx.fillText('S O N A', padX, H - 116);
+
+      // Subtle minimal 5-bar SONA emblem on bottom right
+      const eqBars = [16, 30, 42, 26, 18];
+      const barBaseX = W - padX - 64;
+      eqBars.forEach((bh, bi) => {
+        ctx.fillStyle = bi === 2 ? (isLight ? '#14131c' : '#fde68a') : (isLight ? 'rgba(20,19,28,0.68)' : '#dfd9fa');
+        drawRoundedRectPath(ctx, barBaseX + bi * 14, H - 116 - bh / 2, 7, bh, 4);
+        ctx.fill();
+      });
+      ctx.restore();
+    }
+
+    function renderLyricCardPicker() {
+      const box = document.getElementById('lyricCardPickerList');
+      if (!box) return;
+      const selSet = new Set(state.lyricCardSelected || []);
+      box.innerHTML = state.lyricsLines.map((l, i) => {
+        const picked = selSet.has(i);
+        return `<button type="button" class="lcard-line w-full text-left px-2.5 py-1.5 rounded-xl text-[12px] transition ${picked ? 'bg-[#dfd9fa]/20 text-white font-semibold border border-[#dfd9fa]/45' : 'text-white/65 hover:bg-white/[0.06]'}" data-i="${i}">${esc(l.text)}</button>`;
+      }).join('');
+      box.querySelectorAll('.lcard-line').forEach(b => b.onclick = () => {
+        const idx = Number(b.dataset.i);
+        const cur = new Set(state.lyricCardSelected || []);
+        if (cur.has(idx)) {
+          if (cur.size > 1) cur.delete(idx);
+        } else {
+          if (cur.size >= 4) return toast('Máximo 4 versos por tarjeta');
+          cur.add(idx);
+        }
+        state.lyricCardSelected = [...cur].sort((a, b) => a - b);
+        renderLyricCardPicker();
+        renderLyricCardCanvas();
+      });
+      const firstSel = box.querySelector(`[data-i="${state.lyricCardSelected?.[0] ?? 0}"]`);
+      if (firstSel) firstSel.scrollIntoView({ block: 'center' });
+    }
+
+    function openLyricCardModal() {
+      if ((state.lyricsMode !== 'synced' && state.lyricsMode !== 'plain') || !state.lyricsLines.length) {
+        return toast('Esta pista aún no tiene versos para generar tarjeta');
+      }
+      const center = state.lyricsMode === 'synced' ? Math.max(0, state.activeLyricIdx) : 0;
+      const picked = [center];
+      if (center + 1 < state.lyricsLines.length) picked.push(center + 1);
+      if (center + 2 < state.lyricsLines.length && (state.lyricsLines[center].text.length + state.lyricsLines[center + 1].text.length) < 75) {
+        picked.push(center + 2);
+      }
+      state.lyricCardSelected = picked;
+      const cov = upgradeCoverUrl(state.current?.cover || '');
+      if (cov) loadLyricCardCoverSafe(cov);
+      const modal = document.getElementById('lyricCardModal');
+      if (modal._closeTimer) { clearTimeout(modal._closeTimer); modal._closeTimer = 0; }
+      modal.classList.remove('sheet-closing', 'hidden');
+      delete modal.dataset.closing;
+      renderLyricCardPicker();
+      renderLyricCardCanvas();
+      syncYouTubePosition();
+    }
+
+    async function exportLyricCardPng(preferShare = true) {
+      const cv = document.getElementById('lyricCardCanvas');
+      if (!cv) return;
+      renderLyricCardCanvas();
+      const tr = state.current || { title: 'SONA', artist: '' };
+      const slug = norm(`${tr.artist || 'sona'}_${tr.title || 'versos'}`).replace(/\s+/g, '-').slice(0, 36) || 'sona-versos';
+      const fileName = `sona-${slug}.png`;
+      const shareText = `“${(state.lyricCardSelected || []).map(i => state.lyricsLines[i]?.text).filter(Boolean).join(' / ')}” — ${tr.title} (${tr.artist}) · SONA`;
+
+      // Path 1: Inside SONA Android APK -> Native FileProvider Share Sheet (WhatsApp / Instagram Stories!)
+      if (preferShare && window.SonaAndroid && typeof window.SonaAndroid.shareImageDataUrl === 'function') {
+        try {
+          const dataUrl = cv.toDataURL('image/png');
+          window.SonaAndroid.shareImageDataUrl(dataUrl, `${tr.title} · SONA`, shareText);
+          return;
+        } catch {}
+      }
+
+      // Path 2: Web Share API Level 2 with PNG File (Mobile Chrome / Safari)
+      const blob = await new Promise(res => cv.toBlob(res, 'image/png'));
+      if (!blob) return toast('No se pudo generar la imagen');
+      if (preferShare && navigator.share && typeof File === 'function') {
+        try {
+          const file = new File([blob], fileName, { type: 'image/png' });
+          if (!navigator.canShare || navigator.canShare({ files: [file] })) {
+            await navigator.share({ files: [file], title: `${tr.title} · SONA`, text: shareText });
+            return;
+          }
+        } catch (err) {
+          if (err && err.name === 'AbortError') return;
+        }
+      }
+
+      // Path 3: Direct PNG download fallback
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = fileName;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      setTimeout(() => URL.revokeObjectURL(url), 1500);
+      toast('Tarjeta PNG guardada');
+    }
+
+    document.getElementById('fpLyricCardBtn').onclick = e => { e.stopPropagation(); openLyricCardModal(); };
+    document.getElementById('closeLyricCardModal').onclick = () => closeOverlaySmooth('lyricCardModal');
+    document.getElementById('lyricCardModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeOverlaySmooth('lyricCardModal'); });
+    document.querySelectorAll('.lcard-theme').forEach(b => b.onclick = () => {
+      state.lyricCardTheme = b.dataset.theme;
+      document.querySelectorAll('.lcard-theme').forEach(x => {
+        x.className = x === b
+          ? 'lcard-theme px-3 py-1 rounded-full text-[11px] btn-ice font-bold'
+          : 'lcard-theme px-3 py-1 rounded-full text-[11px] glass-pill text-white/80 font-medium';
+      });
+      renderLyricCardCanvas();
+    });
+    document.getElementById('lyricCardDownloadBtn').onclick = () => exportLyricCardPng(false);
+    document.getElementById('lyricCardShareBtn').onclick = () => exportLyricCardPng(true);
 
     // DJ styles & queue shuffle
     document.querySelectorAll('.dj-style-btn').forEach(b => b.onclick = () => {
@@ -10549,13 +11659,53 @@
     document.getElementById('fpTimerBtn').onclick = () => {
       const tm = document.getElementById('timerModal');
       if (tm._closeTimer) { clearTimeout(tm._closeTimer); tm._closeTimer = 0; }
+      updateTimerStatusUI();
       tm.classList.remove('sheet-closing', 'hidden');
       delete tm.dataset.closing;
       syncYouTubePosition();
     };
     document.getElementById('closeTimerModal').onclick = () => closeOverlaySmooth('timerModal');
     document.getElementById('timerModal').addEventListener('click', e => { if (e.target === e.currentTarget) closeOverlaySmooth('timerModal'); });
-    document.querySelectorAll('.timer-opt').forEach(b => b.onclick = () => { state.timerSec = Number(b.dataset.sec); closeOverlaySmooth('timerModal'); toast(state.timerSec ? `Apagado en ${fmt(state.timerSec)}` : 'Temporizador desactivado'); });
+    document.querySelectorAll('.timer-opt').forEach(b => b.onclick = () => {
+      const raw = b.dataset.sec;
+      if (raw === 'end') {
+        state.timerSec = 0;
+        state.timerEndOfTrack = true;
+        restoreMasterVolumeNow();
+        updateTimerStatusUI();
+        closeOverlaySmooth('timerModal');
+        toast('Pausará suavemente al acabar esta canción');
+        return;
+      }
+      state.timerEndOfTrack = false;
+      state.timerSec = Number(raw) || 0;
+      if (state.timerSec <= 0) restoreMasterVolumeNow();
+      updateTimerStatusUI();
+      closeOverlaySmooth('timerModal');
+      toast(state.timerSec ? `Apagado suave en ${fmt(state.timerSec)}` : 'Temporizador desactivado');
+    });
+
+    // Smart Playback Controls: Daily AutoMix (Off / 4s / 6s / 8s), Keep Albums Continuous, & SponsorBlock
+    document.querySelectorAll('.automix-dur-btn').forEach(b => b.onclick = () => setAutoMixSeconds(Number(b.dataset.sec)));
+    const djAutoChkEl = document.getElementById('djAutoCheck');
+    if (djAutoChkEl) djAutoChkEl.onchange = e => setAutoMixSeconds(e.target.checked ? (state.autoMixSec || 4) : 0);
+    ['djKeepAlbumCheck', 'setKeepAlbumCheck'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.onchange = e => {
+        state.autoMixKeepAlbum = Boolean(e.target.checked);
+        saveLS('autoMixKeepAlbum', state.autoMixKeepAlbum, true);
+        syncAutoMixUI();
+        toast(state.autoMixKeepAlbum ? 'AutoMix respeta álbumes seguidos' : 'AutoMix activo también en álbumes');
+      };
+    });
+    const sbChkEl = document.getElementById('setSponsorBlockCheck');
+    if (sbChkEl) sbChkEl.onchange = e => {
+      state.sponsorBlockEnabled = Boolean(e.target.checked);
+      saveLS('sponsorBlock', state.sponsorBlockEnabled, true);
+      syncAutoMixUI();
+      if (state.sponsorBlockEnabled && state.current?.type === 'youtube') fetchSponsorBlockSegments(state.current.id);
+      toast(state.sponsorBlockEnabled ? 'SponsorBlock activo en videoclips' : 'SponsorBlock desactivado');
+    };
     document.getElementById('closeJamModal').onclick = () => closeOverlaySmooth('jamModal');
     document.getElementById('jamModeLiveBtn').onclick = () => { state.jamMode = 'live'; renderJamModal(); };
     document.getElementById('jamModeListBtn').onclick = () => { state.jamMode = 'list'; renderJamModal(); };
@@ -12075,12 +13225,16 @@
     }
     updateHomeGreeting();
     syncDjSuggestLabel();
+    syncAutoMixUI();
+    syncLyricOffsetUI();
+    updateTimerStatusUI();
     renderStaticCatalogs();
     renderRecentShelf();
     renderPinnedQuickAccess();
     renderHomePlaylists();
     renderSidebarSaved();
     setMood(72, 28, false);
+    restoreLastSessionOnBoot();
     updateHistoryButtons();
     syncAllRangeTracks();
     loadLiveCharts();

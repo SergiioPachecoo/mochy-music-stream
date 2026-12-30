@@ -32,7 +32,9 @@ import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.browser.customtabs.CustomTabColorSchemeParams
 import androidx.browser.customtabs.CustomTabsIntent
+import android.util.Base64
 import androidx.core.content.ContextCompat
+import androidx.core.content.FileProvider
 import androidx.core.view.ViewCompat
 import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
@@ -42,7 +44,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
+import java.io.File
 import java.net.URLDecoder
 
 class MainActivity : AppCompatActivity() {
@@ -726,6 +730,39 @@ class MainActivity : AppCompatActivity() {
                 } else {
                     window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
                     setImmersiveSystemBars(false)
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun shareImageDataUrl(dataUrl: String, title: String, text: String) {
+            val commaIdx = dataUrl.indexOf(',')
+            if (commaIdx <= 0 || !dataUrl.startsWith("data:image/png;base64,")) return
+            val b64 = dataUrl.substring(commaIdx + 1)
+            if (b64.length > 10_000_000) return
+            uiScope.launch {
+                try {
+                    val uri = withContext(Dispatchers.IO) {
+                        val bytes = Base64.decode(b64, Base64.DEFAULT)
+                        val dir = File(cacheDir, "shared_cards").apply { mkdirs() }
+                        val outFile = File(dir, "sona_lyric_card.png")
+                        outFile.writeBytes(bytes)
+                        FileProvider.getUriForFile(
+                            this@MainActivity,
+                            "${BuildConfig.APPLICATION_ID}.fileprovider",
+                            outFile
+                        )
+                    }
+                    val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                        type = "image/png"
+                        putExtra(Intent.EXTRA_STREAM, uri)
+                        if (text.isNotBlank()) putExtra(Intent.EXTRA_TEXT, text)
+                        putExtra(Intent.EXTRA_SUBJECT, title.ifBlank { "SONA" })
+                        addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                    }
+                    startActivity(Intent.createChooser(shareIntent, title.ifBlank { "Compartir tarjeta SONA" }))
+                } catch (_: Exception) {
+                    Toast.makeText(this@MainActivity, "No se pudo compartir la tarjeta", Toast.LENGTH_SHORT).show()
                 }
             }
         }

@@ -104,6 +104,7 @@ class SonaMediaService : MediaBrowserServiceCompat() {
     private var nativeTrack: PlaybackSnapshot = PlaybackSnapshot()
     private var nativeQueue: List<MediaEntry> = emptyList()
     private var nativeQueueIdx: Int = -1
+    private var nativeTrackUserPicked: Boolean = true
     private var lastNativeMaxiSaveMs: Long = 0L
     private var lastNativeVolume: Float = 1.0f
     private var nativeRetryCount: Int = 0
@@ -835,6 +836,7 @@ class SonaMediaService : MediaBrowserServiceCompat() {
                     put("positionMs", pos)
                     put("durationMs", dur)
                     put("ended", ended)
+                    put("userPicked", nativeTrackUserPicked)
                 }.toString()
                 val quoted = JSONObject.quote(payload)
                 SonaBridgeBus.dispatchJsCommand("window.SonaWebBridge && window.SonaWebBridge.onNativeState($quoted)")
@@ -869,8 +871,9 @@ class SonaMediaService : MediaBrowserServiceCompat() {
         }
     }
 
-    private fun playNativeEntryDirectly(entry: MediaEntry, queue: List<MediaEntry>) {
+    private fun playNativeEntryDirectly(entry: MediaEntry, queue: List<MediaEntry>, userPicked: Boolean = true) {
         if (entry.streamUrl.isBlank()) return
+        nativeTrackUserPicked = userPicked
         nativeQueue = queue
         nativeQueueIdx = queue.indexOfFirst { it.id == entry.id }
         val resolvedType = entry.type.ifBlank { entry.kind }
@@ -906,7 +909,7 @@ class SonaMediaService : MediaBrowserServiceCompat() {
         }
         val nextIdx = (nativeQueueIdx + delta + nativeQueue.size) % nativeQueue.size
         val nextItem = nativeQueue.getOrNull(nextIdx) ?: return
-        playNativeEntryDirectly(nextItem, nativeQueue)
+        playNativeEntryDirectly(nextItem, nativeQueue, userPicked = false)
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
@@ -1202,7 +1205,7 @@ class SonaMediaService : MediaBrowserServiceCompat() {
                 val firstDirect = lib.recent.firstOrNull { it.streamUrl.isNotBlank() }
                     ?: lib.radios.firstOrNull { it.id == "es_flaix_fm" }
                     ?: lib.radios.firstOrNull()
-                if (firstDirect != null) playNativeEntryDirectly(firstDirect, lib.radios)
+                if (firstDirect != null) playNativeEntryDirectly(firstDirect, lib.radios, userPicked = false)
             }
         }
 

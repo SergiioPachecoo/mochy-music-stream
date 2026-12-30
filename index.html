@@ -3885,7 +3885,7 @@
       box.dataset.renderSig = sig;
       if (sub) {
         sub.textContent = recentHistory.length
-          ? 'Retoma al instante canciones, sesiones y radios'
+          ? 'Solo las canciones, sesiones y radios que pinchas tú'
           : 'Empieza por aquí · tu historial aparecerá al instante';
       }
       box.innerHTML = items.map((t, i) => `
@@ -4853,7 +4853,7 @@
       if (playBackStack.length > 60) playBackStack.shift();
     }
 
-    async function playDirectItem(item, preserveQueue = false, skipHistory = false, explicitResumeSec = null) {
+    async function playDirectItem(item, preserveQueue = false, skipHistory = false, explicitResumeSec = null, recordInRecent = !preserveQueue) {
       const outgoing = state.current;
       if (!skipHistory) pushTrackHistory(outgoing, item);
       stopAll(false);
@@ -4868,7 +4868,7 @@
       state.restoredPosSec = 0;
       state.restoredDurSec = 0;
       if (typeof syncLyricOffsetUI === 'function') syncLyricOffsetUI();
-      recordRecent(item);
+      if (recordInRecent) recordRecent(item);
       if (item.type === 'audius' && typeof recordRadioMemory === 'function') recordRadioMemory(item);
 
       const resumeSec = explicitResumeSec != null
@@ -5038,7 +5038,7 @@
       }
     }
 
-    function playYouTubeTrack(tr, openPlayer = false, customQueue = null, preserveQueue = false, skipHistory = false, startSec = 0) {
+    function playYouTubeTrack(tr, openPlayer = false, customQueue = null, preserveQueue = false, skipHistory = false, startSec = 0, recordInRecent = !preserveQueue) {
       ensureYouTubeApiLoaded();
       const outgoing = state.current;
       const nextObj = { ...tr, type: 'youtube' };
@@ -5061,7 +5061,7 @@
       state.isPlaying = true;
       state.isBuffering = true;
       if (typeof syncLyricOffsetUI === 'function') syncLyricOffsetUI();
-      recordRecent(state.current);
+      if (recordInRecent) recordRecent(state.current);
       if (typeof recordRadioMemory === 'function') recordRadioMemory(state.current);
       if (!preserveQueue) {
         if (customQueue && customQueue.length) {
@@ -5461,7 +5461,7 @@
     }
 
     // Play ANY track from ANY artist/album in the world (100% FULL — NEVER 30s!)
-    async function playAlbumTrack(artist, title, album, cover, durationSec, tint, albumQueue = null, preserveQueue = false, skipHistory = false) {
+    async function playAlbumTrack(artist, title, album, cover, durationSec, tint, albumQueue = null, preserveQueue = false, skipHistory = false, recordInRecent = !preserveQueue) {
       const cleanT = cleanTrackTitle(title);
       const key = norm(`${artist} ${cleanT}`);
       const explicitQueue = (!preserveQueue && Array.isArray(albumQueue) && albumQueue.length) ? albumQueue : null;
@@ -5470,7 +5470,7 @@
 
       // 1. Check permanent local ID cache (0 quota! Legacy v1 entries are auto-verified on load by maybeAutoHealYouTubeMismatch)
       if (ytResolvedCache[key]) {
-        return playYouTubeTrack({ id: ytResolvedCache[key], title, artist, album, duration: durationSec, expectedDuration: durationSec, cacheKey: key, cover, tint: tint || '#1e1e26' }, false, qArg, preserveQueue, skipHistory);
+        return playYouTubeTrack({ id: ytResolvedCache[key], title, artist, album, duration: durationSec, expectedDuration: durationSec, cacheKey: key, cover, tint: tint || '#1e1e26' }, false, qArg, preserveQueue, skipHistory, 0, recordInRecent);
       }
 
       // 2. If playing from an official album, resolve the WHOLE album playlist in 101 units (caches 10-25 tracks at once!)
@@ -5481,7 +5481,7 @@
           if (batchRes === -1) return; // quota exceeded already notified
           if (ytResolvedCache[key]) {
             if (batchRes > 1) toast(`Álbum completo en caché (${batchRes} temas)`);
-            return playYouTubeTrack({ id: ytResolvedCache[key], title, artist, album, duration: durationSec, expectedDuration: durationSec, cacheKey: key, cover, tint: tint || '#1e1e26' }, false, qArg, preserveQueue, skipHistory);
+            return playYouTubeTrack({ id: ytResolvedCache[key], title, artist, album, duration: durationSec, expectedDuration: durationSec, cacheKey: key, cover, tint: tint || '#1e1e26' }, false, qArg, preserveQueue, skipHistory, 0, recordInRecent);
           }
         }
 
@@ -5507,7 +5507,7 @@
               cacheKey: key,
               cover,
               tint: tint || '#1e1e26'
-            }, false, qArg, preserveQueue, skipHistory);
+            }, false, qArg, preserveQueue, skipHistory, 0, recordInRecent);
           }
         } catch {
           toast('Error conectando con YouTube API');
@@ -5519,8 +5519,7 @@
         const aud = await fetch(`https://api.audius.co/v1/tracks/search?query=${encodeURIComponent(`${artist} ${cleanT}`)}&app_name=${AUDIUS_APP}&limit=6`).then(r => r.json());
         const exactAud = (aud.data || []).find(t => t.is_streamable !== false && t.duration > 60 && norm(t.title).includes(norm(cleanT)) && norm(t.user?.name || '').includes(norm(artist).split(' ')[0]));
         if (exactAud) {
-          recordRecent(mapAudius(exactAud));
-          return playDirectItem(mapAudius(exactAud), preserveQueue, skipHistory);
+          return playDirectItem(mapAudius(exactAud), preserveQueue, skipHistory, null, recordInRecent);
         }
       } catch {}
 
@@ -5951,9 +5950,10 @@
       }
     }
 
-    async function commitDjCueBToMain() {
+    async function commitDjCueBToMain(recordInRecent = null) {
       const incoming = state.djResolvedB || getDjDeckBTrack();
       if (!incoming) return;
+      const shouldRecordRecent = recordInRecent === true || (recordInRecent !== false && Boolean(incoming._manualDjPick));
       const mv = Math.max(0.05, Number(document.getElementById('masterVol')?.value || 88) / 100);
       const outgoing = state.current;
 
@@ -5993,7 +5993,7 @@
         state.isPlaying = true;
         state.isBuffering = false;
         try { if (ytPlayer?.setVolume) ytPlayer.setVolume(Math.round(mv * 100)); } catch {}
-        recordRecent(incoming);
+        if (shouldRecordRecent) recordRecent(incoming);
         if (typeof recordRadioMemory === 'function') recordRadioMemory(incoming);
 
         djUpNextQueue = djUpNextQueue.filter(x => !sameTrackRef(x, incoming));
@@ -6067,7 +6067,7 @@
         ytWantPlay = false;
         state.isPlaying = true;
         state.isBuffering = false;
-        recordRecent(incoming);
+        if (shouldRecordRecent) recordRecent(incoming);
         if (typeof recordRadioMemory === 'function') recordRadioMemory(incoming);
 
         djUpNextQueue = djUpNextQueue.filter(x => !sameTrackRef(x, incoming));
@@ -6096,15 +6096,16 @@
 
       // Fallback if Deck B had not started yet: play directly
       state.djCrossfadeActive = false;
-      playAnyItem(incoming, null, true, false);
+      playAnyItem(incoming, null, true, false, shouldRecordRecent);
     }
 
     async function triggerRealAiDjMix(opts = null) {
       if (state.djMixing) return;
       const nextTrack = getDjDeckBTrack();
       if (!nextTrack) return toast('Elige o añade una pista para el Deck B');
+      const allowRecentOnMix = Boolean(!opts?.isAutoMix && nextTrack?._manualDjPick);
       if (!state.current || !state.isPlaying) {
-        return playAnyItem(nextTrack, null, true, false);
+        return playAnyItem(nextTrack, null, true, false, allowRecentOnMix);
       }
 
       const myMix = ++mixSessionId;
@@ -6134,7 +6135,7 @@
         if (!playableB) {
           state.djMixing = false;
           mixOverlay.classList.add('hidden');
-          return playAnyItem(nextTrack, null, true, false);
+          return playAnyItem(nextTrack, null, true, false, allowRecentOnMix);
         }
 
         if (style.echoTail && !opts?.isAutoMix && audioCtx && wetGain) {
@@ -6160,7 +6161,7 @@
 
         if (myMix !== mixSessionId) return;
         if (style.echoTail && !opts?.isAutoMix) { state.reverbWet = prevWet; syncDSP(); }
-        await commitDjCueBToMain();
+        await commitDjCueBToMain(opts?.isAutoMix ? false : allowRecentOnMix);
       } finally {
         if (myMix === mixSessionId) {
           state.djMixing = false;
@@ -6278,12 +6279,12 @@
       updatePlayerUI(state.usingNativeAudio ? { fromNative: true } : {});
     }
 
-    function playAnyItem(it, customQueue = null, preserveQueue = false, skipHistory = false) {
+    function playAnyItem(it, customQueue = null, preserveQueue = false, skipHistory = false, recordInRecent = !preserveQueue) {
       if (!it) return;
       const explicitQ = (!preserveQueue && Array.isArray(customQueue) && customQueue.length) ? customQueue : null;
-      if (it.type === 'albumTrack') return playAlbumTrack(it.artist, it.title, it.album, it.cover, it.duration, it.tint, explicitQ, preserveQueue, skipHistory);
-      if (it.type === 'youtube') return playYouTubeTrack(it, false, explicitQ, preserveQueue, skipHistory);
-      return playDirectItem(it, preserveQueue, skipHistory);
+      if (it.type === 'albumTrack') return playAlbumTrack(it.artist, it.title, it.album, it.cover, it.duration, it.tint, explicitQ, preserveQueue, skipHistory, recordInRecent);
+      if (it.type === 'youtube') return playYouTubeTrack(it, false, explicitQ, preserveQueue, skipHistory, 0, recordInRecent);
+      return playDirectItem(it, preserveQueue, skipHistory, null, recordInRecent);
     }
 
     // ==================== YOUTUBE MUSIC-STYLE DYNAMIC STYLE RADIO ENGINE (0 EUR · 0 YT QUOTA) ====================
@@ -6585,7 +6586,7 @@
       djUpNextQueue = [...sug];
       activeQueueOrigin = mixQueue;
       state.radioLoading = false;
-      await playAnyItem(seed, null, true, false);
+      await playAnyItem(seed, null, true, false, true);
       state.deckItem[state.activeDeck === 'A' ? 'B' : 'A'] = djUpNextQueue[0] || null;
       renderDjQueue();
       updateDeckCards();
@@ -6623,17 +6624,17 @@
       if (djUpNextQueue.length) {
         return nextItem(true);
       }
-      // 3. Repeat ALL (restart playlist/album from beginning)
+      // 3. Repeat ALL (restart playlist/album from beginning without polluting Recientes)
       if (state.repeatMode === 'all' && activeQueueOrigin.length) {
         const restartPool = state.shuffle ? shuffleArray(activeQueueOrigin) : [...activeQueueOrigin];
         activeAlbumQueue = restartPool;
         const first = restartPool[0];
         if (first) {
           toast('Repitiendo lista desde el principio');
-          return playAnyItem(first, restartPool, false);
+          return playAnyItem(first, restartPool, false, false, false);
         }
       }
-      // 4. AUTOPLAY (continue seamlessly with fresh style-matched Dynamic Radio!)
+      // 4. AUTOPLAY (continue seamlessly with fresh style-matched Dynamic Radio without polluting Recientes!)
       if (state.repeatMode === 'autoplay') {
         toast('Cargando más canciones de este estilo...');
         const sug = await fetchAutoplaySuggestions(state.current, { count: 16 });
@@ -6643,7 +6644,7 @@
           activeAlbumQueue = [];
           djUpNextQueue = sug.slice(1);
           activeQueueOrigin = sug;
-          return playAnyItem(sug[0], null, true, false);
+          return playAnyItem(sug[0], null, true, false, false);
         }
       }
       // 5. OFF (stop cleanly at end of queue)
@@ -6727,7 +6728,7 @@
         state.deckItem.B = next;
         return triggerRealAiDjMix({ autoSec: state.autoMixSec, isAutoMix: true });
       }
-      return playAnyItem(next, null, true, false);
+      return playAnyItem(next, null, true, false, false);
     }
 
     function prevItem() {
@@ -6762,7 +6763,7 @@
       }
       const other = state.activeDeck === 'A' ? 'B' : 'A';
       state.deckItem[other] = djUpNextQueue[0] || null;
-      playAnyItem(prev, null, true, true);
+      playAnyItem(prev, null, true, true, false);
     }
 
     function getCurTime() {
@@ -11711,18 +11712,19 @@
       if (!item) return;
       document.getElementById('djPickerDrawer')?.classList.add('hidden');
       if (target === 'A') {
-        playAnyItem(item, null, true, false);
+        playAnyItem(item, null, true, false, true);
         toast(`En Canal A: ${item.title}`);
       } else {
         stopDjCueBOnly();
         applyDjCrossfaderLevels(0, false);
-        state.deckItem.B = item;
-        djUpNextQueue = [item, ...djUpNextQueue.filter(x => !sameTrackRef(x, item))];
+        const manualB = { ...item, _manualDjPick: true };
+        state.deckItem.B = manualB;
+        djUpNextQueue = [manualB, ...djUpNextQueue.filter(x => !sameTrackRef(x, manualB))];
         updateDeckCards();
         renderDjQueue();
         const st = document.getElementById('djMixStatus');
-        if (st) st.textContent = `Preparado en B: ${item.title} · Mueve el crossfader o pulsa Empalmar`;
-        toast(`Cargado en Deck B: ${item.title}`);
+        if (st) st.textContent = `Preparado en B: ${manualB.title} · Mueve el crossfader o pulsa Empalmar`;
+        toast(`Cargado en Deck B: ${manualB.title}`);
       }
     }
 
@@ -13225,7 +13227,7 @@
               tint: '#1c1c24'
             };
             state.usingNativeAudio = true;
-            recordRecent(state.current);
+            if (st.userPicked !== false) recordRecent(state.current);
             changed = true;
           }
           if (state.usingNativeAudio) {

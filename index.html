@@ -1868,11 +1868,14 @@
 
         <div class="surface rounded-[24px] p-4 sm:p-5 space-y-3">
           <div class="flex items-center justify-between gap-2">
-            <div class="min-w-0">
+            <div class="min-w-0 flex-1">
               <h3 class="text-[14px] font-bold text-white">Cola del DJ</h3>
-              <p class="text-[11.5px] text-white/50 truncate">Toca cualquier tema para prepararlo en el Deck B</p>
+              <p id="djQueueSubtitle" class="text-[11.5px] text-white/50 truncate">Radio dinámica · toca cualquier tema para pasarlo al Deck B</p>
             </div>
-            <button id="djShuffleQueueBtn" class="px-3 py-1.5 rounded-full glass-pill text-[11.5px] font-medium text-white/85 shrink-0 whitespace-nowrap transition">Barajar</button>
+            <div class="flex items-center gap-1.5 shrink-0">
+              <button id="djRenewRadioBtn" type="button" title="Generar nueva radio del mismo estilo" class="px-2.5 py-1.5 rounded-full glass-pill text-[11px] font-semibold text-ice hover:text-white whitespace-nowrap transition">Renovar</button>
+              <button id="djShuffleQueueBtn" type="button" class="px-2.5 py-1.5 rounded-full glass-pill text-[11px] font-medium text-white/85 whitespace-nowrap transition">Barajar</button>
+            </div>
           </div>
           <div id="djQueueList" class="space-y-1.5 max-h-[340px] overflow-y-auto no-scrollbar"></div>
         </div>
@@ -3918,6 +3921,9 @@
       autoMixSec: [0, 4, 6, 8].includes(Number(loadLS('autoMixSec', 4))) ? Number(loadLS('autoMixSec', 4)) : 4,
       autoMixKeepAlbum: loadLS('autoMixKeepAlbum', true) !== false,
       autoMixPreloadedForId: '',
+      queueSource: 'radio', // 'radio' (dynamic style radio) | 'context' (album / playlist / favorites)
+      radioLoading: false,
+      radioSeedLabel: '',
       sponsorBlockEnabled: loadLS('sponsorBlock', true) !== false,
       sbSkippedUuids: new Set(),
       current: null, isPlaying: false, isBuffering: false, djMixing: false, autoMixedCurrent: false,
@@ -4530,18 +4536,17 @@
       } catch {}
     }
 
-    // ==================== UP-NEXT QUEUE, SHUFFLE, REPEAT & AI DJ ====================
+    // ==================== UP-NEXT QUEUE, SHUFFLE, REPEAT & DYNAMIC STYLE RADIO ====================
     function getPoolFor(item) {
-      if (!item) return catalogTracks.length ? catalogTracks : URBAN_RADIOS_ES;
+      if (!item) return catalogTracks.length ? shuffleArray(catalogTracks) : URBAN_RADIOS_ES;
       if (item.type === 'maxiflaix') return maxiFlaixQueue.length ? maxiFlaixQueue : maxiFlaixEps;
-      if (item.type === 'audius') return audiusTracks;
+      if (item.type === 'audius') return audiusTracks.length ? shuffleArray(audiusTracks) : [];
       if (item.type === 'hifi') return HIFI_STATIONS;
       if (item.type === 'radio') return URBAN_RADIOS_ES.some(x => x.id === item.id) ? URBAN_RADIOS_ES : (worldRadios.length ? worldRadios : URBAN_RADIOS_ES);
-      const sameAlbum = catalogTracks.filter(t => t.album && t.album === item.album);
-      if (sameAlbum.length > 1) return sameAlbum;
-      const sameArtist = catalogTracks.filter(t => norm(t.artist) === norm(item.artist));
-      if (sameArtist.length > 1) return sameArtist;
-      return catalogTracks;
+      // Never return an unshuffled static Top 14 chart for standalone songs
+      const sameArtist = catalogTracks.filter(t => norm(t.artist) === norm(item.artist) && !sameTrackRef(t, item));
+      if (sameArtist.length > 1) return shuffleArray(sameArtist);
+      return shuffleArray(catalogTracks.filter(t => !sameTrackRef(t, item)));
     }
 
     function shuffleArray(arr) {
@@ -4555,7 +4560,7 @@
 
     function rebuildDjQueueFrom(item, customQueue = null) {
       const pool = customQueue && customQueue.length ? customQueue : getPoolFor(item);
-      if (!pool || !pool.length) { djUpNextQueue = []; activeQueueOrigin = []; return; }
+      if (!pool || !pool.length) { djUpNextQueue = []; activeQueueOrigin = []; renderDjQueue(); return; }
       activeQueueOrigin = [...pool];
       const idx = pool.findIndex(x => x.id === item?.id || (item && norm(`${x.artist}_${x.title}`) === norm(`${item.artist}_${item.title}`)));
       let ordered = [];
@@ -4577,7 +4582,7 @@
       if (state.deckItem[other] && state.deckItem[other].id !== state.current?.id) return state.deckItem[other];
       if (state.repeatMode === 'all' && activeQueueOrigin.length) return activeQueueOrigin[0];
       if (!allowFallback) return null;
-      return catalogTracks[0] || maxiFlaixEps[0] || URBAN_RADIOS_ES[0];
+      return catalogTracks[Math.floor(Math.random() * Math.max(1, catalogTracks.length))] || maxiFlaixEps[0] || URBAN_RADIOS_ES[0];
     }
 
     function renderDjQueue() {
@@ -4587,9 +4592,10 @@
       if (nextCoverEl && nextTitleEl) {
         const nextCov = next ? next.cover : (state.current?.cover || FALLBACK_ART);
         const nextTxt = next ? `${next.title} · ${next.artist}` : (
-          state.repeatMode === 'one' ? 'Repetir canción en bucle'
-            : (state.repeatMode === 'all' ? 'Volverá a empezar la lista'
-              : (state.repeatMode === 'autoplay' ? 'Sugerencias automáticas al terminar' : 'Fin de la cola'))
+          state.radioLoading ? `Creando radio al estilo de ${state.radioSeedLabel || state.current?.artist || 'este tema'}...`
+            : (state.repeatMode === 'one' ? 'Repetir canción en bucle'
+              : (state.repeatMode === 'all' ? 'Volverá a empezar la lista'
+                : (state.repeatMode === 'autoplay' ? 'Radio dinámica al terminar' : 'Fin de la cola')))
         );
         const nextSig = `${nextCov}||${nextTxt}`;
         if (nextCoverEl.dataset.renderSig !== nextSig) {
@@ -4598,6 +4604,14 @@
           nextTitleEl.textContent = nextTxt;
         }
       }
+      const subEl = document.getElementById('djQueueSubtitle');
+      if (subEl) {
+        subEl.textContent = state.radioLoading
+          ? `Buscando canciones del estilo de ${state.radioSeedLabel || state.current?.artist || 'esta pista'}...`
+          : (state.queueSource === 'radio' && state.current
+            ? `Radio dinámica · estilo de ${state.radioSeedLabel || state.current.artist || state.current.title}`
+            : 'Toca cualquier tema para prepararlo en el Deck B');
+      }
       if (state.carMode && typeof renderCarNowRecentStrip === 'function') renderCarNowRecentStrip();
       const box = document.getElementById('djQueueList');
       if (!box) return;
@@ -4605,7 +4619,7 @@
         box.dataset.renderSig = '';
         return;
       }
-      const qSig = djUpNextQueue.slice(0, 18).map(it => `${it.id}:${it.title}:${it.cover || ''}`).join('|');
+      const qSig = `${state.radioLoading ? '1' : '0'}|${djUpNextQueue.slice(0, 18).map(it => `${it.id}:${it.title}:${it.cover || ''}`).join('|')}`;
       if (box.dataset.renderSig === qSig) return;
       box.dataset.renderSig = qSig;
       box.innerHTML = djUpNextQueue.length ? djUpNextQueue.slice(0, 18).map((it, i) => `
@@ -4620,7 +4634,7 @@
           </button>
           ${i > 0 ? `<button class="djq-up px-2.5 py-1 rounded-lg glass-pill text-[10.5px] font-medium text-white/85 shrink-0" data-i="${i}">Subir</button>` : `<span class="text-[10px] font-semibold uppercase tracking-wider text-ice px-1.5">Deck B</span>`}
           <button class="djq-rm w-7 h-7 rounded-lg text-white/50 hover:text-white text-xs shrink-0" data-i="${i}">✕</button>
-        </div>`).join('') : `<div class="py-6 text-center text-xs text-white/55">Cola vacía · reproduce una lista o activa Sugerencias automáticas.</div>`;
+        </div>`).join('') : `<div class="py-6 text-center text-xs text-white/55">${state.radioLoading ? `Creando radio dinámica al estilo de ${esc(state.radioSeedLabel || state.current?.artist || 'esta pista')}...` : 'Cola vacía · reproduce una canción o lista para llenar la cola.'}</div>`;
 
       box.querySelectorAll('.djq-load, .djq-up').forEach(b => b.onclick = () => {
         const [picked] = djUpNextQueue.splice(Number(b.dataset.i), 1);
@@ -4855,16 +4869,32 @@
       state.restoredDurSec = 0;
       if (typeof syncLyricOffsetUI === 'function') syncLyricOffsetUI();
       recordRecent(item);
+      if (item.type === 'audius' && typeof recordRadioMemory === 'function') recordRadioMemory(item);
 
       const resumeSec = explicitResumeSec != null
         ? Math.max(0, Number(explicitResumeSec) || 0)
         : (item.type === 'maxiflaix' ? getMaxiResumeSec(item) : 0);
 
-      if (!preserveQueue) rebuildDjQueueFrom(item);
-      else {
+      if (!preserveQueue) {
+        if (item.type === 'audius' && typeof startDynamicRadioFor === 'function') {
+          activeAlbumQueue = [];
+          activeQueueOrigin = [item];
+          djUpNextQueue = [];
+          state.deckItem.B = null;
+          state.queueSource = 'radio';
+          startDynamicRadioFor(item);
+        } else {
+          state.queueSource = 'context';
+          state.radioLoading = false;
+          rebuildDjQueueFrom(item);
+        }
+      } else {
         if (djUpNextQueue.length && sameTrackRef(djUpNextQueue[0], item)) djUpNextQueue.shift();
         state.deckItem.B = djUpNextQueue[0] || (state.repeatMode === 'all' ? activeQueueOrigin[0] : null);
         renderDjQueue();
+        if (state.queueSource === 'radio' && item.type === 'audius' && djUpNextQueue.length <= 4 && typeof maybeRefillDynamicRadio === 'function') {
+          maybeRefillDynamicRadio(item);
+        }
       }
       if (typeof saveLastSessionNow === 'function') saveLastSessionNow(resumeSec);
 
@@ -5032,13 +5062,30 @@
       state.isBuffering = true;
       if (typeof syncLyricOffsetUI === 'function') syncLyricOffsetUI();
       recordRecent(state.current);
+      if (typeof recordRadioMemory === 'function') recordRadioMemory(state.current);
       if (!preserveQueue) {
-        if (customQueue && customQueue.length) activeAlbumQueue = customQueue;
-        rebuildDjQueueFrom(state.current, customQueue || (activeAlbumQueue.length ? activeAlbumQueue : null));
+        if (customQueue && customQueue.length) {
+          state.queueSource = 'context';
+          state.radioLoading = false;
+          activeAlbumQueue = customQueue;
+          rebuildDjQueueFrom(state.current, customQueue);
+        } else {
+          // Standalone song pick -> YouTube Music-style dynamic varied radio in the track's style (0 ms delay!)
+          activeAlbumQueue = [];
+          activeQueueOrigin = [state.current];
+          djUpNextQueue = [];
+          state.deckItem.B = null;
+          state.queueSource = 'radio';
+          if (typeof startDynamicRadioFor === 'function') startDynamicRadioFor(state.current);
+          else rebuildDjQueueFrom(state.current, null);
+        }
       } else {
         if (djUpNextQueue.length && sameTrackRef(djUpNextQueue[0], state.current)) djUpNextQueue.shift();
         state.deckItem.B = djUpNextQueue[0] || (state.repeatMode === 'all' ? activeQueueOrigin[0] : null);
         renderDjQueue();
+        if (state.queueSource === 'radio' && djUpNextQueue.length <= 4 && typeof maybeRefillDynamicRadio === 'function') {
+          maybeRefillDynamicRadio(state.current);
+        }
       }
       const safeStartSec = Math.max(0, Math.floor(Number(startSec) || 0));
       if (typeof saveLastSessionNow === 'function') saveLastSessionNow(safeStartSec);
@@ -5417,8 +5464,9 @@
     async function playAlbumTrack(artist, title, album, cover, durationSec, tint, albumQueue = null, preserveQueue = false, skipHistory = false) {
       const cleanT = cleanTrackTitle(title);
       const key = norm(`${artist} ${cleanT}`);
-      if (!preserveQueue && albumQueue && albumQueue.length) activeAlbumQueue = albumQueue;
-      const qArg = preserveQueue ? null : (albumQueue || activeAlbumQueue);
+      const explicitQueue = (!preserveQueue && Array.isArray(albumQueue) && albumQueue.length) ? albumQueue : null;
+      if (!preserveQueue) activeAlbumQueue = explicitQueue || [];
+      const qArg = preserveQueue ? null : explicitQueue;
 
       // 1. Check permanent local ID cache (0 quota! Legacy v1 entries are auto-verified on load by maybeAutoHealYouTubeMismatch)
       if (ytResolvedCache[key]) {
@@ -5591,6 +5639,8 @@
         durSec,
         repeatMode: state.repeatMode || 'autoplay',
         shuffle: Boolean(state.shuffle),
+        queueSource: state.queueSource || 'radio',
+        radioSeedLabel: state.radioSeedLabel || '',
         savedAt: Date.now()
       };
       saveLS('lastSession', payload, true);
@@ -5606,6 +5656,8 @@
       activeQueueOrigin = Array.isArray(saved.origin) && saved.origin.length ? saved.origin.filter(x => x && x.id) : [tr, ...djUpNextQueue];
       if (['autoplay', 'all', 'one', 'off'].includes(saved.repeatMode)) state.repeatMode = saved.repeatMode;
       state.shuffle = Boolean(saved.shuffle);
+      state.queueSource = saved.queueSource === 'context' ? 'context' : 'radio';
+      state.radioSeedLabel = saved.radioSeedLabel || '';
       state.deckItem.B = djUpNextQueue[0] || null;
       state.isPlaying = false;
       state.isBuffering = false;
@@ -5942,10 +5994,14 @@
         state.isBuffering = false;
         try { if (ytPlayer?.setVolume) ytPlayer.setVolume(Math.round(mv * 100)); } catch {}
         recordRecent(incoming);
+        if (typeof recordRadioMemory === 'function') recordRadioMemory(incoming);
 
         djUpNextQueue = djUpNextQueue.filter(x => !sameTrackRef(x, incoming));
-        if (!djUpNextQueue.length) rebuildDjQueueFrom(incoming);
+        if (!djUpNextQueue.length && state.queueSource !== 'radio') rebuildDjQueueFrom(incoming);
         else { state.deckItem.B = djUpNextQueue[0] || null; renderDjQueue(); }
+        if (state.queueSource === 'radio' && djUpNextQueue.length <= 4 && typeof maybeRefillDynamicRadio === 'function') {
+          maybeRefillDynamicRadio(incoming);
+        }
 
         const fader = document.getElementById('djCrossfader');
         if (fader) { fader.value = 0; syncRangeTrack(fader); }
@@ -6012,10 +6068,14 @@
         state.isPlaying = true;
         state.isBuffering = false;
         recordRecent(incoming);
+        if (typeof recordRadioMemory === 'function') recordRadioMemory(incoming);
 
         djUpNextQueue = djUpNextQueue.filter(x => !sameTrackRef(x, incoming));
-        if (!djUpNextQueue.length) rebuildDjQueueFrom(incoming);
+        if (!djUpNextQueue.length && state.queueSource !== 'radio') rebuildDjQueueFrom(incoming);
         else { state.deckItem.B = djUpNextQueue[0] || null; renderDjQueue(); }
+        if (state.queueSource === 'radio' && djUpNextQueue.length <= 4 && typeof maybeRefillDynamicRadio === 'function') {
+          maybeRefillDynamicRadio(incoming);
+        }
 
         const fader = document.getElementById('djCrossfader');
         if (fader) { fader.value = 0; syncRangeTrack(fader); }
@@ -6220,59 +6280,317 @@
 
     function playAnyItem(it, customQueue = null, preserveQueue = false, skipHistory = false) {
       if (!it) return;
-      if (it.type === 'albumTrack') return playAlbumTrack(it.artist, it.title, it.album, it.cover, it.duration, it.tint, preserveQueue ? null : (customQueue || activeAlbumQueue), preserveQueue, skipHistory);
-      if (it.type === 'youtube') return playYouTubeTrack(it, false, preserveQueue ? null : customQueue, preserveQueue, skipHistory);
+      const explicitQ = (!preserveQueue && Array.isArray(customQueue) && customQueue.length) ? customQueue : null;
+      if (it.type === 'albumTrack') return playAlbumTrack(it.artist, it.title, it.album, it.cover, it.duration, it.tint, explicitQ, preserveQueue, skipHistory);
+      if (it.type === 'youtube') return playYouTubeTrack(it, false, explicitQ, preserveQueue, skipHistory);
       return playDirectItem(it, preserveQueue, skipHistory);
     }
 
-    async function fetchAutoplaySuggestions(seed) {
-      if (!seed) return catalogTracks.slice(0, 12);
-      if (seed.type === 'maxiflaix') return shuffleArray(maxiFlaixEps.filter(x => x.id !== seed.id)).slice(0, 10);
-      if (seed.type === 'audius') return shuffleArray(audiusTracks.filter(x => x.id !== seed.id)).slice(0, 10);
-      const aName = String(seed.artist || '').split(/·|,|&|ft\.|feat\./i)[0].trim();
-      try {
-        // Fetch related artists & top tracks via Deezer JSONP (0 YouTube quota!)
-        const sr = await dzJsonp(`search/artist?q=${encodeURIComponent(aName)}&limit=3`);
-        const dzId = sr?.data?.[0]?.id;
-        let tracks = [];
-        if (dzId) {
-          const [topR, relR] = await Promise.allSettled([
-            dzJsonp(`artist/${dzId}/top?limit=8`),
-            dzJsonp(`artist/${dzId}/related?limit=5`)
+    // ==================== YOUTUBE MUSIC-STYLE DYNAMIC STYLE RADIO ENGINE (0 EUR · 0 YT QUOTA) ====================
+    let radioSessionMemory = loadLS('radioMem', []); // rolling last 60 track keys played/shown
+    let lastRadioNextBySeed = loadLS('radioSeedNext', {}); // { seedKey: [last 12 next track keys] }
+    let radioGenSeq = 0;
+    let radioRefillInFlight = false;
+
+    function trackStyleKey(t) {
+      if (!t) return '';
+      return norm(`${cleanArtistForRadio(t.artist, t.title)}_${cleanTrackTitle(t.title || '')}`);
+    }
+
+    function cleanArtistForRadio(rawArtist, rawTitle = '') {
+      let a = String(rawArtist || '')
+        .replace(/\s*-\s*topic\b/gi, '')
+        .replace(/vevo\b/gi, '')
+        .replace(/\b(official|music|channel|records|audio|video|tv)\b/gi, '')
+        .replace(/\s+/g, ' ')
+        .trim();
+      const generic = new Set(['youtube', 'sona', 'audius', 'varios artistas', 'various artists', 'unknown', '']);
+      if (generic.has(norm(a)) && rawTitle && /\s[-–—]\s/.test(rawTitle)) {
+        a = String(rawTitle).split(/\s[-–—]\s/)[0].trim();
+      }
+      return a.split(/·|,|&|\bft\.?\b|\bfeat\.?\b|\bx\b/i)[0].trim() || a || '';
+    }
+
+    function recordRadioMemory(track) {
+      const k = trackStyleKey(track);
+      if (!k) return;
+      radioSessionMemory = [k, ...radioSessionMemory.filter(x => x !== k)].slice(0, 60);
+      saveLS('radioMem', radioSessionMemory, true);
+    }
+
+    function recordSeedNextMemory(seedKey, tracks) {
+      if (!seedKey || !Array.isArray(tracks) || !tracks.length) return;
+      const prev = Array.isArray(lastRadioNextBySeed[seedKey]) ? lastRadioNextBySeed[seedKey] : [];
+      const newlyQueued = tracks.slice(0, 8).map(trackStyleKey).filter(Boolean);
+      lastRadioNextBySeed[seedKey] = [...new Set([...newlyQueued, ...prev])].slice(0, 14);
+      const allKeys = Object.keys(lastRadioNextBySeed);
+      if (allKeys.length > 40) {
+        for (const oldK of allKeys.slice(0, allKeys.length - 40)) delete lastRadioNextBySeed[oldK];
+      }
+      saveLS('radioSeedNext', lastRadioNextBySeed, true);
+    }
+
+    // Curates a genuinely varied, anti-repeat, artist-spaced queue from style-matched candidates
+    function curateVariedStyleQueue(candidates, seed, targetCount = 18, extraExclude = null) {
+      const seedKey = trackStyleKey(seed);
+      const seedArtistNorm = norm(cleanArtistForRadio(seed?.artist, seed?.title));
+      const hardExclude = new Set([seedKey]);
+      if (extraExclude) for (const k of extraExclude) if (k) hardExclude.add(k);
+
+      const softAvoid = new Set([
+        ...radioSessionMemory.slice(0, 36),
+        ...((lastRadioNextBySeed[seedKey] || []).slice(0, 12))
+      ]);
+
+      // Deduplicate and split into Tier 1 (fresh & never recently shown for this seed) vs Tier 2 (fallback)
+      const seen = new Set();
+      const tierFresh = [];
+      const tierFallback = [];
+      for (const t of shuffleArray(candidates || [])) {
+        if (!t || !t.title) continue;
+        const k = trackStyleKey(t);
+        if (!k || seen.has(k) || hardExclude.has(k)) continue;
+        seen.add(k);
+        if (softAvoid.has(k)) tierFallback.push(t);
+        else tierFresh.push(t);
+      }
+
+      const combined = [...shuffleArray(tierFresh), ...shuffleArray(tierFallback)];
+      const result = [];
+      const artistCounts = new Map();
+      let prevArtist = seedArtistNorm;
+
+      // Pass 1: Strict artist spacing (no back-to-back same artist, max 2 songs per artist per batch!)
+      const remaining = [...combined];
+      while (result.length < targetCount && remaining.length) {
+        let pickIdx = remaining.findIndex(t => {
+          const a = norm(cleanArtistForRadio(t.artist, t.title));
+          const cap = a === seedArtistNorm ? 2 : 2;
+          return a !== prevArtist && (artistCounts.get(a) || 0) < cap;
+        });
+        if (pickIdx < 0) {
+          // Relax cap slightly while still avoiding immediate adjacent artist duplicate
+          pickIdx = remaining.findIndex(t => norm(cleanArtistForRadio(t.artist, t.title)) !== prevArtist);
+        }
+        if (pickIdx < 0) pickIdx = 0;
+        const [picked] = remaining.splice(pickIdx, 1);
+        const pArt = norm(cleanArtistForRadio(picked.artist, picked.title));
+        artistCounts.set(pArt, (artistCounts.get(pArt) || 0) + 1);
+        prevArtist = pArt;
+        result.push(picked);
+      }
+      return result;
+    }
+
+    async function fetchAutoplaySuggestions(seed, opts = {}) {
+      const targetCount = Number(opts?.count || 18);
+      if (!seed) return shuffleArray(catalogTracks).slice(0, targetCount);
+      if (seed.type === 'maxiflaix') return shuffleArray(maxiFlaixEps.filter(x => x.id !== seed.id)).slice(0, 12);
+
+      const extraExclude = opts?.excludeKeys || new Set();
+      const seedKey = trackStyleKey(seed);
+      const aName = cleanArtistForRadio(seed.artist, seed.title);
+      const cleanT = cleanTrackTitle(seed.title || '');
+
+      // Audius standalone radio: query varied tracks in same style/genre + genre trending!
+      if (seed.type === 'audius' || (!ytApiKey && !Object.keys(ytResolvedCache || {}).length)) {
+        try {
+          const q = encodeURIComponent(aName || cleanT || 'electronic');
+          const gParam = seed.genre ? `&genre=${encodeURIComponent(seed.genre)}` : '';
+          const [srR, trR] = await Promise.allSettled([
+            fetch(`https://api.audius.co/v1/tracks/search?query=${q}&app_name=${AUDIUS_APP}&limit=20`).then(r => r.json()),
+            fetch(`https://api.audius.co/v1/tracks/trending?app_name=${AUDIUS_APP}${gParam}&limit=25`).then(r => r.json())
           ]);
-          if (topR.status === 'fulfilled') tracks.push(...(topR.value.data || []).map(t => mapDzTrack(t)));
-          if (relR.status === 'fulfilled') {
-            const relIds = (relR.value.data || []).slice(0, 3).map(a => a.id);
-            const relTops = await Promise.allSettled(relIds.map(id => dzJsonp(`artist/${id}/top?limit=5`)));
-            relTops.forEach(r => { if (r.status === 'fulfilled') tracks.push(...(r.value.data || []).map(t => mapDzTrack(t))); });
+          const audPool = [];
+          if (srR.status === 'fulfilled') audPool.push(...(srR.value?.data || []).filter(t => t.is_streamable !== false && t.duration > 45).map(mapAudius));
+          if (trR.status === 'fulfilled') audPool.push(...(trR.value?.data || []).filter(t => t.is_streamable !== false && t.duration > 45).map(mapAudius));
+          const mergedAud = [...audPool, ...audiusTracks];
+          const curated = curateVariedStyleQueue(mergedAud, seed, targetCount, extraExclude);
+          if (curated.length >= 4) {
+            recordSeedNextMemory(seedKey, curated);
+            return curated;
+          }
+        } catch {}
+        if (seed.type === 'audius') return curateVariedStyleQueue(audiusTracks, seed, 12, extraExclude);
+      }
+
+      try {
+        // 1. Resolve exact Deezer Artist ID + Track/Album metadata (0 EUR, 0 YouTube quota!)
+        let dzArtistId = seed.artistDeezerId || null;
+        let dzAlbumId = seed.albumDeezerId || null;
+        let tracks = [];
+
+        if (!dzArtistId || !dzAlbumId) {
+          const [trSr, artSr] = await Promise.allSettled([
+            cleanT ? dzJsonp(`search/track?q=${encodeURIComponent(`${aName} ${cleanT}`.trim())}&limit=6`) : Promise.resolve(null),
+            aName ? dzJsonp(`search/artist?q=${encodeURIComponent(aName)}&limit=4`) : Promise.resolve(null)
+          ]);
+          if (trSr.status === 'fulfilled' && trSr.value?.data?.length) {
+            const hits = trSr.value.data;
+            const exact = hits.find(h => aName && norm(h.artist?.name || '').includes(norm(aName))) || hits[0];
+            if (!dzArtistId && exact?.artist?.id) dzArtistId = exact.artist.id;
+            if (!dzAlbumId && exact?.album?.id) dzAlbumId = exact.album.id;
+          }
+          if (!dzArtistId && artSr.status === 'fulfilled' && artSr.value?.data?.length) {
+            dzArtistId = artSr.value.data[0].id;
           }
         }
-        if (!tracks.length) {
-          const tr = await dzJsonp(`search/track?q=${encodeURIComponent(aName || seed.title)}&limit=14`);
-          tracks = (tr.data || []).map(t => mapDzTrack(t));
+
+        // 2. Pull 4 rich style-matched pools in parallel (Deezer artist radio + RANDOM 6 of 28 related artists + artist catalog + genre!)
+        if (dzArtistId) {
+          const [radioR, relR, topR, albR] = await Promise.allSettled([
+            dzJsonp(`artist/${dzArtistId}/radio?limit=40`),
+            dzJsonp(`artist/${dzArtistId}/related?limit=28`),
+            dzJsonp(`artist/${dzArtistId}/top?limit=22`),
+            dzAlbumId ? dzJsonp(`album/${dzAlbumId}`) : Promise.resolve(null)
+          ]);
+
+          // Pool A: Deezer's real style-matched Artist Radio (~30-40 tracks across similar artists!)
+          if (radioR.status === 'fulfilled') {
+            tracks.push(...(radioR.value?.data || []).map(t => mapDzTrack(t)));
+          }
+
+          // Pool B: Shuffle ALL ~28 related artists and sample 6 DIFFERENT artists every single time!
+          if (relR.status === 'fulfilled') {
+            const allRelated = shuffleArray(relR.value?.data || []);
+            const pickedRelated = allRelated.slice(0, 6);
+            const relTops = await Promise.allSettled(
+              pickedRelated.map(a => dzJsonp(`artist/${a.id}/top?limit=14`))
+            );
+            relTops.forEach(r => {
+              if (r.status === 'fulfilled') {
+                // Sample a varied random slice of each related artist's top 14 (not always #1!)
+                const sampled = shuffleArray(r.value?.data || []).slice(0, 4).map(t => mapDzTrack(t));
+                tracks.push(...sampled);
+              }
+            });
+          }
+
+          // Pool C: Up to 3 varied songs from the seed artist itself
+          if (topR.status === 'fulfilled') {
+            const ownVaried = shuffleArray(topR.value?.data || []).slice(0, 5).map(t => mapDzTrack(t));
+            tracks.push(...ownVaried);
+          }
+
+          // Pool D: If style pool is still compact (indie/niche artist), enrich with same genre tracks!
+          const genreId = albR.status === 'fulfilled' ? albR.value?.genre_id : null;
+          if (tracks.length < 18 && genreId && genreId > 0) {
+            try {
+              const gChart = await dzJsonp(`chart/${genreId}/tracks?limit=25`);
+              tracks.push(...shuffleArray(gChart?.data || []).slice(0, 12).map(t => mapDzTrack(t)));
+            } catch {}
+          }
         }
-        const seen = new Set([norm(`${seed.artist}_${cleanTrackTitle(seed.title)}`)]);
-        const unique = [];
-        for (const t of shuffleArray(tracks)) {
-          const k = norm(`${t.artist}_${cleanTrackTitle(t.title)}`);
-          if (!k || seen.has(k)) continue;
-          seen.add(k);
-          unique.push(t);
+
+        if (tracks.length < 6) {
+          const tr = await dzJsonp(`search/track?q=${encodeURIComponent(aName || cleanT || seed.title)}&limit=25`);
+          tracks.push(...(tr?.data || []).map(t => mapDzTrack(t)));
         }
-        return unique.slice(0, 15);
+
+        const curated = curateVariedStyleQueue(tracks, seed, targetCount, extraExclude);
+        if (curated.length) {
+          recordSeedNextMemory(seedKey, curated);
+          return curated;
+        }
+      } catch {}
+
+      return curateVariedStyleQueue(catalogTracks, seed, targetCount, extraExclude);
+    }
+
+    async function startDynamicRadioFor(seed, opts = {}) {
+      if (!seed || seed.type === 'radio' || seed.type === 'hifi' || seed.type === 'maxiflaix') return [];
+      const mySeq = ++radioGenSeq;
+      const seedLabel = cleanArtistForRadio(seed.artist, seed.title) || seed.title || 'esta pista';
+      state.queueSource = 'radio';
+      state.radioLoading = true;
+      state.radioSeedLabel = seedLabel;
+      renderDjQueue();
+
+      // Preserve any songs the user explicitly swiped/queued as Play Next!
+      const userPinned = opts.clearUserQueued ? [] : djUpNextQueue.filter(x => x && x._userQueued);
+      const exclude = new Set([
+        trackStyleKey(seed),
+        ...userPinned.map(trackStyleKey),
+        ...playBackStack.slice(-10).map(trackStyleKey)
+      ]);
+
+      try {
+        const fresh = await fetchAutoplaySuggestions(seed, { count: 18, excludeKeys: exclude });
+        if (mySeq !== radioGenSeq || !state.current || !sameTrackRef(state.current, seed)) return [];
+        const liveUserPinned = opts.clearUserQueued ? [] : djUpNextQueue.filter(x => x && x._userQueued);
+        const livePinnedKeys = new Set(liveUserPinned.map(trackStyleKey));
+        const filteredFresh = fresh.filter(t => !livePinnedKeys.has(trackStyleKey(t)));
+        djUpNextQueue = [...liveUserPinned, ...filteredFresh];
+        activeQueueOrigin = [seed, ...djUpNextQueue];
+        state.deckItem[state.activeDeck === 'A' ? 'B' : 'A'] = djUpNextQueue[0] || null;
+        state.autoMixPreloadedForId = '';
+        state.radioLoading = false;
+        renderDjQueue();
+        updateDeckCards();
+        saveLastSessionNow();
+        if (opts.notify) toast(`Radio renovada al estilo de ${seedLabel}`);
+        return djUpNextQueue;
       } catch {
-        return shuffleArray(catalogTracks.filter(x => x.id !== seed.id)).slice(0, 12);
+        if (mySeq === radioGenSeq) {
+          state.radioLoading = false;
+          renderDjQueue();
+        }
+        return [];
+      }
+    }
+
+    async function maybeRefillDynamicRadio(seed = state.current) {
+      if (radioRefillInFlight || state.queueSource !== 'radio' || !seed) return;
+      if (seed.type === 'radio' || seed.type === 'hifi' || seed.type === 'maxiflaix') return;
+      if (djUpNextQueue.length > 4) return;
+      radioRefillInFlight = true;
+      const mySeq = radioGenSeq;
+      try {
+        const exclude = new Set([
+          trackStyleKey(seed),
+          ...djUpNextQueue.map(trackStyleKey),
+          ...playBackStack.slice(-16).map(trackStyleKey)
+        ]);
+        const more = await fetchAutoplaySuggestions(seed, { count: 14, excludeKeys: exclude });
+        if (mySeq !== radioGenSeq || state.queueSource !== 'radio') return;
+        const existingKeys = new Set([trackStyleKey(state.current), ...djUpNextQueue.map(trackStyleKey)]);
+        const toAppend = more.filter(t => !existingKeys.has(trackStyleKey(t)));
+        if (toAppend.length) {
+          djUpNextQueue.push(...toAppend);
+          if (!state.deckItem[state.activeDeck === 'A' ? 'B' : 'A']) {
+            state.deckItem[state.activeDeck === 'A' ? 'B' : 'A'] = djUpNextQueue[0] || null;
+          }
+          renderDjQueue();
+          updateDeckCards();
+          saveLastSessionNow();
+        }
+      } finally {
+        radioRefillInFlight = false;
       }
     }
 
     async function startRadioMixFrom(seed) {
       if (!seed) return;
-      toast(`Creando Mix de ${seed.title}...`);
-      const sug = await fetchAutoplaySuggestions(seed);
+      const mySeq = ++radioGenSeq;
+      const seedLabel = cleanArtistForRadio(seed.artist, seed.title) || seed.title;
+      state.queueSource = 'radio';
+      state.radioLoading = true;
+      state.radioSeedLabel = seedLabel;
+      renderDjQueue();
+      toast(`Creando radio al estilo de ${seedLabel}...`);
+      const sug = await fetchAutoplaySuggestions(seed, { count: 18 });
+      if (mySeq !== radioGenSeq) return;
       const mixQueue = [seed, ...sug];
-      activeAlbumQueue = mixQueue;
-      playAnyItem(seed, mixQueue, false);
-      toast(`Mix iniciado (${mixQueue.length} canciones)`);
+      activeAlbumQueue = [];
+      djUpNextQueue = [...sug];
+      activeQueueOrigin = mixQueue;
+      state.radioLoading = false;
+      await playAnyItem(seed, null, true, false);
+      state.deckItem[state.activeDeck === 'A' ? 'B' : 'A'] = djUpNextQueue[0] || null;
+      renderDjQueue();
+      updateDeckCards();
+      saveLastSessionNow();
+      toast(`Radio iniciada (${sug.length} temas del mismo estilo)`);
     }
 
     async function handleTrackEnded() {
@@ -6315,13 +6633,17 @@
           return playAnyItem(first, restartPool, false);
         }
       }
-      // 4. AUTOPLAY (continue with smart related suggestions!)
+      // 4. AUTOPLAY (continue seamlessly with fresh style-matched Dynamic Radio!)
       if (state.repeatMode === 'autoplay') {
-        toast('Cargando sugerencias relacionadas...');
-        const sug = await fetchAutoplaySuggestions(state.current);
+        toast('Cargando más canciones de este estilo...');
+        const sug = await fetchAutoplaySuggestions(state.current, { count: 16 });
         if (sug.length) {
-          activeAlbumQueue = sug;
-          return playAnyItem(sug[0], sug, false);
+          state.queueSource = 'radio';
+          state.radioSeedLabel = cleanArtistForRadio(state.current.artist, state.current.title) || state.current.title;
+          activeAlbumQueue = [];
+          djUpNextQueue = sug.slice(1);
+          activeQueueOrigin = sug;
+          return playAnyItem(sug[0], null, true, false);
         }
       }
       // 5. OFF (stop cleanly at end of queue)
@@ -6379,12 +6701,15 @@
         djUpNextQueue = restartPool;
       }
       if (!next && state.repeatMode === 'autoplay' && state.current) {
-        toast('Buscando siguiente sugerencia...');
-        const sug = await fetchAutoplaySuggestions(state.current);
+        toast('Cargando más canciones de este estilo...');
+        const sug = await fetchAutoplaySuggestions(state.current, { count: 16 });
         if (sug.length) {
-          activeAlbumQueue = sug;
+          state.queueSource = 'radio';
+          state.radioSeedLabel = cleanArtistForRadio(state.current.artist, state.current.title) || state.current.title;
+          activeAlbumQueue = [];
           next = sug[0];
           djUpNextQueue = sug.slice(1);
+          activeQueueOrigin = sug;
         }
       }
       if (!next && !fromEnded) next = getNextUpItem(true);
@@ -6392,6 +6717,9 @@
 
       const other = state.activeDeck === 'A' ? 'B' : 'A';
       state.deckItem[other] = djUpNextQueue[0] || null;
+      if (state.queueSource === 'radio' && djUpNextQueue.length <= 4) {
+        maybeRefillDynamicRadio(next);
+      }
 
       // Auto-mix on automatic track end using universal Dual-Deck mixer (respecting consecutive album tracks!)
       if (fromEnded && canAutoMixPair(state.current, next) && state.isPlaying && state.current) {
@@ -7561,6 +7889,7 @@
       return {
         type: 'audius', id: t.id, title: t.title || 'Sin título',
         artist: t.user?.name || 'Audius', duration: t.duration || 180,
+        genre: t.genre || '', mood: t.mood || '',
         cover: t.artwork?.['1000x1000'] || t.artwork?.['480x480'] || t.artwork?.['150x150'] || FALLBACK_ART,
         streamUrl: `https://api.audius.co/v1/tracks/${encodeURIComponent(t.id)}/stream?app_name=${AUDIUS_APP}`,
         tint: '#1e1b2e'
@@ -7713,7 +8042,7 @@
           trBlock.querySelectorAll('.art-tr').forEach(b => {
             const tr = topTracks[Number(b.dataset.i)];
             if (typeof bindSwipeToQueueRow === 'function') bindSwipeToQueueRow(b.parentElement, tr);
-            b.onclick = () => playAlbumTrack(tr.artist, tr.title, tr.album, tr.cover, tr.duration, tr.tint, topTracks);
+            b.onclick = () => playAlbumTrack(tr.artist, tr.title, tr.album, tr.cover, tr.duration, tr.tint, null);
           });
           trBlock.querySelectorAll('.art-tr-more').forEach(b => b.onclick = e => {
             e.stopPropagation();
@@ -8102,8 +8431,8 @@
         const t = searchResults.tracks[Number(b.dataset.i)];
         if (typeof bindSwipeToQueueRow === 'function') bindSwipeToQueueRow(b.parentElement, t);
         b.onclick = () => {
-          if (t.type === 'albumTrack') playAlbumTrack(t.artist, t.title, t.album, t.cover, t.duration, t.tint, searchResults.tracks.filter(x => x.type === 'albumTrack'));
-          else if (t.type === 'youtube') playYouTubeTrack(t, false);
+          if (t.type === 'albumTrack') playAlbumTrack(t.artist, t.title, t.album, t.cover, t.duration, t.tint, null);
+          else if (t.type === 'youtube') playYouTubeTrack(t, false, null);
           else playDirectItem(t);
         };
       });
@@ -8111,7 +8440,7 @@
       area.querySelectorAll('.sr-yt').forEach(b => {
         const t = { ...searchResults.ytTracks[Number(b.dataset.i)], fromDirectYt: true };
         if (typeof bindSwipeToQueueRow === 'function') bindSwipeToQueueRow(b.parentElement, t);
-        b.onclick = () => playYouTubeTrack(t, false, searchResults.ytTracks);
+        b.onclick = () => playYouTubeTrack(t, false, null);
       });
       area.querySelectorAll('.sr-yt-more').forEach(b => b.onclick = e => { e.stopPropagation(); openTrackMenu(searchResults.ytTracks[Number(b.dataset.i)]); });
       area.querySelectorAll('.sr-mf').forEach(b => b.onclick = () => playDirectItem(searchResults.maxiflaix[Number(b.dataset.i)]));
@@ -10525,16 +10854,17 @@
 
     function queueTrackPlayNext(track) {
       if (!track || !track.id) return;
-      djUpNextQueue = djUpNextQueue.filter(x => x.id !== track.id);
-      djUpNextQueue.unshift(track);
-      state.deckItem[state.activeDeck === 'A' ? 'B' : 'A'] = track;
+      const pinned = { ...track, _userQueued: true };
+      djUpNextQueue = djUpNextQueue.filter(x => x.id !== pinned.id);
+      djUpNextQueue.unshift(pinned);
+      state.deckItem[state.activeDeck === 'A' ? 'B' : 'A'] = pinned;
       state.autoMixPreloadedForId = '';
       if (typeof navigator.vibrate === 'function') { try { navigator.vibrate(12); } catch {} }
       updateDeckCards();
       renderDjQueue();
       updatePlayerUI();
       saveLastSessionNow();
-      toast(`Sonará a continuación: ${track.title}`);
+      toast(`Sonará a continuación: ${pinned.title}`);
     }
 
     function bindSwipeToQueueRow(rowEl, track) {
@@ -11161,6 +11491,15 @@
           : 'dj-style-btn px-3 py-2 rounded-xl text-[11.5px] font-medium glass-pill text-white/80 text-center truncate';
       });
     });
+    const djRenewBtn = document.getElementById('djRenewRadioBtn');
+    if (djRenewBtn) djRenewBtn.onclick = () => {
+      if (!state.current) return toast('Pon primero una canción para crear su radio');
+      if (state.current.type === 'radio' || state.current.type === 'hifi' || state.current.type === 'maxiflaix') {
+        return toast('Renovar radio está pensado para canciones del catálogo');
+      }
+      if (state.djCuePlayingB) { stopOffAirYtSlot(); const ck = state.activeDeck === 'A' ? 'B' : 'A'; try { deckEls[ck].pause(); } catch {} }
+      startDynamicRadioFor(state.current, { notify: true, clearUserQueued: false });
+    };
     document.getElementById('djShuffleQueueBtn').onclick = () => {
       for (let i = djUpNextQueue.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [djUpNextQueue[i], djUpNextQueue[j]] = [djUpNextQueue[j], djUpNextQueue[i]]; }
       state.deckItem.B = djUpNextQueue[0] || null;
@@ -12480,10 +12819,10 @@
         state.djThinking = false;
         if (dzTracks.length && ytApiKey) {
           const t0 = dzTracks[0];
-          playAlbumTrack(t0.artist, t0.title, t0.album, t0.cover, t0.duration, t0.tint, dzTracks);
+          playAlbumTrack(t0.artist, t0.title, t0.album, t0.cover, t0.duration, t0.tint, null);
           setSonaDjReply(
             `Aquí tienes: ${t0.title}`,
-            `<p><strong>${esc(t0.artist)}</strong> · cola armada con ${dzTracks.length} temas relacionados${appliedDsp ? ` · ${appliedDsp}` : ''}.</p>`,
+            `<p><strong>${esc(t0.artist)}</strong> · radio dinámica iniciada con canciones del mismo estilo${appliedDsp ? ` · ${appliedDsp}` : ''}.</p>`,
             [
               { label: 'Abrir reproductor', primary: true, run: () => setPlayerOpen(true) },
               { label: 'Ver más resultados', run: () => { toggleSonaDj(false); document.getElementById('globalSearchInput').value = cleanSearchQ; runLiveSearch(cleanSearchQ); } }

@@ -768,6 +768,29 @@ class MainActivity : AppCompatActivity() {
         }
 
         @JavascriptInterface
+        fun setKeepScreenOn(enabled: Boolean) {
+            runOnUiThread {
+                if (enabled) {
+                    window.addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                } else {
+                    window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                }
+            }
+        }
+
+        @JavascriptInterface
+        fun setSystemBarLight(light: Boolean) {
+            runOnUiThread {
+                try {
+                    val controller = WindowCompat.getInsetsController(window, window.decorView)
+                    controller.isAppearanceLightStatusBars = light
+                    controller.isAppearanceLightNavigationBars = light
+                } catch (_: Exception) {
+                }
+            }
+        }
+
+        @JavascriptInterface
         fun checkForUpdate(manual: Boolean) {
             checkApkUpdate(manual)
         }

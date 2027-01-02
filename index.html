@@ -30,7 +30,7 @@
       if (meta) meta.setAttribute('content', th === 'light' ? '#fbf4f3' : (th === 'amoled' ? '#000000' : '#120f14'));
     })();
   </script>
-  <link rel="stylesheet" href="./sona-tw.css" />
+  <link rel="stylesheet" href="./sona-tw.css?v=140" />
   <style>
     :root {
       color-scheme: dark;
@@ -1623,6 +1623,7 @@
     }
     @media (min-width: 1024px) {
       #fpMobileHeroWrap { display: none !important; }
+      #fpBack30Mob, #fpFwd30Mob { display: none !important; }
       #fullPlayer[data-mode="immersive"] #fpMainStageGrid {
         display: grid;
         grid-template-columns: minmax(280px, 42%) minmax(0, 1fr);
